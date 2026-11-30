@@ -132,7 +132,7 @@ kinds:
   hillclimb: # one number moved to a target over a set number of attempts
     pipeline: build
     recipes: { build: build-hillclimb-v1, review: review-run, merge: merge-v1 }
-  designed-feature: # one part of a feature that its design split; the design filed it ready to build
+  designed-feature: # one part of a split feature, filed ready to build by the agent who designed the feature
     pipeline: build
     recipes: { build: build-feature-v1, review: review-run, merge: merge-v1 }
   feature:
@@ -193,7 +193,7 @@ merge:
   method: squash
   signoff: # changes that wait for the owner's sign-off once otherwise ready to merge
     - name: skills
-      paths: ["**/SKILL.md", "**/skills/{!(verify),verify?*}/references/**"] # a verify journey file merges without sign-off
+      paths: ["**/SKILL.md", "**/skills/{!(verify),verify?*}/references/**"] # leaves out the verify journey files, so they merge without sign-off
     - name: readmes
       paths: ["**/README.md"]
 
