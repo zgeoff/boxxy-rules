@@ -73,4 +73,4 @@ Give a table only for a question that asks you to choose. List a follow-up item 
 
 # When you are done
 
-Close out `designed` with the answers as markdown. When no question can be answered until I reply, close out `blocked` with what you need from me. Put each thing that slowed you down in `friction`.
+Close out `designed` with the answers as markdown. When you can't answer a question, mark it unanswered and say what would settle it, and still close out `designed`. Put each thing that slowed you down in `friction`.

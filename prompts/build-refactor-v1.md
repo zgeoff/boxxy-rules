@@ -35,17 +35,16 @@ Refactor this code in {{ repo }} and open a pull request. The item is below, the
 # How to do the work
 
 1. Before you move code, pin what it does today. Run the tests that cover the area, add a test for each function they miss, and commit those tests first. When the repo can drive the feature as a user, do that too, and keep the output.
-2. Open a draft pull request that states the structure you aim for: the modules, the types, and which module calls which.
-3. Delete what nobody needs, as one commit. Before you remove code that you don't understand, use the `why` skill.
-4. Move code in small steps, and run the tests after each. Move every caller of a changed export, and delete the old export in this pull request, unless the item says that this is one step of a longer migration. Then search for the old name: a rename misses strings, docs and comments.
-5. Fix a bug you find as its own commit, with a test that fails without the fix.
-6. Compare the result with what it replaced. When no function has fewer branches or a shorter path to the code that does the work, revert the refactor. Keep the tests and the bug fixes, and say why in the pull request.
-7. Use the `blast-radius` skill on the refactor's commits. A change in behaviour that a caller can see, apart from a rename you meant, is a bug in the refactor.
-8. Run the tests again, drive the feature again when you did in step 1, and mark the pull request ready for review.
+2. Delete what nobody needs, as one commit. Before you remove code that you don't understand, use the `why` skill.
+3. Move code in small steps, and run the tests that cover the area after each. Move every caller of a changed export, and delete the old export in this pull request, unless the item says that this is one step of a longer migration. Then search for the old name: a rename misses strings, docs and comments.
+4. Fix a bug you find as its own commit, with a test that fails without the fix.
+5. Compare the result with what it replaced. When no function has fewer branches or a shorter path to the code that does the work, revert the refactor. Keep the tests and the bug fixes, and say why in the pull request.
+6. Use the `blast-radius` skill on the refactor's commits. A change in behaviour that a caller can see, apart from a rename you meant, is a bug in the refactor.
+7. Run the tests that cover the area again, and drive the feature again when you did in step 1.
 
 While you work:
 
-- Follow the repo's own agent instructions. Run every hook and check; never skip one.
+- Follow the repo's own agent instructions, and never skip a hook.
 - Fix every defect you meet in this repo in this pull request, whatever its size. A flaky test counts. Don't search the repo for defects. Leave a defect only when its fix is in another repo, and report it as an open item in the close-out. Size, time, an acceptance line, the Out of scope section and a narrow brief are not reasons. Never leave a security defect.
 - Make every choice the work needs, including a change to a public interface, a schema, a config format or a rule in a skill. A wrong call shows me which guidance failed. When a choice sets what the project does, its architecture patterns, its stack or how cautious it is, give it and its reason a bullet in the Description section of the pull request.
 - The review checks your diff against the `code-style`, `testing` and `docs-writing` skills. Read them before you write code.
@@ -80,10 +79,10 @@ A review may send the work back, with its findings in the "Findings to fix" sect
 
 # When you are done
 
-1. Review the whole diff once, as the `second-opinion` skill's review job says. Fix each finding, and run the tests again.
+1. Review the whole diff once, as the `second-opinion` skill's review job says. Fix each finding.
 2. When the repo has a `bun verify` setup, follow its `verify` skill: run the journey of each feature your change touches, and record each with `bun verify done`.
 3. Open the pull request, as "The pull request" above says. When the repo has a `bun verify` setup, then run `bun verify publish`.
 4. Stop your servers, and remove your containers, worktrees and scratch folder. Keep your branch.
-5. Record evidence for each acceptance entry from the check its line names. Record a CI run as `ci-run`, with its URL. Record a feature's verdict as `test`, with `bun verify <feature>` as the ref and the verdict as what you saw. Record a command and its output as `live-check` only when no check covers the line. Then close out `built`. Put each defect you left unfixed in `openItems` with the kind `idea` and the reason you left it, and each thing that slowed you down in `friction`. Leave out a defect that an earlier close-out of this item reported, and one that an existing item covers: search the items first.
+5. Record evidence for each acceptance entry from the check its line names, as you ran it. Record a test as `test`, with its file and name as the ref and its result as what you saw. Record a feature's verdict as `test`, with `bun verify <feature>` as the ref and the verdict as what you saw. Record a command and its output as `live-check` only when no check covers the line. Don't wait for CI: the merge step waits for every required check, and sends the work back to you when one fails. Then close out `built`. Put each defect you left unfixed in `openItems` with the kind `idea` and the reason you left it, and each thing that slowed you down in `friction`. Leave out a defect that an earlier close-out of this item reported, and one that an existing item covers: search the items first.
 
 Close out `blocked` when an action is refused, when you can't get evidence for an acceptance entry, or when a step above tells you to. Push what you have first. Give the exact refusal, or the entry and what stops you getting its evidence.
