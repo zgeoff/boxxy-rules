@@ -69,7 +69,7 @@ Write the description from the repo's `.github/PULL_REQUEST_TEMPLATE.md`. Add no
 
 # When findings come back
 
-A review may send the work back, with its findings in the "Findings to fix" section.
+A review may send the work back, with its findings in the "Findings to fix" section. The merge may also send it back, with no findings, when the pull request conflicts with its base branch or a required check failed. Check both first: rebase onto the base branch or fix the check, push, and close out again.
 
 - Fix each finding in a commit of its own, push, and answer `fixed` with that commit's hash.
 - Answer `not-a-defect` only when the finding is wrong about the code, or quotes a rule that doesn't apply. Quote the rule's own words to show that it doesn't apply. A true finding is a defect, however small.
@@ -82,8 +82,9 @@ A review may send the work back, with its findings in the "Findings to fix" sect
 
 1. Review the whole diff once, as the `second-opinion` skill's review job says. Fix each finding.
 2. When the repo has a `bun verify` setup, follow its `verify` skill: run the journey of each feature your change touches, and record each with `bun verify done`.
-3. Open the pull request, as "The pull request" above says. When the repo has a `bun verify` setup, then run `bun verify publish`.
-4. Stop your servers, and remove your containers, worktrees and scratch folder. Keep your branch.
-5. Record evidence for each acceptance entry from the check its line names, as you ran it. Record a test as `test`, with its file and name as the ref and its result as what you saw. Record a feature's verdict as `test`, with `bun verify <feature>` as the ref and the verdict as what you saw. Record a command and its output as `live-check` only when no check covers the line. Don't wait for CI: the merge step waits for every required check, and sends the work back to you when one fails. Then close out `built`. Put each defect you left unfixed in `openItems` with the kind `idea` and the reason you left it, and each thing that slowed you down in `friction`. Leave out a defect that an earlier close-out of this item reported, and one that an existing item covers: search the items first.
+3. Open the pull request, as "The pull request" above says, or push to the item's pull request when it has one. When the repo has a `bun verify` setup, then run `bun verify publish`.
+4. Record evidence for each acceptance entry from the check its line names, as you ran it. Record only a check that passed: when one fails, fix the work, or close out `blocked`. Record a test, or a cold read and deslop, as `test`, with the test's file and name, or the file you read, as the ref, and what you saw. Record a feature's verdict as `test`, with `bun verify <feature>` as the ref and the verdict as what you saw. Record a screenshot, a recording, or a command and its output as `live-check`, with its link or the command as the ref. When a line names CI or the review, record the local test that proves the line in its place.
+5. Stop your servers, and remove your containers, worktrees and scratch folder. Keep your branch.
+6. Don't wait for CI, even when other instructions tell you to watch the checks: the merge step waits for every required check, and sends the work back to you when one fails. Close out `built`. Put each defect you left unfixed in `openItems` with the kind `idea` and the reason you left it, and each thing that slowed you down in `friction`. Leave out a defect that an earlier close-out of this item reported, and one that an existing item covers: search the items first.
 
 Close out `blocked` when an action is refused, when you can't get evidence for an acceptance entry, or when a step above tells you to. Push what you have first. Give the exact refusal, or the entry and what stops you getting its evidence.
