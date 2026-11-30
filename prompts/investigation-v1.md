@@ -73,4 +73,4 @@ Give a table only for a question that asks you to choose. List a follow-up item 
 
 # When you are done
 
-Check that the answers meet each line of the item's acceptance list, then close out `designed` with the answers as markdown. When you can't answer a question, mark it unanswered and say what would settle it, and still close out `designed`. Put each thing that slowed you down in `friction`.
+Check that the answers meet each line of the item's acceptance list, then close out `designed` with the answers as markdown. When you can't answer a question, mark it unanswered, say what would settle it, and still close out `designed`. Put each thing that slowed you down in `friction`.
