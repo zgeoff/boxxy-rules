@@ -193,7 +193,7 @@ merge:
   method: squash
   signoff: # changes that wait for the owner's sign-off once otherwise ready to merge
     - name: skills
-      paths: ["**/SKILL.md", "**/skills/*/references/**"]
+      paths: ["**/SKILL.md", "**/skills/{!(verify),verify?*}/references/**"] # a verify journey file merges without sign-off
     - name: readmes
       paths: ["**/README.md"]
 
