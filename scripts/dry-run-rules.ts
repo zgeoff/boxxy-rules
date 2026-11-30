@@ -9,6 +9,8 @@
 //   SIGKILL, the pipe closes, `cat` ends, and ssh exits once its last forwarded request ends.
 // - `timeout` kills ssh after MAX_FORWARD, even when a forwarded request never ends.
 // - ssh opens its own connection, never a shared ControlMaster one that would keep the forward.
+// - `setsid` puts `timeout` and ssh in their own process group, so a stop that has to force it
+//   kills ssh too, not only `timeout`.
 
 const HOST = 'root@geoffcloud';
 const SERVICE_PORT = 8090;
@@ -40,6 +42,10 @@ try {
 
   forward = startForward({ localPort, serviceIP });
   await waitForForward({ forward, localPort });
+
+  if (forward.exitCode !== null) {
+    throw new Error(`the SSH forward to ${HOST} exited with code ${forward.exitCode}`);
+  }
 
   if (!isStopping) {
     const dryRun = Bun.spawn(['boxxy', 'rules', 'dry-run', '--', file], {
@@ -85,6 +91,7 @@ function findFreePort(): number {
 function startForward({ localPort, serviceIP }: { localPort: number; serviceIP: string }): Forward {
   return Bun.spawn(
     [
+      'setsid',
       'timeout',
       '--kill-after=5s',
       MAX_FORWARD,
@@ -94,6 +101,7 @@ function startForward({ localPort, serviceIP }: { localPort: number; serviceIP: 
       '-o', 'ServerAliveInterval=15',
       '-o', 'ControlMaster=no',
       '-o', 'ControlPath=none',
+      '-o', 'ClearAllForwardings=no',
       '-L', `127.0.0.1:${localPort}:${serviceIP}:${SERVICE_PORT}`,
       HOST,
       `echo ${READY_LINE}; exec cat`,
@@ -166,7 +174,7 @@ async function stopForward(forward: Forward | null) {
   ]);
 
   if (!isStopped) {
-    forward.kill('SIGKILL');
+    process.kill(-forward.pid, 'SIGKILL');
     await forward.exited;
   }
 }
