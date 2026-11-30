@@ -9,8 +9,8 @@ you change how the pipeline works, change this doc first.
    up. The owner decides and approves.
 2. **Agents decide.** The owner sets what the project does, its architecture patterns, its stack and
    how cautious it is. When an item leaves one of those open, or triage can't make sense of it,
-   triage routes it to an attended design, and every other agent decides and records the choice with
-   its reason. The owner reviews choices after delivery, and no agent stops work to ask. In an
+   triage routes it to an attended design. Every other agent makes each choice itself and records it
+   with its reason. The owner reviews choices after delivery, and no agent stops work to ask. In an
    attended design, the agent brings the owner each question in the owner's areas.
 3. **Each item is the whole brief.** The next agent has nothing else, so hand over everything it
    needs in the item.
@@ -35,8 +35,8 @@ The owner hears from the pipeline only in these cases:
 Each kind of item has its pipeline in `rules.yaml`. An `idea` goes to triage, which sets its kind. A
 `feature` then gets a design, a build, a review and a merge. A `design` or an `investigation` ends
 after its design phase. Every other kind goes straight to build, review and merge. That includes a
-`designed-feature`, which is one part of a split feature that the feature's design filed ready to
-build.
+`designed-feature`, one part of a split feature that the agent who designed the feature filed ready
+to build.
 
 | Phase           | The agent hands over                                                                                                  | The owner hears from it                                                                                                                         |
 | --------------- | --------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -52,13 +52,13 @@ For what the server does at each step, read boxxy's own docs.
 
 ## Rules across phases
 
-- **Acceptance evidence for a build is a check that the builder runs itself.** In each line, name a
+- **Back each acceptance line of a build with a check that the builder runs itself.** In each line, name a
   test by its file, a `bun verify` verdict, a cold read and deslop for prose, a screenshot or a
   recording, or a command and the result it should show. Never name CI, a script that runs a suite,
   or the review. Meet the acceptance lines of a design or an investigation in what it hands over.
 - **The builder closes out without waiting for CI.** The merge step waits for every required check,
   and sends the work back to build when one fails.
-- **The builder runs the local checks that the repo's AGENTS.md asks for.** It never skips a hook.
+- **The builder runs the local checks listed in the repo's AGENTS.md.** It never skips a hook.
   Name a test in a prompt by what it covers, never a whole suite.
 - **The builder runs the `bun verify` journeys.** `rules.yaml` has no verify phase, so in a repo
   with a verify setup the builder drives each changed feature, records its verdict, and publishes
@@ -66,8 +66,8 @@ For what the server does at each step, read boxxy's own docs.
 - **Split a feature too big for one pull request.** Keep one part for this item in its design, and
   file each other part as a `designed-feature`, ready to build. Link a part only to the part it
   can't start without, so independent parts build at the same time.
-- **Doc-only items end with suggested follow-ups.** End a `design` item that an agent designed
-  alone, and an investigation, with suggested follow-ups on the item. The owner picks which to file,
+- **End a doc-only item with suggested follow-ups.** Post them on a `design` item that an agent
+  designed alone, and on an investigation. The owner picks which to file,
   and the owner's own agent session files them. In an attended `design` item, file the follow-ups
   the owner approved in the session.
 - **Open every pull request ready.**
