@@ -8,10 +8,10 @@ pipeline loads must agree with it. When you change how the pipeline works, chang
 1. **Ask the owner for authority, not labour.** Agents file items, link them, rebase, fix and clean
    up. The owner decides and approves.
 2. **Agents decide.** The owner sets what the project does, its architecture patterns, its stack and
-   how cautious it is. When an item leaves one of those open, triage routes it to an attended
-   design, and every other agent decides and records the choice with its reason. The owner reviews
-   choices after delivery, and no agent stops work to ask. An attended design is the one exception:
-   there the agent brings the owner each owner-area question.
+   how cautious it is. When an item leaves one of those open, or triage can't make sense of it,
+   triage routes it to an attended design, and every other agent decides and records the choice with
+   its reason. The owner reviews choices after delivery, and no agent stops work to ask. An attended
+   design is the one exception: there the agent brings the owner each owner-area question.
 3. **Each item is the whole brief.** The next agent has nothing else, so each phase hands over
    everything the next one needs.
 4. **Fix every defect you meet in the same pull request.** File a defect as a follow-up only when
@@ -40,7 +40,7 @@ build.
 
 | Phase           | The agent hands over                                                                                                  | The owner hears from it                                                                                                                         |
 | --------------- | --------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| Triage          | the kind, a body to the `work-items` template, and acceptance lines                                                   | never; an open owner-area question sets `designMode: attended`                                                                                  |
+| Triage          | the kind, a body to the `work-items` template, and acceptance lines                                                   | never; an open owner-area question, or an item it can't make sense of, sets `designMode: attended`                                              |
 | Design          | the design, a feature's acceptance checks, and a `design` item's suggested follow-ups                                 | never; each owner-area choice is marked "Decided by: the agent"                                                                                 |
 | Attended design | the same as the design, but files the follow-ups the owner approved                                                   | in the session, one question at a time                                                                                                          |
 | Investigation   | the answers as markdown on the item, with follow-ups the owner picks from                                             | never; a question it can't answer is marked unanswered                                                                                          |
