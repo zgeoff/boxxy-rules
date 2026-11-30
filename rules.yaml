@@ -199,7 +199,7 @@ merge:
       paths:
         - "SKILL.md"
         - "*/SKILL.md"
-        - "**/!(skills)/*/SKILL.md"
+        - "**/{!(skills),skills?*}/*/SKILL.md"
         - "**/skills/{!(verify),verify?*}/{SKILL.md,references/**}"
     - name: readmes
       paths: ["**/README.md"]
