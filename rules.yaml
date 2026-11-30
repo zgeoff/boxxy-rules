@@ -132,6 +132,9 @@ kinds:
   hillclimb: # one number moved to a target over a set number of attempts
     pipeline: build
     recipes: { build: build-hillclimb-v1, review: review-run, merge: merge-v1 }
+  designed-feature: # one part of a feature that its design split; the design filed it ready to build
+    pipeline: build
+    recipes: { build: build-feature-v1, review: review-run, merge: merge-v1 }
   feature:
     pipeline: design-build
     recipes:

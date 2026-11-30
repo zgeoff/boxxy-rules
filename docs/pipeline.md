@@ -34,7 +34,9 @@ The owner hears from the pipeline in three cases only:
 
 `rules.yaml` gives each kind of item its pipeline. An `idea` goes to triage, which sets its kind. A
 `feature` then gets a design, a build, a review and a merge. A `design` or an `investigation` ends
-after its design phase. Every other kind goes straight to build, review and merge.
+after its design phase. Every other kind goes straight to build, review and merge. That includes a
+`designed-feature`, one part of a feature that its design split, which the design files ready to
+build.
 
 | Phase           | The agent hands over                                                                                                  | The owner hears from it                                                                                                                         |
 | --------------- | --------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -69,9 +71,6 @@ cover what the server does at each step.
   investigation, end with suggested follow-ups on the item. The owner picks which to file, and the
   owner's own agent session files them. An attended `design` item files the follow-ups the owner
   approved in the session.
-- **A feature too big for one pull request splits.** Its design puts the part that one pull request
-  can build in this item, and files each other part as an idea. A part waits only on the part it
-  can't start without, so independent parts build at the same time.
 - **Every pull request opens ready.**
 - **A skill change reaches agents when its pin moves.** boxxy loads skills from the zgeoff/skills
   commit that `skills.ref` in `rules.yaml` pins. Move the pin in the same change as the prompts that
