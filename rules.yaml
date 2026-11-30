@@ -193,7 +193,14 @@ merge:
   method: squash
   signoff: # changes that wait for the owner's sign-off once otherwise ready to merge
     - name: skills
-      paths: ["**/SKILL.md", "**/skills/{!(verify),verify?*}/references/**"] # leaves out the verify journey files, so they merge without sign-off
+      # Every SKILL.md and skill reference, except the verify skill's own folder: a feature's build
+      # updates the verify journeys and the verify skill's feature table, and those merge without
+      # sign-off. A SKILL.md outside a skills folder, such as a skill template, still needs one.
+      paths:
+        - "SKILL.md"
+        - "*/SKILL.md"
+        - "**/{!(skills),skills?*}/*/SKILL.md"
+        - "**/skills/{!(verify),verify?*}/{SKILL.md,references/**}"
     - name: readmes
       paths: ["**/README.md"]
 
