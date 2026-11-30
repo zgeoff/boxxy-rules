@@ -29,7 +29,7 @@ The owner hears from the pipeline in four cases only:
 - an attended design;
 - the result of a design or an investigation item, which boxxy stores on the item when it ends;
 - a hold, which boxxy raises when an agent closes out `blocked` for a reason its prompt allows, and
-  when attempts or rounds run out, a check stalls, or the pull request closes;
+  when attempts or rounds run out, a check stalls, or the merge can't go ahead;
 - a sign-off that `rules.yaml` lists, such as a skill or a README.
 
 ## Phases
@@ -76,8 +76,9 @@ Each rule names the files that must agree with it.
   `parts/playbook-feature.md`, and the pipelines in `rules.yaml`.
 - **Designs file their follow-ups, and investigations suggest them.** Both design prompts send each
   follow-up in `openItems`, so boxxy files it as an idea for triage. An investigation lists its
-  follow-ups in its answers, and the owner picks which to file, and an agent files them. Files:
-  "When you are done" in both design prompts and in `prompts/investigation-v1.md`.
+  follow-ups in its answers, and the owner picks which to file, and the owner's own agent session
+  files them. Files: "When you are done" in both design prompts and in
+  `prompts/investigation-v1.md`.
 - **Every pull request opens ready.** Files: "The pull request" in `parts/build-tail.md`, and the
   playbooks in `parts/`.
 - **A skill change reaches agents when its pin moves.** boxxy loads skills from the zgeoff/skills
