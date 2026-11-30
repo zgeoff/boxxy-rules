@@ -39,8 +39,8 @@ after its design phase. Every other kind goes straight to build, review and merg
 | Phase           | The agent hands over                                                                                                  | The owner hears from it                                                                                                                         |
 | --------------- | --------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | Triage          | the kind, a body to the `work-items` template, and acceptance lines                                                   | never; an open owner-area question sets `designMode: attended`                                                                                  |
-| Design          | the design, a feature's acceptance checks, and follow-ups in `openItems`                                              | only for a `design` item, when it ends; each owner-area choice is marked "Decided by: the agent"                                                |
-| Attended design | the same as the design                                                                                                | in the session, one question at a time                                                                                                          |
+| Design          | the design, a feature's acceptance checks, and a `design` item's suggested follow-ups                                 | only for a `design` item, when it ends; each owner-area choice is marked "Decided by: the agent"                                                |
+| Attended design | the same as the design, but files the follow-ups the owner approved                                                   | in the session, one question at a time                                                                                                          |
 | Investigation   | the answers as markdown on the item, with follow-ups the owner picks from                                             | when it ends, with its answers; a question it can't answer is marked unanswered                                                                 |
 | Build           | a ready pull request, its `bun verify` report when the repo has a verify setup, and evidence for each acceptance line | a hold, when it closes out `blocked` for a refused action, missing evidence, a design the evidence shows is wrong, or a missing hillclimb input |
 | Review          | the review tool's raw result                                                                                          | never                                                                                                                                           |
@@ -65,10 +65,10 @@ cover what the server does at each step.
 - **The builder runs the `bun verify` journeys.** `rules.yaml` has no verify phase, so in a repo
   with a verify setup the builder drives each changed feature, records its verdict, and publishes
   the report.
-- **Designs file their follow-ups, and investigations suggest them.** Both design prompts send each
-  follow-up in `openItems`, so boxxy files it as an idea for triage. An investigation lists its
-  follow-ups in its answers, and the owner picks which to file, and the owner's own agent session
-  files them.
+- **Doc-only items suggest their follow-ups.** A `design` item designed by an agent alone, and an
+  investigation, end with suggested follow-ups on the item. The owner picks which to file, and the
+  owner's own agent session files them. An attended `design` item files the follow-ups the owner
+  approved in the session.
 - **Every pull request opens ready.**
 - **A skill change reaches agents when its pin moves.** boxxy loads skills from the zgeoff/skills
   commit that `skills.ref` in `rules.yaml` pins. Move the pin in the same change as the prompts that
