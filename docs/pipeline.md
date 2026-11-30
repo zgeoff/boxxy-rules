@@ -14,8 +14,8 @@ first, then each file it names.
    choices after delivery, and no agent stops work to ask.
 3. **Each item is the whole brief.** The next agent has nothing else, so each phase hands over
    everything the next one needs.
-4. **Fix every defect you meet in the same pull request.** File a follow-up only when the fix
-   belongs in another repo.
+4. **Fix every defect you meet in the same pull request.** File a defect as a follow-up only when
+   its fix belongs in another repo.
 5. **Evidence, not votes.** A claim rests on a run, a test or a check, and a suspected cause stays
    labelled as suspected.
 6. **Done means proven.** A pull request is done when its checks are green on the latest push and
@@ -23,10 +23,12 @@ first, then each file it names.
 7. **Agents don't idle.** An agent session ends when its own work is done. boxxy waits on CI, which
    costs nothing.
 
-The owner hears from the pipeline in three cases only:
+The owner hears from the pipeline in four cases only:
 
 - an attended design;
-- a hold that boxxy raises, such as a refused action or used-up attempts;
+- the result of a design or an investigation item, which ends with that result;
+- a hold, which boxxy raises when attempts run out or when an agent closes out `blocked` for a
+  reason its prompt allows;
 - a sign-off that `rules.yaml` lists, such as a skill or a README.
 
 ## Phases
@@ -38,10 +40,10 @@ after its design phase. Every other kind goes straight to build, review and merg
 | Phase | Prompt | The agent hands over | The owner hears from it |
 | --- | --- | --- | --- |
 | Triage | `prompts/triage-v1.md` | the kind, a body to the `work-items` template, and acceptance lines | never; an open owner-area question sets `designMode: attended` |
-| Design | `prompts/design-v1.md` | the design, a feature's acceptance checks, and follow-ups in `openItems` | never; each owner-area choice is marked "Decided by: the agent" |
+| Design | `prompts/design-v1.md` | the design, a feature's acceptance checks, and follow-ups in `openItems` | only for a `design` item, when it ends; each owner-area choice is marked "Decided by: the agent" |
 | Attended design | `prompts/design-attended-v1.md` | the same as the design | in the session, one question at a time |
-| Investigation | `prompts/investigation-v1.md` | the answers as markdown on the item, with follow-ups the owner picks from | never; a question it can't answer is marked unanswered |
-| Build | `prompts/build-*-v1.md`, made from `parts/` | a ready pull request, its `bun verify` report, and evidence for each acceptance line | `blocked`, for a refused action, a design the evidence shows is wrong, or a hillclimb with no target |
+| Investigation | `prompts/investigation-v1.md` | the answers as markdown on the item, with follow-ups the owner picks from | when it ends, with its answers; a question it can't answer is marked unanswered |
+| Build | `prompts/build-*-v1.md`, made from `parts/` | a ready pull request, its `bun verify` report, and evidence for each acceptance line | a hold, when it closes out `blocked` for a refused action, a design the evidence shows is wrong, or a hillclimb with no target |
 | Review | `prompts/review-run.md` | the review tool's raw result | never |
 | Merge | none; the server merges | a merge, or a send-back to build or review | the sign-off hold, and boxxy's own holds |
 
