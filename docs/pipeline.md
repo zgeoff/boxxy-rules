@@ -41,17 +41,14 @@ build.
 | Phase           | The agent hands over                                                                                                  | The owner hears from it                                                                                                                         |
 | --------------- | --------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | Triage          | the kind, a body to the `work-items` template, and acceptance lines                                                   | never; an open owner-area question sets `designMode: attended`                                                                                  |
-| Design          | the design, a feature's acceptance checks, and a `design` item's suggested follow-ups                                 | only for a `design` item, when it ends; each owner-area choice is marked "Decided by: the agent"                                                |
+| Design          | the design, a feature's acceptance checks, and a `design` item's suggested follow-ups                                 | never; each owner-area choice is marked "Decided by: the agent"                                                                                 |
 | Attended design | the same as the design, but files the follow-ups the owner approved                                                   | in the session, one question at a time                                                                                                          |
-| Investigation   | the answers as markdown on the item, with follow-ups the owner picks from                                             | when it ends, with its answers; a question it can't answer is marked unanswered                                                                 |
+| Investigation   | the answers as markdown on the item, with follow-ups the owner picks from                                             | never; a question it can't answer is marked unanswered                                                                                          |
 | Build           | a ready pull request, its `bun verify` report when the repo has a verify setup, and evidence for each acceptance line | a hold, when it closes out `blocked` for a refused action, missing evidence, a design the evidence shows is wrong, or a missing hillclimb input |
 | Review          | the review tool's raw result                                                                                          | never                                                                                                                                           |
 | Merge           | a merge, or a send-back to build or review                                                                            | the sign-off hold, and boxxy's own holds                                                                                                        |
 
-boxxy's [pipeline doc](https://github.com/zgeoff/boxxy/blob/main/docs/architecture/work/pipeline.md)
-and its
-[review, verify and merge design](https://github.com/zgeoff/boxxy/blob/main/docs/design/boxxy/review-and-merge.md)
-cover what the server does at each step.
+boxxy's own docs cover what the server does at each step.
 
 ## Rules across phases
 
@@ -67,6 +64,9 @@ cover what the server does at each step.
 - **The builder runs the `bun verify` journeys.** `rules.yaml` has no verify phase, so in a repo
   with a verify setup the builder drives each changed feature, records its verdict, and publishes
   the report.
+- **A feature too big for one pull request splits.** Its design keeps one part for this item, and
+  files each other part as a `designed-feature`, ready to build. A part links only to the part it
+  can't start without, so independent parts build at the same time.
 - **Doc-only items suggest their follow-ups.** A `design` item designed by an agent alone, and an
   investigation, end with suggested follow-ups on the item. The owner picks which to file, and the
   owner's own agent session files them. An attended `design` item files the follow-ups the owner
