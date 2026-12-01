@@ -80,8 +80,9 @@ For what the server does at each step, read boxxy's own docs.
 - **Open every pull request ready.**
 - **Give a change one cold read and one deslop.** When an agent changes a doc or a skill, it runs
   one cold read across every doc and skill file the change touches, then one deslop across the same
-  files. It fixes everything each one finds, and runs neither again. One record of each covers every
-  acceptance line that names it.
+  files. It fixes everything each one finds, and runs neither again. A later fix gets a deslop of
+  only its own lines, which the PR-body check needs. The builder records each pass once, and that
+  record serves each acceptance line about prose.
 - **A skill change reaches agents when its pin moves.** boxxy loads skills from the zgeoff/skills
   commit that `skills.ref` in `rules.yaml` pins. Move the pin in the same change as the prompts that
   depend on the new skill text.
