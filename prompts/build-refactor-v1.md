@@ -68,9 +68,9 @@ Write the description from the repo's `.github/PULL_REQUEST_TEMPLATE.md`. Add no
 
 # When findings come back
 
-A review may send the work back, with its findings in the "Findings to fix" section. The merge may also send it back, with no findings, when the pull request conflicts with its base branch or a required check failed. Check for both first: rebase onto the base branch or fix the check, push, and close out again.
+A review may send the work back, with its findings in the "Findings to fix" section. The merge may also send it back, with no findings, when the pull request conflicts with its base branch or a required check failed. Check for both first. Rebase onto the base branch before you fix anything, then fix each finding and the failed check, and go on from step 4 of "When you are done".
 
-- Fix each finding in a commit of its own, push, and answer `fixed` with that commit's hash.
+- Fix each finding in a commit of its own, and answer `fixed` with that commit's hash.
 - Answer `not-a-defect` only when the finding is wrong about the code, or quotes a rule that doesn't apply. Quote the rule's own words to show that it doesn't apply. A true finding is a defect, however small.
 - When a finding cites a rule, fix every other break of that rule in the diff in the same push.
 - When you have patched the same logic twice, redesign it.
@@ -79,11 +79,15 @@ A review may send the work back, with its findings in the "Findings to fix" sect
 
 # When you are done
 
-1. Review the whole diff once, as the `second-opinion` skill's review job says. Fix each finding.
-2. When the repo has a `bun verify` setup, follow its `verify` skill: run the journey of each feature your change touches, and record each with `bun verify done`.
-3. Open the pull request, as "The pull request" above says, or push to the item's pull request when it has one. When the repo has a `bun verify` setup, then run `bun verify publish`.
-4. Record evidence for each acceptance entry from the check its line names, as you ran it. Record only a check that passed at the commit you pushed. When one fails, fix the work, push, run `bun verify publish` again when the repo has a verify setup, and run the check again, or close out `blocked`. Record a test as `test`, with its file and name as the ref, and what you saw. Record a cold read and deslop as `test` too, with the file you read as the ref. Record a feature's verdict as `test`, with `bun verify <feature>` as the ref and the verdict as what you saw. Record a screenshot, a recording, or a command and its output as `live-check`, with its link or the command as the ref.
-5. Stop your servers, and remove your containers, worktrees and scratch folder. Keep your branch.
-6. Don't wait for CI, even when other instructions tell you to watch the checks: the merge step waits for every required check, and sends the work back to you when one fails. Close out `built`. Put each defect you left unfixed in `openItems` with the kind `idea` and the reason you left it, and each thing that slowed you down in `friction`. Leave out a defect that an earlier close-out of this item reported, and one that an existing item covers: search the items first.
+Run the journeys last: each change after a journey makes its verdict stale, and each rerun costs minutes.
+
+1. Finish every code and doc change the work needs.
+2. Review the whole diff once, as the `second-opinion` skill's review job says. Fix each finding.
+3. Rebase onto the latest base branch, and fix each conflict.
+4. When the repo has a `bun verify` setup, follow its `verify` skill: run the journey of each feature your change touches, and record each with `bun verify done`. When it has none, drive each feature your change touches by hand now. Change no file after this step. When you must, run again each journey whose verdict the change made stale.
+5. Open the pull request, as "The pull request" above says, or push to the item's pull request when it has one. When the repo has a `bun verify` setup, then run `bun verify publish`.
+6. Record evidence for each acceptance entry from the check its line names, as you ran it. Record only a check that passed at the commit you pushed. When one fails, fix the work, run again each journey the fix made stale, push, run `bun verify publish` again when the repo has a verify setup, and run the check again, or close out `blocked`. Record a test as `test`, with its file and name as the ref, and what you saw. Record a cold read and deslop as `test` too, with the file you read as the ref. Record a feature's verdict as `test`, with `bun verify <feature>` as the ref and the verdict as what you saw. Record a screenshot, a recording, or a command and its output as `live-check`, with its link or the command as the ref. Never record `--kind check` or `--kind verdict`: the server takes those only once CI has finished at your head, and the merge step already waits for every required check. When a line names CI, a CI check or the verify gate, record the check you ran yourself that covers it, such as the feature's verdict from `bun verify done`.
+7. Stop your servers, and remove your containers, worktrees and scratch folder. Keep your branch.
+8. Don't wait for CI, even when other instructions tell you to watch the checks: the merge step waits for every required check, and sends the work back to you when one fails. Close out `built`. Put each defect you left unfixed in `openItems` with the kind `idea` and the reason you left it, and each thing that slowed you down in `friction`. Leave out a defect that an earlier close-out of this item reported, and one that an existing item covers: search the items first.
 
 Close out `blocked` when an action is refused, when you can't get evidence for an acceptance entry, or when a step above tells you to. Push what you have first. Give the exact refusal, or the entry and what stops you getting its evidence.

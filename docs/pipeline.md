@@ -54,15 +54,22 @@ For what the server does at each step, read boxxy's own docs.
 
 - **Back each acceptance line of a build with a check that the builder runs itself.** In each line, name a
   test by its file, a `bun verify` verdict, a cold read and deslop for prose, a screenshot or a
-  recording, or a command and the result it should show. Never name CI, a script that runs a suite,
-  or the review. Meet the acceptance lines of a design or an investigation in what it hands over.
+  recording, or a command and the result it should show. Never name CI, the verify gate, a script
+  that runs a suite, or the review. A `bun verify` verdict is the one that `bun verify done` records
+  on the builder's machine. Meet the acceptance lines of a design or an investigation in what it
+  hands over.
 - **The builder closes out without waiting for CI.** The merge step waits for every required check,
-  and sends the work back to build when one fails.
+  and sends the work back to build when one fails. So the builder records evidence only as `test` or
+  `live-check`, never as boxxy's checked `check` or `verdict` kinds: the server records those only
+  once CI has finished at the pull request's head.
 - **The builder runs the local checks listed in the repo's AGENTS.md.** It never skips a hook.
   Name a test in a prompt by what it covers, never a whole suite.
 - **The builder runs the `bun verify` journeys.** `rules.yaml` has no verify phase, so in a repo
   with a verify setup the builder drives each changed feature, records its verdict, and publishes
   the report.
+- **The builder runs the journeys last.** In each round, it finishes every code and doc change,
+  including the review's fixes, and rebases onto the base branch before it runs a journey, so each
+  journey runs once on the code it pushes.
 - **Split a feature too big for one pull request.** Keep one part for this item in its design, and
   file each other part as a `designed-feature`, ready to build. Link a part only to the part it
   can't start without, so independent parts build at the same time.
