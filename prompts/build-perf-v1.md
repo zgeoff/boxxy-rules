@@ -103,7 +103,7 @@ Close out `blocked` when an action is refused, when you can't prove an acceptanc
 
 Prove each acceptance criterion with exactly one proof, and record it with `boxxy attempt evidence` before you hand back. Pick any proof that shows the result, such as:
 
-- A test you write or change, or one that already shows the result. Record the test's file and name as `test` evidence, such as `export/write-yaml.test.ts: it writes a long checks list as the formatter would`. The pre-push hook runs the tests related to your change, so run no tests by hand.
+- A test you write or change, or one that already shows the result. Record the test's file and name as `test` evidence, such as `export/write-yaml.test.ts: it writes a long checks list as the formatter would`. The pre-push hook runs the tests related to your change, so you need no separate test run to prove it.
 - The result of a journey, for a feature you changed. Record the result as `live-check` evidence, with the feature and the commit.
 - A command and what it printed, such as the version a lockfile resolves, lint flagging a sample file, or a search that finds no caller of a removed function. Record both as `live-check` evidence.
 - A screenshot or a recording of something a person sees on a screen. Upload it as the `pr-evidence` skill says, and record its link as `live-check` evidence.

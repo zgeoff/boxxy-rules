@@ -57,7 +57,7 @@ Triage and design write each acceptance criterion as one plain sentence about wh
 
 The builder proves each criterion with exactly one proof, and records it with `boxxy attempt evidence` before it hands back. It picks any proof that shows the result, such as:
 
-- A test it writes or changes, or one that already shows the result. It records the test's file and name as `test` evidence. The pre-push hook runs the tests related to the change, so the builder runs no tests by hand.
+- A test it writes or changes, or one that already shows the result. It records the test's file and name as `test` evidence. The pre-push hook runs the tests related to the change, so the builder needs no separate test run to prove it.
 - The result of a journey, for a feature it changed. It records the result as `live-check` evidence, with the feature and the commit.
 - A command and what it printed, such as the version a lockfile resolves, lint flagging a sample file, or a search that finds no caller of a removed function. It records both as `live-check` evidence.
 - A screenshot or a recording of something a person sees on a screen. It uploads it as the `pr-evidence` skill says, and records its link as `live-check` evidence.
