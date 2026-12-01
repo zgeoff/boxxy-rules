@@ -28,7 +28,8 @@ The owner hears from the pipeline only in these cases:
 - an attended design;
 - a hold, which boxxy raises when an agent closes out `blocked` for a reason its prompt allows, and
   when attempts or rounds run out, a check stalls, or the merge can't go ahead;
-- a sign-off that `rules.yaml` lists, such as a skill or a README.
+- a sign-off that `rules.yaml` lists, such as a skill or a README;
+- the suggested follow-ups of a doc-only item, for the owner to pick from.
 
 ## Phases
 
@@ -80,7 +81,7 @@ For what the server does at each step, read boxxy's own docs.
 - **Open every pull request ready.**
 - **Give a change one cold read and one deslop.** When an agent changes a doc or a skill, it runs
   one cold read across every doc and skill file the change touches, then one deslop across the same
-  files. It fixes everything each one finds, and runs neither again. A later fix gets a deslop of
+  files. It fixes everything each one finds, and runs neither again over the whole change. A later fix gets a deslop of
   only its own lines, which the PR-body check needs. The builder records each pass once, and that
   record serves each acceptance criterion about prose.
 - **A skill change reaches agents when its pin moves.** boxxy loads skills from the zgeoff/skills
