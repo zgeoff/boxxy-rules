@@ -40,11 +40,11 @@ to build.
 
 | Phase           | The agent hands over                                                                                                  | The owner hears from it                                                                                                                         |
 | --------------- | --------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| Triage          | the kind, a body to the `work-items` template, and acceptance lines                                                   | never; triage sets `designMode: attended` for an open question in the owner's areas, or an item it can't make sense of                          |
-| Design          | the design, a feature's acceptance checks, and a `design` item's suggested follow-ups                                 | never; the agent marks each choice in the owner's areas "Decided by: the agent"                                                                 |
+| Triage          | the kind, a body to the `work-items` template, and acceptance criteria                                                | never; triage sets `designMode: attended` for an open question in the owner's areas, or an item it can't make sense of                          |
+| Design          | the design, a feature's acceptance criteria, and a `design` item's suggested follow-ups                               | never; the agent marks each choice in the owner's areas "Decided by: the agent"                                                                 |
 | Attended design | the same as the design, but files the follow-ups the owner approved                                                   | in the session, one question at a time                                                                                                          |
 | Investigation   | the answers as markdown on the item, with follow-ups the owner picks from                                             | never; the agent marks a question it can't answer as unanswered                                                                                 |
-| Build           | a ready pull request, its `bun verify` report when the repo has a verify setup, and evidence for each acceptance line | a hold, when it closes out `blocked` for a refused action, missing evidence, a design the evidence shows is wrong, or a missing hillclimb input |
+| Build           | a ready pull request, its `bun verify` report when the repo has a verify setup, and evidence for each acceptance criterion | a hold, when it closes out `blocked` for a refused action, missing evidence, a design the evidence shows is wrong, or a missing hillclimb input |
 | Review          | the review tool's raw result                                                                                          | never                                                                                                                                           |
 | Merge           | a merge, or a send-back to build or review                                                                            | the sign-off hold, and boxxy's own holds                                                                                                        |
 
@@ -52,16 +52,15 @@ For what the server does at each step, read boxxy's own docs.
 
 ## Rules across phases
 
-- **Back each acceptance line of a build with a check that the builder runs itself.** In each line, name a
-  test by its file, a `bun verify` verdict, a cold read and deslop for prose, a screenshot or a
-  recording, or a command and the result it should show. Never name CI, the verify gate, a script
-  that runs a suite, or the review. A `bun verify` verdict is the one that `bun verify done` records
-  on the builder's machine. Meet the acceptance lines of a design or an investigation in what it
-  hands over.
-- **The builder closes out without waiting for CI.** The merge step waits for every required check,
-  and sends the work back to build when one fails. So the builder records evidence only as `test` or
-  `live-check`, never as boxxy's checked `check` or `verdict` kinds: the server records those only
-  once CI has finished at the pull request's head.
+- **Triage and design write what done looks like, and the builder chooses the proof.** Each
+  acceptance criterion is one plain sentence that says what done looks like, and never names how to
+  prove it: the builder reads the code before it picks the proof that fits. Meet the acceptance
+  criteria of a design or an investigation in what it hands over.
+- **The builder never waits for CI.** It records proof it produced itself as `test` or `live-check`
+  evidence. When only CI can show a criterion, it records the CI check as `check` evidence, which
+  boxxy stores as pending. The merge step waits for every required check and every check a builder
+  cited, and sends the work back to build when one fails. The builder never records `verdict`
+  evidence: the server takes it only once CI has finished at the pull request's head.
 - **The builder runs the local checks listed in the repo's AGENTS.md.** It never skips a hook.
   Name a test in a prompt by what it covers, never a whole suite.
 - **The builder runs a long command in the background.** boxxy stops a session that shows no activity for 45 minutes, and a turn ending or a background task's notice counts as activity while a long foreground command does not. The builder runs any command that may take more than a couple of minutes in the background, and carries on or waits for its notice.
@@ -83,7 +82,7 @@ For what the server does at each step, read boxxy's own docs.
   one cold read across every doc and skill file the change touches, then one deslop across the same
   files. It fixes everything each one finds, and runs neither again. A later fix gets a deslop of
   only its own lines, which the PR-body check needs. The builder records each pass once, and that
-  record serves each acceptance line about prose.
+  record serves each acceptance criterion about prose.
 - **A skill change reaches agents when its pin moves.** boxxy loads skills from the zgeoff/skills
   commit that `skills.ref` in `rules.yaml` pins. Move the pin in the same change as the prompts that
   depend on the new skill text.
