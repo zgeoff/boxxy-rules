@@ -53,9 +53,9 @@ For what the server does at each step, read boxxy's own docs.
 
 ## Rules across phases
 
-- **Triage and design write what done looks like, and the builder chooses the proof.** Each
-  acceptance criterion is one plain sentence that says what done looks like, and never names how to
-  prove it: the builder reads the code before it picks the proof that fits. Meet the acceptance
+- **Triage and design write what done looks like, and the builder chooses the proof.** Write each
+  acceptance criterion as one plain sentence about what done looks like, and leave out how to prove
+  it: the builder reads the code before it picks the proof that fits. Meet the acceptance
   criteria of a design or an investigation in what it hands over.
 - **The builder never waits for CI.** It records proof it produced itself as `test` or `live-check`
   evidence. When only CI can show a criterion, it records the CI check as `check` evidence, which

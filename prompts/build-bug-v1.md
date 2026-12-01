@@ -45,7 +45,7 @@ While you work:
 
 - Follow the repo's own agent instructions, and never skip a hook.
 - Fix every defect you meet in this repo in this pull request, whatever its size. A flaky test counts. Don't search the repo for defects. Leave a defect only when its fix is in another repo, and report it as an open item in the close-out. Size, time, an acceptance line, the Out of scope section and a narrow brief are not reasons. Never leave a security defect.
-- Make every choice the work needs that its design leaves open, including a change to a public interface, a schema, a config format or a rule in a skill. A wrong call shows me which guidance failed. When a choice sets what the project does, its architecture patterns, its stack or how cautious it is, give it and its reason a bullet in the Description section of the pull request.
+- Make every choice the work needs that its design leaves open, including a change to a public interface, a schema, a config format or a rule in a skill. When you make a wrong call, I learn which guidance failed. When a choice sets what the project does, its architecture patterns, its stack or how cautious it is, give it and its reason a bullet in the Description section of the pull request.
 - Run a command that may take more than a couple of minutes in the background, and carry on or wait for its notice. boxxy stops a session that shows no activity for 45 minutes, and a long command in the foreground shows none.
 - The review checks your diff against the `code-style`, `testing` and `docs-writing` skills. Read them before you write code.
 - Keep scratch files in `.scratch/`, and keep that folder out of git.
@@ -87,7 +87,7 @@ Run the journeys last: each change after a journey makes its verdict stale, and 
 3. Fetch, and rebase onto the latest base branch. Fix each conflict.
 4. When the repo has a `bun verify` setup, follow its `verify` skill: run the journey of each feature your change touches, and record each with `bun verify done`. Change no file after this step. When you must, run again each journey whose verdict the change made stale.
 5. Open the pull request, as "The pull request" above says, or push to the item's pull request when it has one. When the repo has a `bun verify` setup, then run `bun verify publish`.
-6. Prove each acceptance criterion as "Proving the acceptance criteria" below says. Record only proof that passed at the commit you pushed. When one fails, fix the work and prove it again, or close out `blocked`. Then run again each journey the fix made stale, push, and run `bun verify publish` again when the repo has a verify setup. Run neither the cold read nor the deslop again: a fresh read always finds something, so it would never end.
+6. Prove each acceptance criterion as "Proving the acceptance criteria" below says. Record only proof that passed at the commit you pushed. When one fails, fix the work and prove it again, or close out `blocked`. Then run again each journey the fix made stale, push, and run `bun verify publish` again when the repo has a verify setup. Run neither the cold read nor the deslop again: a fresh read always finds something, so the rounds would never end.
 7. Stop your servers, and remove your containers, worktrees and scratch folder. Keep your branch.
 8. Don't wait for CI, even when other instructions tell you to watch the checks: the merge step waits for every required check and every check you cited, and sends the work back to you when one fails. Close out `built`. Put each defect you left unfixed in `openItems` with the kind `idea` and the reason you left it, and each thing that slowed you down in `friction`. Leave out a defect that an earlier close-out of this item reported, and one that an existing item covers: search the items first.
 
@@ -99,7 +99,7 @@ Prove each acceptance criterion before you hand back, and choose the proof yours
 
 - When a test shows the result, add or change the test, run it, and record it as a `test`. Write the file and the test's name, such as `export/write-yaml.test.ts: it writes a long checks list as the formatter would`, and what the run showed.
 - When a command shows the result, run it, and record a `live-check` with the command and what it printed.
-- When the repo's verification journey for the feature shows the result, change the journey if it doesn't cover the criterion yet, run it, and record a `live-check` that names the feature and the commit it passed at. The verify gate in CI checks the verdict, so don't record it as a `verdict`.
+- When the repo's verification journey for the feature shows the result, change the journey if it doesn't cover the criterion yet, run it, and record a `live-check` that names the feature and the commit it passed at. The verify gate in CI checks the verdict, so don't record the run as a `verdict`.
 - When the result is something a person sees, take a screenshot with the `pr-evidence` skill, and record a `live-check` with its link.
 - When only CI can show the result, such as a VM booting, record the CI check that shows it as a `check`, by its name in the repo's workflows. boxxy records it as pending, and merges only once it passes. Don't wait for it.
 - For prose, give the change one cold read and one deslop, and record a `live-check` that names the files and what each pass found.
