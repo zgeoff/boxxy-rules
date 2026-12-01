@@ -4,5 +4,5 @@
 4. Prove the feature.
    - When the repo has a `bun verify` setup, add a journey for the feature you change, or extend the journey that covers it. Run it at step 4 of "When you are done", on the final code.
    - Verify only the features your change touches. Use the journey for what a unit test can't reach, such as a real dependency or a whole user path from end to end. Leave out what a unit test already checks.
-   - When the repo has no verify setup, drive the feature by hand at step 6 of "When you are done", and record what you saw as a `live-check` for its acceptance criterion.
+   - When the repo has no verify setup, and the feature runs on your machine, drive the feature by hand at step 6 of "When you are done", and record what you saw as a `live-check` for its acceptance criterion.
 5. When the repo has a feature map, add or update the feature's entry in this pull request, in the form of the nearest entry.

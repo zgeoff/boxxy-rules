@@ -86,7 +86,7 @@ Write each acceptance criterion as one sentence that says what done looks like, 
 
 Leave how to prove it to the builder. The builder reads the code before it decides, and picks the proof that fits: a test, a journey, a command and its output, or a CI check.
 
-Write a criterion only for what this work changes. Leave out what the repo proves on every change anyway: its existing tests, lint and typecheck, CI passing, and the review.
+Write a criterion for each result this work changes, and for behaviour it must keep that nothing in the repo proves yet. Leave out what the repo proves on every change anyway: its existing tests, lint and typecheck, CI passing, and the review.
 
 Good criteria:
 
