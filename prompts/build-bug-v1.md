@@ -95,18 +95,15 @@ Close out `blocked` when an action is refused, when you can't prove an acceptanc
 
 # Proving the acceptance criteria
 
-Prove each acceptance criterion before you hand back, and choose the proof yourself. Pick the cheapest one that shows the result, and that you can produce on your own machine within minutes. Record it with `boxxy attempt evidence`, then cite it against the criterion in your close-out. Never wait for CI.
+Prove each acceptance criterion with exactly one proof, and record it with `boxxy attempt evidence` before you hand back. Pick any proof that shows the result, such as:
 
-- When a test shows the result, use the test that covers it, or add or change one when none does. Run it, and record it as a `test`. Write the file and the test's name, such as `export/write-yaml.test.ts: it writes a long checks list as the formatter would`, and what the run showed.
-- When a command shows the result, run it, and record a `live-check` with the command and what it printed.
-- When the repo's verification journey for the feature shows the result, change the journey if it doesn't cover the criterion yet, run it, and record a `live-check` that names the feature and the commit it passed at. The verify gate in CI checks the verdict, so don't record the run as a `verdict`.
-- When the result is something a person sees on a screen, such as a page, take a screenshot with the `pr-evidence` skill, and record a `live-check` with its link.
-- When only CI can show the result, such as a VM booting, record the CI check that shows it as a `check`, by its name in the repo's workflows. boxxy records it as pending, and merges only once it passes. Don't wait for it.
-- For prose, give the change one cold read and one deslop, and record a `live-check` that names the files and what each pass found.
+- A test you write or change, or one that already shows the result. Record the test's file and name as `test` evidence, such as `export/write-yaml.test.ts: it writes a long checks list as the formatter would`. The pre-push hook runs the tests related to your change, so run no tests by hand.
+- The result of a journey, for a feature you changed. Record the result as `live-check` evidence, with the feature and the commit.
+- A command and what it printed, such as the version a lockfile resolves, lint flagging a sample file, or a search that finds no caller of a removed function. Record both as `live-check` evidence.
+- A screenshot or a recording of something a person sees on a screen. Upload it as the `pr-evidence` skill says, and record its link as `live-check` evidence.
+- A before-and-after measurement, for work that makes something faster or moves a number. Upload the raw output, and record its link as `live-check` evidence.
+- A log line or an output file from a local run of what you changed, such as a server's startup line. Record it as `live-check` evidence.
+- One cold read and one deslop, for a criterion about prose. Record what each pass found as `live-check` evidence.
+- A CI check, when only CI can show the result, such as a VM boot or an end-to-end test. Write the proof, cite the check by name as `check` evidence, and hand back without waiting for it. boxxy records the check as pending, and the merge step requires every check you cited.
 
-Examples:
-
-- "The lockfile resolves zod to 4.1.x." Run `bun pm ls zod`, and record a `live-check` with the command and the version it printed.
-- "Lint flags a promise that is called and never awaited." Run lint on a scratch file that has one, and record a `live-check` with the command and the error it printed.
-- "A VM that sleeps and wakes still has the files written before it slept." Add the case to the e2e sleep group, and record the check `e2e / sleep-wake`.
-- "`kite deploy` with no region says which flag to pass." Add the case to the `deploy` journey, run it, and record a `live-check` naming the feature and the commit.
+Run the journey of each feature you changed, once, as your last step, because the verify gate needs each result. Add a journey only for a new feature that no journey covers. Never run lint, typecheck or the docs checks by hand, because the pre-push hook runs them. Never wait for CI.

@@ -51,17 +51,25 @@ to build.
 
 For what the server does at each step, read boxxy's own docs.
 
+## Acceptance and proof
+
+Triage and design write each acceptance criterion as one plain sentence about what someone would see when the work is done, with one result per criterion. They write a criterion for each result the work changes, and for each behaviour the work must keep that nothing in the repo proves yet. They never say how to prove a criterion, because the builder picks the proof after it reads the code.
+
+The builder proves each criterion with exactly one proof, and records it with `boxxy attempt evidence` before it hands back. It picks any proof that shows the result, such as:
+
+- A test it writes or changes, or one that already shows the result. It records the test's file and name as `test` evidence. The pre-push hook runs the tests related to the change, so the builder runs no tests by hand.
+- The result of a journey, for a feature it changed. It records the result as `live-check` evidence, with the feature and the commit.
+- A command and what it printed, such as the version a lockfile resolves, lint flagging a sample file, or a search that finds no caller of a removed function. It records both as `live-check` evidence.
+- A screenshot or a recording of something a person sees on a screen. It uploads it as the `pr-evidence` skill says, and records its link as `live-check` evidence.
+- A before-and-after measurement, for work that makes something faster or moves a number. It uploads the raw output, and records its link as `live-check` evidence.
+- A log line or an output file from a local run of what it changed, such as a server's startup line. It records it as `live-check` evidence.
+- One cold read and one deslop, for a criterion about prose. It records what each pass found as `live-check` evidence.
+- A CI check, when only CI can show the result, such as a VM boot or an end-to-end test. The builder writes the proof, cites the check by name as `check` evidence, and hands back without waiting for it. boxxy records the check as pending, and the merge step requires every check a builder cited.
+
+The builder runs the journey of each feature it changed, once, as its last step, because the verify gate needs each result. It adds a journey only for a new feature that no journey covers. It never runs lint, typecheck or the docs checks by hand, because the pre-push hook runs them. It never waits for CI.
+
 ## Rules across phases
 
-- **Triage and design write what done looks like, and the builder chooses the proof.** Write each
-  acceptance criterion as one plain sentence about what done looks like, and leave out how to prove
-  it: the builder reads the code before it picks the proof that fits. Meet the acceptance
-  criteria of a design or an investigation in what it hands over.
-- **The builder never waits for CI.** It records proof it produced itself as `test` or `live-check`
-  evidence. When only CI can show a criterion, it records the CI check as `check` evidence, which
-  boxxy stores as pending. The merge step waits for every required check and every check a builder
-  cited, and sends the work back to build when one fails. The builder never records `verdict`
-  evidence: the server takes it only once CI has finished at the pull request's head.
 - **The builder runs the local checks listed in the repo's AGENTS.md.** It never skips a hook.
   Name a test in a prompt by what it covers, never a whole suite.
 - **The builder runs a long command in the background.** boxxy stops a session that shows no activity for 45 minutes, and a turn ending or a background task's notice counts as activity while a long foreground command does not. The builder runs any command that may take more than a couple of minutes in the background, and carries on or waits for its notice.
