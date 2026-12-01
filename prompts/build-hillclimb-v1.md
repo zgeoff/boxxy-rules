@@ -53,14 +53,14 @@ While you work:
 
 # The pull request
 
-Write the description from the repo's `.github/PULL_REQUEST_TEMPLATE.md`. Add no other heading, and delete a section the template's comments say to delete. Open the pull request with `gh pr create --body-file`.
+Write the description from the repo's `.github/PULL_REQUEST_TEMPLATE.md`. Add no other heading, except a `## Checks` section when the repo has no template, as the `skill-writing` skill says. Delete a section the template's comments say to delete. Open the pull request with `gh pr create --body-file`.
 
-- In the Description section, write one or two sentences, the problem and then the change. Then write at most 4 bullets of one line each, and give each choice that sets what the project does a bullet of its own. Write each paragraph and bullet as one line, unwrapped.
+- In the Description section, write one or two sentences, the problem and then the change. Then write at most 4 bullets of one line each. Give each choice that sets what the project does a bullet of its own, ahead of the others, and join the choices into the last bullet when they don't fit. Write each paragraph and bullet as one line, unwrapped.
 - Add a code block only when the change adds or changes a contract, such as a type, a signature or a config shape. Show the contract, not the code behind it.
 - Put no command output, test output or acceptance evidence in the pull request. Record the evidence in the close-out; CI, the review and `bun verify publish` post their own results.
 
 - Put no review report in the description. You get the review's findings back in the "Findings to fix" section.
-- When you change a skill or a doc, tick the Deslop and Cold read lines of the Checks section as the `skill-writing` skill says, and leave the `chex` line for CI.
+- When you change a skill or a doc, run one cold read, with one reader that gets every doc and skill file you changed. Then run one deslop, with one subagent that gets the same files. Fix everything each one finds. Run neither again, whatever the skills you loaded say about more reads or passes. Tick the Deslop and Cold read lines of the Checks section as the `skill-writing` skill says. Leave the `chex` line for CI.
 
 - Add an image as the `pr-evidence` skill says, never as a commit.
 - Keep a one-off script in `.scratch/`, never in a commit or the pull request.
@@ -77,6 +77,7 @@ A review may send the work back, with its findings in the "Findings to fix" sect
 - When you have patched the same logic twice, redesign it.
 - Answer `deferred`, with the reason, only when the fix is in another repo.
 - Never answer `accepted-risk`. Only I accept a risk.
+- When a fix changes a doc or a skill, deslop the lines it changes yourself before you commit it, and put its hash on the Deslop line. Leave the Cold read hash, and run no new cold read. After a rebase, put the hash of each checked commit's rewritten copy on its line.
 
 # When you are done
 
@@ -87,7 +88,7 @@ Run the journeys last: each change after a journey makes its verdict stale, and 
 3. Fetch, and rebase onto the latest base branch. Fix each conflict.
 4. When the repo has a `bun verify` setup, follow its `verify` skill: run the journey of each feature your change touches, and record each with `bun verify done`. Change no file after this step. When you must, run again each journey whose verdict the change made stale.
 5. Open the pull request, as "The pull request" above says, or push to the item's pull request when it has one. When the repo has a `bun verify` setup, then run `bun verify publish`.
-6. Record evidence for each acceptance entry from the check its line names, as you ran it. Record only a check that passed at the commit you pushed. When one fails, fix the work and run the check again until it passes, or close out `blocked`. Then run again each journey the fix made stale, push, and run `bun verify publish` again when the repo has a verify setup. Record a test as `test`, with its file and name as the ref, and what you saw. Record a cold read and deslop as `test` too, with the file you read as the ref. Record a feature's verdict as `test`, with `bun verify <feature>` as the ref and the verdict as what you saw. Record a screenshot, a recording, or a command and its output as `live-check`, with its link or the command as the ref. Never record `--kind check` or `--kind verdict`: the server takes those only once CI has finished at your head, and the merge step already waits for every required check. When a line names CI, a CI check or the verify gate, record the check you ran yourself that covers it, such as the feature's verdict from `bun verify done`.
+6. Record evidence for each acceptance entry from the check its line names, as you ran it. Record only a check that passed at the commit you pushed. When one fails, fix the work and run the check again until it passes, or close out `blocked`. Then run again each journey the fix made stale, push, and run `bun verify publish` again when the repo has a verify setup. Record a test as `test`, with its file and name as the ref, and what you saw. Record the change's one cold read and deslop as `test` too, with the commit each one checked as the ref, and what each found and what you fixed as what you saw. They count as passed at each later push. Run neither again: a fresh read always finds something, so it would never end. Record a feature's verdict as `test`, with `bun verify <feature>` as the ref and the verdict as what you saw. Record a screenshot, a recording, or a command and its output as `live-check`, with its link or the command as the ref. Never record `--kind check` or `--kind verdict`: the server takes those only once CI has finished at your head, and the merge step already waits for every required check. When a line names CI, a CI check or the verify gate, record the check you ran yourself that covers it, such as the feature's verdict from `bun verify done`.
 7. Stop your servers, and remove your containers, worktrees and scratch folder. Keep your branch.
 8. Don't wait for CI, even when other instructions tell you to watch the checks: the merge step waits for every required check, and sends the work back to you when one fails. Close out `built`. Put each defect you left unfixed in `openItems` with the kind `idea` and the reason you left it, and each thing that slowed you down in `friction`. Leave out a defect that an earlier close-out of this item reported, and one that an existing item covers: search the items first.
 
