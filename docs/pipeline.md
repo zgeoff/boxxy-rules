@@ -28,7 +28,8 @@ The owner hears from the pipeline only in these cases:
 - an attended design;
 - a hold, which boxxy raises when an agent closes out `blocked` for a reason its prompt allows, and
   when attempts or rounds run out, a check stalls, or the merge can't go ahead;
-- a sign-off that `rules.yaml` lists, such as a skill or a README.
+- a sign-off that `rules.yaml` lists, such as a skill or a README;
+- the suggested follow-ups of a doc-only item, for the owner to pick from.
 
 ## Phases
 
@@ -40,28 +41,35 @@ to build.
 
 | Phase           | The agent hands over                                                                                                  | The owner hears from it                                                                                                                         |
 | --------------- | --------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| Triage          | the kind, a body to the `work-items` template, and acceptance lines                                                   | never; triage sets `designMode: attended` for an open question in the owner's areas, or an item it can't make sense of                          |
-| Design          | the design, a feature's acceptance checks, and a `design` item's suggested follow-ups                                 | never; the agent marks each choice in the owner's areas "Decided by: the agent"                                                                 |
+| Triage          | the kind, a body to the `work-items` template, and acceptance criteria                                                | never; triage sets `designMode: attended` for an open question in the owner's areas, or an item it can't make sense of                          |
+| Design          | the design, a feature's acceptance criteria, and a `design` item's suggested follow-ups                               | never; the agent marks each choice in the owner's areas "Decided by: the agent"                                                                 |
 | Attended design | the same as the design, but files the follow-ups the owner approved                                                   | in the session, one question at a time                                                                                                          |
 | Investigation   | the answers as markdown on the item, with follow-ups the owner picks from                                             | never; the agent marks a question it can't answer as unanswered                                                                                 |
-| Build           | a ready pull request, its `bun verify` report when the repo has a verify setup, and evidence for each acceptance line | a hold, when it closes out `blocked` for a refused action, missing evidence, a design the evidence shows is wrong, or a missing hillclimb input |
+| Build           | a ready pull request, its `bun verify` report when the repo has a verify setup, and evidence for each acceptance criterion | a hold, when it closes out `blocked` for a refused action, missing evidence, a design the evidence shows is wrong, or a missing hillclimb input |
 | Review          | the review tool's raw result                                                                                          | never                                                                                                                                           |
 | Merge           | a merge, or a send-back to build or review                                                                            | the sign-off hold, and boxxy's own holds                                                                                                        |
 
 For what the server does at each step, read boxxy's own docs.
 
+## Acceptance and proof
+
+Triage and design write each acceptance criterion as one plain sentence about what someone would see when the work is done, with one result per criterion. They write a criterion for each result the work changes, and for each behaviour the work must keep that nothing in the repo proves yet. They never say how to prove a criterion, because the builder picks the proof after it reads the code.
+
+The builder proves each criterion with exactly one proof, and records it with `boxxy attempt evidence` before it hands back. It picks any proof that shows the result, such as:
+
+- A test it writes or changes, or one that already shows the result. It records the test's file and name as `test` evidence. When the repo's pre-push hook runs the tests related to the change, the builder needs no separate test run to prove it.
+- The result of a journey, for a feature it changed. It records the result as `live-check` evidence, with the feature and the commit.
+- A command and what it printed, such as the version a lockfile resolves, lint flagging a sample file, or a search that finds no caller of a removed function. It records both as `live-check` evidence.
+- A screenshot or a recording of something a person sees on a screen. It uploads it as the `pr-evidence` skill says, and records its link as `live-check` evidence.
+- A before-and-after measurement, for work that makes something faster or moves a number. It uploads the raw output, and records its link as `live-check` evidence.
+- A log line or an output file from a local run of what it changed, such as a server's startup line. It records it as `live-check` evidence.
+- One cold read and one deslop, for a criterion about prose. It records what each pass found as `live-check` evidence.
+- A CI check, when only CI can show the result, such as a VM boot or an end-to-end test. The builder writes the proof, cites the check by name as `check` evidence, and hands back without waiting for it. boxxy records the check as pending, and the merge step requires every check a builder cited.
+
+The builder runs the journey of each feature it changed, once, as its last step, because the verify gate needs each result. It adds a journey only for a new feature that no journey covers. It never runs lint, typecheck or the docs checks over the repo by hand when the pre-push hook runs them. It never waits for CI.
+
 ## Rules across phases
 
-- **Back each acceptance line of a build with a check that the builder runs itself.** In each line, name a
-  test by its file, a `bun verify` verdict, a cold read and deslop for prose, a screenshot or a
-  recording, or a command and the result it should show. Never name CI, the verify gate, a script
-  that runs a suite, or the review. A `bun verify` verdict is the one that `bun verify done` records
-  on the builder's machine. Meet the acceptance lines of a design or an investigation in what it
-  hands over.
-- **The builder closes out without waiting for CI.** The merge step waits for every required check,
-  and sends the work back to build when one fails. So the builder records evidence only as `test` or
-  `live-check`, never as boxxy's checked `check` or `verdict` kinds: the server records those only
-  once CI has finished at the pull request's head.
 - **The builder runs the local checks listed in the repo's AGENTS.md.** It never skips a hook.
   Name a test in a prompt by what it covers, never a whole suite.
 - **The builder runs a long command in the background.** boxxy stops a session that shows no activity for 45 minutes, and a turn ending or a background task's notice counts as activity while a long foreground command does not. The builder runs any command that may take more than a couple of minutes in the background, and carries on or waits for its notice.
@@ -74,16 +82,13 @@ For what the server does at each step, read boxxy's own docs.
 - **Split a feature too big for one pull request.** Keep one part for this item in its design, and
   file each other part as a `designed-feature`, ready to build. Link a part only to the part it
   can't start without, so independent parts build at the same time.
-- **End a doc-only item with suggested follow-ups.** Post them on a `design` item that an agent
-  designed alone, and on an investigation. The owner picks which to file,
-  and the owner's own agent session files them. In an attended `design` item, file the follow-ups
-  the owner approved in the session.
+- **End a doc-only item with suggested follow-ups.** When an agent designs a `design` item without the owner, or answers an investigation, it ends by listing the work items its result calls for. It writes them on the item, as suggestions, and files none of them. The owner picks which to file, and the owner's own session files those. In an attended design, the agent files the ones the owner approved in the session.
 - **Open every pull request ready.**
 - **Give a change one cold read and one deslop.** When an agent changes a doc or a skill, it runs
   one cold read across every doc and skill file the change touches, then one deslop across the same
-  files. It fixes everything each one finds, and runs neither again. A later fix gets a deslop of
+  files. It fixes everything each one finds, and runs neither again over the whole change. A later fix gets a deslop of
   only its own lines, which the PR-body check needs. The builder records each pass once, and that
-  record serves each acceptance line about prose.
+  record serves each acceptance criterion about prose.
 - **A skill change reaches agents when its pin moves.** boxxy loads skills from the zgeoff/skills
   commit that `skills.ref` in `rules.yaml` pins. Move the pin in the same change as the prompts that
   depend on the new skill text.
