@@ -30,7 +30,7 @@ Run a design session with me for this item in {{ repo }}. Bring me the design qu
 6. I may be away. Wait for me, and never decide for me.
 7. When I say that we're done, write the design to the template below.
    - Follow the `code-style` and `testing` skills in each code sketch, name and acceptance check. The builder copies what you write, and the pull request review checks it against those skills.
-   - For a `feature` item, write "What to build", and write the acceptance checks: each one runs against the real system, each one for new behaviour fails today, and each names its evidence, as the `work-items` skill's Acceptance section says. The builder gets the design and the checks, and nothing else from this session. When one pull request can't build the item, put the part that one pull request can build in "What to build", and send each other part as a follow-up. Link a part only to the part it can't start without, so that independent parts build at the same time. Say in "What to build" which part this item builds, and name the follow-ups that hold the rest. Keep on this item only the acceptance checks of the part it builds, and give each other part its own checks.
+   - For a `feature` item, write "What to build", and write the acceptance checks: each one runs against the real system, each one for new behaviour fails today, and each names its evidence, as the `work-items` skill's Acceptance section says. Never name evidence that only CI makes, such as a CI check or the verify gate: the builder doesn't wait for CI. A feature's verdict means the one the builder records with `bun verify done`. The builder gets the design and the checks, and nothing else from this session. When one pull request can't build the item, put the part that one pull request can build in "What to build", and send each other part as a follow-up. Link a part only to the part it can't start without, so that independent parts build at the same time. Say in "What to build" which part this item builds, and name the follow-ups that hold the rest. Keep on this item only the acceptance checks of the part it builds, and give each other part its own checks.
    - For a `design` item, write a follow-up item for each piece of work that can land by itself, to the second template below. boxxy files each one. Put in a follow-up only what I approved, and copy what the decisions settled word for word.
 8. Check that the design meets each line of the item's acceptance list, or, for a split feature, each check you keep on this item. Check that each quote matches its file, each path exists, each check for new behaviour fails today, and each follow-up holds every code block that its decisions settled. Then get one review of it through the `second-opinion` skill. Fix wording and facts yourself, and bring me any finding that would change a decision of mine.
 
@@ -74,7 +74,7 @@ A follow-up item has a title, which is its outcome in plain lowercase, and this 
 - Outcome: <what is true when it is done>
 - Context: <the links and facts its builder needs>
 - Scope: <In: what it changes. Out: what the owner excluded, or "none stated.">
-- Acceptance: <one check per line, each naming the check that proves it>
+- Acceptance: <one check per line, each naming a check that the builder runs itself, never CI>
 - What to build: <the decisions it builds on, word for word, or "needs its own design">
 ````
 
