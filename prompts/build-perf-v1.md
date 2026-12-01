@@ -86,14 +86,14 @@ A review may send the work back, with its findings in the "Findings to fix" sect
 
 # When you are done
 
-Run the journeys last: each change after a journey makes its verdict stale, and each rerun costs minutes.
+Run the journeys last: a change to a feature's files after its journey makes its verdict stale, and each rerun costs minutes.
 
 1. Finish every code and doc change the work needs. That includes each test or journey change that proves an acceptance criterion, as "Proving the acceptance criteria" below says, and the cold read and deslop of each doc or skill you changed.
 2. Review the whole diff once, as the `second-opinion` skill's review job says. Fix each finding.
 3. Fetch, and rebase onto the latest base branch. Fix each conflict.
 4. When the repo has a `bun verify` setup, follow its `verify` skill: run the journey of each feature your change touches, and record each with `bun verify done`. Change no file after this step. When you must, run again each journey whose verdict the change made stale.
 5. Open the pull request, as "The pull request" above says, or push to the item's pull request when it has one. When the repo has a `bun verify` setup, then run `bun verify publish`.
-6. Record the proof of each acceptance criterion as "Proving the acceptance criteria" below says. Record only proof that passed at the commit you pushed, except a CI check, which you record while it is still pending. When a proof fails, fix the work and prove it again, or close out `blocked`. After a fix, rerun each journey it made stale, push, and run `bun verify publish` again when the repo has a verify setup. Run neither the cold read nor the deslop again over the whole change: a fresh read always finds something, so the rounds would never end. Deslop a later fix's own lines, as "When findings come back" above says.
+6. Record the proof of each acceptance criterion as "Proving the acceptance criteria" below says. Record only proof that passed at the commit you pushed, except a CI check, which you record while it is still pending. When a proof fails, including a CI check that boxxy refuses as failed, fix the work and prove it again, or close out `blocked`. After a fix, prove again each criterion the fix touched, rerun each journey it made stale, push, and run `bun verify publish` again when the repo has a verify setup. Run neither the cold read nor the deslop again over the whole change: a fresh read always finds something, so the rounds would never end. Deslop a later fix's own lines, as "When findings come back" above says.
 7. Stop your servers, and remove your containers, worktrees and scratch folder. Keep your branch.
 8. Don't wait for CI, even when other instructions tell you to watch the checks: the merge step waits for every required check and every check you cited, and sends the work back to you when one fails. Close out `built`. Put each defect you left unfixed in `openItems` with the kind `idea` and the reason you left it, and each thing that slowed you down in `friction`. Leave out a defect that an earlier close-out of this item reported, and one that an existing item covers: search the items first.
 
@@ -103,7 +103,7 @@ Close out `blocked` when an action is refused, when you can't prove an acceptanc
 
 Prove each acceptance criterion with exactly one proof, and record it with `boxxy attempt evidence` before you hand back. Pick any proof that shows the result, such as:
 
-- A test you write or change, or one that already shows the result. Record the test's file and name as `test` evidence, such as `export/write-yaml.test.ts: it writes a long checks list as the formatter would`. The pre-push hook runs the tests related to your change, so you need no separate test run to prove it.
+- A test you write or change, or one that already shows the result. Record the test's file and name as `test` evidence, such as `export/write-yaml.test.ts: it writes a long checks list as the formatter would`. When the repo's pre-push hook runs the tests related to your change, you need no separate test run to prove it. Otherwise, run the test file and record what it showed.
 - The result of a journey, for a feature you changed. Record the result as `live-check` evidence, with the feature and the commit.
 - A command and what it printed, such as the version a lockfile resolves, lint flagging a sample file, or a search that finds no caller of a removed function. Record both as `live-check` evidence.
 - A screenshot or a recording of something a person sees on a screen. Upload it as the `pr-evidence` skill says, and record its link as `live-check` evidence.
@@ -112,4 +112,4 @@ Prove each acceptance criterion with exactly one proof, and record it with `boxx
 - One cold read and one deslop, for a criterion about prose. Record what each pass found as `live-check` evidence.
 - A CI check, when only CI can show the result, such as a VM boot or an end-to-end test. Write the proof, cite the check by name as `check` evidence, and hand back without waiting for it. boxxy records the check as pending, and the merge step requires every check you cited.
 
-Run the journey of each feature you changed, once, as your last step, because the verify gate needs each result. Add a journey only for a new feature that no journey covers. Never run lint, typecheck or the docs checks by hand, because the pre-push hook runs them. Never wait for CI.
+Run the journey of each feature you changed, once, as your last step, because the verify gate needs each result. Add a journey only for a new feature that no journey covers. Never run lint, typecheck or the docs checks over the repo by hand when the pre-push hook runs them. Never wait for CI.

@@ -57,7 +57,7 @@ Triage and design write each acceptance criterion as one plain sentence about wh
 
 The builder proves each criterion with exactly one proof, and records it with `boxxy attempt evidence` before it hands back. It picks any proof that shows the result, such as:
 
-- A test it writes or changes, or one that already shows the result. It records the test's file and name as `test` evidence. The pre-push hook runs the tests related to the change, so the builder needs no separate test run to prove it.
+- A test it writes or changes, or one that already shows the result. It records the test's file and name as `test` evidence. When the repo's pre-push hook runs the tests related to the change, the builder needs no separate test run to prove it.
 - The result of a journey, for a feature it changed. It records the result as `live-check` evidence, with the feature and the commit.
 - A command and what it printed, such as the version a lockfile resolves, lint flagging a sample file, or a search that finds no caller of a removed function. It records both as `live-check` evidence.
 - A screenshot or a recording of something a person sees on a screen. It uploads it as the `pr-evidence` skill says, and records its link as `live-check` evidence.
@@ -66,7 +66,7 @@ The builder proves each criterion with exactly one proof, and records it with `b
 - One cold read and one deslop, for a criterion about prose. It records what each pass found as `live-check` evidence.
 - A CI check, when only CI can show the result, such as a VM boot or an end-to-end test. The builder writes the proof, cites the check by name as `check` evidence, and hands back without waiting for it. boxxy records the check as pending, and the merge step requires every check a builder cited.
 
-The builder runs the journey of each feature it changed, once, as its last step, because the verify gate needs each result. It adds a journey only for a new feature that no journey covers. It never runs lint, typecheck or the docs checks by hand, because the pre-push hook runs them. It never waits for CI.
+The builder runs the journey of each feature it changed, once, as its last step, because the verify gate needs each result. It adds a journey only for a new feature that no journey covers. It never runs lint, typecheck or the docs checks over the repo by hand when the pre-push hook runs them. It never waits for CI.
 
 ## Rules across phases
 

@@ -58,7 +58,8 @@ Write a criterion for each result this work changes, and for behaviour it must k
 Good criteria:
 
 - The lockfile resolves zod to 4.1.x.
-- Lint flags a promise that is called and never awaited, and the repo passes lint with the rule on.
+- Lint flags a promise that is called and never awaited.
+- The repo passes lint with the rule on.
 - Someone who asks for a password reset gets the email within a minute, even while a newsletter is sending.
 - A VM that sleeps and wakes still has the files written before it slept.
 - The export writes YAML that the formatter leaves unchanged, for a short checks list and a long one.
