@@ -46,6 +46,7 @@ While you work:
 - Follow the repo's own agent instructions, and never skip a hook.
 - Fix every defect you meet in this repo in this pull request, whatever its size. A flaky test counts. Don't search the repo for defects. Leave a defect only when its fix is in another repo, and report it as an open item in the close-out. Size, time, an acceptance line, the Out of scope section and a narrow brief are not reasons. Never leave a security defect.
 - Make every choice the work needs, including a change to a public interface, a schema, a config format or a rule in a skill. A wrong call shows me which guidance failed. When a choice sets what the project does, its architecture patterns, its stack or how cautious it is, give it and its reason a bullet in the Description section of the pull request.
+- Run a command that may take more than a couple of minutes in the background, and carry on or wait for its notice. boxxy stops a session that shows no activity for 45 minutes, and a long command in the foreground shows none.
 - The review checks your diff against the `code-style`, `testing` and `docs-writing` skills. Read them before you write code.
 - Keep scratch files in `.scratch/`, and keep that folder out of git.
 

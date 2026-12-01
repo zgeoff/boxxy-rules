@@ -64,6 +64,7 @@ For what the server does at each step, read boxxy's own docs.
   once CI has finished at the pull request's head.
 - **The builder runs the local checks listed in the repo's AGENTS.md.** It never skips a hook.
   Name a test in a prompt by what it covers, never a whole suite.
+- **The builder runs a long command in the background.** boxxy stops a session that shows no activity for 45 minutes, and a turn ending or a background task's notice counts as activity while a long foreground command does not. The builder runs any command that may take more than a couple of minutes in the background, and carries on or waits for its notice.
 - **The builder runs the `bun verify` journeys.** `rules.yaml` has no verify phase, so in a repo
   with a verify setup the builder drives each changed feature, records its verdict, and publishes
   the report.
