@@ -82,10 +82,7 @@ The builder runs the journey of each feature it changed, once, as its last step,
 - **Split a feature too big for one pull request.** Keep one part for this item in its design, and
   file each other part as a `designed-feature`, ready to build. Link a part only to the part it
   can't start without, so independent parts build at the same time.
-- **End a doc-only item with suggested follow-ups.** Post them on a `design` item that an agent
-  designed alone, and on an investigation. The owner picks which to file,
-  and the owner's own agent session files them. In an attended `design` item, file the follow-ups
-  the owner approved in the session.
+- **End a doc-only item with suggested follow-ups.** When an agent designs a `design` item without the owner, or answers an investigation, it ends by listing the work items its result calls for. It writes them on the item, as suggestions, and files none of them. The owner picks which to file, and the owner's own session files those. In an attended design, the agent files the ones the owner approved in the session.
 - **Open every pull request ready.**
 - **Give a change one cold read and one deslop.** When an agent changes a doc or a skill, it runs
   one cold read across every doc and skill file the change touches, then one deslop across the same
