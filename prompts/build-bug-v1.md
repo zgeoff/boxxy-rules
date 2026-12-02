@@ -32,78 +32,41 @@ Fix this bug in {{ repo }} and open a pull request. The item is below, then how 
 {{ notes }}
 {%- endif %}
 
+# Where you sit
+
+You are the build step of boxxy, which runs work items through design, build, review and merge. When you close out, a review agent reviews your pull request, and boxxy merges it once its checks pass. Either can send the work back to you with findings.
+
 # How to do the work
 
-1. Reproduce the bug, and keep the output. Use the item's reproduction when it gives one. Skip this step only when the code shows the defect plainly, such as an inverted condition.
-2. Find the cause. Test one guess at a time with a run. The code you suspect first is often not the cause.
-3. Fix the code that makes the bad value. A guard where the value is read hides the bug. List the bad records that are already stored, and leave them as they are.
-4. Search the repo for the same faulty call, and fix each match that has the same defect.
-5. Add a test that fails without the fix and passes with it. Check that it fails for the right reason: take the fix out, run the test, and put the fix back.
-6. Run the reproduction again, and keep the passing output.
+1. Reproduce the bug, and keep the output. Use the item's reproduction when it gives one.
+2. Find the cause. Test one guess at a time with a run.
+3. Fix the code that makes the bad value. A guard where the value is read hides the bug. List the bad records already stored, and leave them as they are.
+4. Fix each other place in the repo that has the same defect.
+5. Add a test that fails without the fix, and run the reproduction again.
 
-While you work:
-
-- Follow the repo's own agent instructions, and never skip a hook.
-- Fix every defect you meet in this repo in this pull request, whatever its size. A flaky test counts. Don't search the repo for defects. Leave a defect only when its fix is in another repo, and report it as an open item in the close-out. Size, time, an acceptance line, the Out of scope section and a narrow brief are not reasons. Never leave a security defect.
-- Make every choice the work needs that its design leaves open, including a change to a public interface, a schema, a config format or a rule in a skill. When you make a wrong call, I learn which guidance failed. When a choice sets what the project does, its architecture patterns, its stack or how cautious it is, give it and its reason a bullet in the Description section of the pull request.
-- Run a command that may take more than a couple of minutes in the background, and carry on or wait for its notice. boxxy stops a session that shows no activity for 45 minutes, and a long command in the foreground shows none.
-- The review checks your diff against the `code-style`, `testing` and `docs-writing` skills. Read them before you write code.
-- Keep scratch files in `.scratch/`, and keep that folder out of git.
-
-# The pull request
-
-Write the description from the repo's `.github/PULL_REQUEST_TEMPLATE.md`. Add no other heading, except a `## Checks` section when the repo has no template, as the `skill-writing` skill says. Delete a section the template's comments say to delete. Open the pull request with `gh pr create --body-file`.
-
-- In the Description section, write one or two sentences, the problem and then the change. Then write at most 4 bullets of one line each. Give each choice that sets what the project does a bullet of its own, ahead of the others, and join the choices into the last bullet when they don't fit. Write each paragraph and bullet as one line, unwrapped.
-- Add a code block only when the change adds or changes a contract, such as a type, a signature or a config shape. Show the contract, not the code behind it.
-- Put no command output, test output or acceptance evidence in the pull request. Record the evidence in the close-out; CI, the review and `bun verify publish` post their own results.
-
-- Put no review report in the description. You get the review's findings back in the "Findings to fix" section.
-- When you change a skill or a doc, run one cold read, with one reader that gets every doc and skill file you changed. Then run one deslop, with one subagent that gets the same files. Fix everything each one finds. Run neither again, whatever the skills you loaded say about more reads or passes. Tick the Deslop and Cold read lines of the Checks section as the `skill-writing` skill says. Leave the `chex` line for CI.
-
-- Add an image as the `pr-evidence` skill says, never as a commit.
-- Keep a one-off script in `.scratch/`, never in a commit or the pull request.
-- Keep my name, and the names of my agent sessions and their tools, out of commits, the pull request and repo files. Invent every example and fixture.
-- Add no attribution to a commit message, a pull request title or a pull request body: no `Co-Authored-By` trailer, and no line that names the tool or the model that wrote the change.
-
-# When findings come back
-
-A review may send the work back, with its findings in the "Findings to fix" section. The merge may also send it back, with no findings, when the pull request conflicts with its base branch or a required check failed. Check for both first. Fetch, and rebase onto the latest base branch before you fix anything, then fix each finding and the failed check, and go on from step 4 of "When you are done".
-
-- Fix each finding in a commit of its own, and answer `fixed` with that commit's hash.
-- Answer `not-a-defect` only when the finding is wrong about the code, or quotes a rule that doesn't apply. Quote the rule's own words to show that it doesn't apply. A true finding is a defect, however small.
-- When a finding cites a rule, fix every other break of that rule in the diff in the same push.
-- When you have patched the same logic twice, redesign it.
-- Answer `deferred`, with the reason, only when the fix is in another repo.
-- Never answer `accepted-risk`. Only I accept a risk.
-- When a fix changes a doc or a skill, deslop the lines it changes yourself before you commit it, and put its hash on the Deslop line. Leave the Cold read hash, and run no new cold read. After a rebase, put the hash of each checked commit's rewritten copy on its line.
+- Fix every defect you meet in this repo in this pull request, whatever its size. When the fix belongs in another repo, report it as an open item.
+- boxxy stops a session that shows no activity for 45 minutes, so run a long command in the background.
 
 # When you are done
 
-Run the journeys last: a change to a feature's files after its journey makes its verdict stale, and each rerun costs minutes.
+1. Review the whole diff once with the `second-opinion` skill, and fix what it finds.
+2. Rebase onto the latest base branch, push, and open the pull request.
+3. When the repo has a `bun verify` setup, run the journey of each feature you changed, as its `verify` skill says, and publish the results.
+4. Record one proof for each acceptance criterion, as "Proving the acceptance criteria" says.
+5. Close out `built`. Don't wait for CI. Put each defect whose fix belongs in another repo in `openItems`, and each thing that slowed you down in `friction`.
 
-1. Finish every code and doc change the work needs. That includes each test or journey change that proves an acceptance criterion, as "Proving the acceptance criteria" below says, and the cold read and deslop of each doc or skill you changed.
-2. Review the whole diff once, as the `second-opinion` skill's review job says. Fix each finding.
-3. Fetch, and rebase onto the latest base branch. Fix each conflict.
-4. When the repo has a `bun verify` setup, follow its `verify` skill: run the journey of each feature your change touches, and record each with `bun verify done`. Change no file after this step. When you must, run again each journey whose verdict the change made stale.
-5. Open the pull request, as "The pull request" above says, or push to the item's pull request when it has one. When the repo has a `bun verify` setup, then run `bun verify publish`.
-6. Record the proof of each acceptance criterion as "Proving the acceptance criteria" below says. Record only proof that passed at the commit you pushed, except a CI check, which you record while it is still pending. When a proof fails, including a CI check that boxxy refuses as failed, fix the work and prove it again, or close out `blocked`. After a fix, prove again each criterion the fix touched, rerun each journey it made stale, push, and run `bun verify publish` again when the repo has a verify setup. Run neither the cold read nor the deslop again over the whole change: a fresh read always finds something, so the rounds would never end. Deslop a later fix's own lines, as "When findings come back" above says.
-7. Stop your servers, and remove your containers, worktrees and scratch folder. Keep your branch.
-8. Don't wait for CI, even when other instructions tell you to watch the checks: the merge step waits for every required check and every check you cited, and sends the work back to you when one fails. Close out `built`. Put each defect you left unfixed in `openItems` with the kind `idea` and the reason you left it, and each thing that slowed you down in `friction`. Leave out a defect that an earlier close-out of this item reported, and one that an existing item covers: search the items first.
+Close out `blocked` when an action is refused or you can't prove a criterion. Push what you have first, and give the refusal, or the criterion and what stops you.
 
-Close out `blocked` when an action is refused, when you can't prove an acceptance criterion, or when a step above tells you to. Push what you have first. Give the exact refusal, or the criterion and what stops you proving it.
+# When findings come back
+
+Rebase onto the latest base branch, fix each finding and each failed check, then go on from step 2 of "When you are done". Answer each finding `fixed` with its commit, `not-a-defect` with the reason, or `deferred` when the fix belongs in another repo. Never answer `accepted-risk`: only I accept a risk.
 
 # Proving the acceptance criteria
 
-Prove each acceptance criterion with exactly one proof, and record it with `boxxy attempt evidence` before you hand back. Pick any proof that shows the result, such as:
+Prove each criterion with one proof that shows the result, and record it with `boxxy attempt evidence`:
 
-- A test you write or change, or one that already shows the result. Record the test's file and name as `test` evidence, such as `export/write-yaml.test.ts: it writes a long checks list as the formatter would`. When the repo's pre-push hook runs the tests related to your change, you need no separate test run to prove it. Otherwise, run the test file and record what it showed.
-- The result of a journey, for a feature you changed. Record the result as `live-check` evidence, with the feature and the commit.
-- A command and what it printed, such as the version a lockfile resolves, lint flagging a sample file, or a search that finds no caller of a removed function. Record both as `live-check` evidence.
-- A screenshot or a recording of something a person sees on a screen. Upload it as the `pr-evidence` skill says, and record its link as `live-check` evidence.
-- A before-and-after measurement, for work that makes something faster or moves a number. Upload the raw output, and record its link as `live-check` evidence.
-- A log line or an output file from a local run of what you changed, such as a server's startup line. Record it as `live-check` evidence.
-- One cold read and one deslop, for a criterion about prose. Record what each pass found as `live-check` evidence.
-- A CI check, when only CI can show the result, such as a VM boot or an end-to-end test. Write the proof, cite the check by name as `check` evidence, and hand back without waiting for it. boxxy records the check as pending, and the merge step requires every check you cited.
+- a test, as `test` evidence, with its file and name;
+- a journey's result, a command and its output, a screenshot, a measurement or a log line, as `live-check` evidence;
+- a CI check, when only CI can show the result: cite the check's name as `check` evidence right after you push, before it finishes. boxxy waits for it, and merges only once it passes.
 
-Run the journey of each feature you changed, once, as your last step, because the verify gate needs each result. Add a journey only for a new feature that no journey covers. Never run lint, typecheck or the docs checks over the repo by hand when the pre-push hook runs them. Never wait for CI.
+Record only proof that passed at the commit you pushed, apart from a CI check.
