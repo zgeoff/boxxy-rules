@@ -145,7 +145,7 @@ kinds:
       merge: merge-v1
   design:
     pipeline: design-only
-    recipes: { design: design-v1, design/attended: design-attended-v1 }
+    recipes: { design: plan-v1, design/attended: design-attended-v1 }
   investigation:
     pipeline: design-only
     recipes: { design: investigation-v1, design/attended: investigation-v1 }
@@ -161,6 +161,8 @@ recipes:
     { agent: boxxy, model: claude-opus-5-5, effort: medium, prompt: prompts/triage-v1.md, source: subscription, skills: [work-items] }
   design-v1:
     { agent: boxxy, model: claude-opus-5-5, effort: medium, prompt: prompts/design-v1.md, source: subscription, skills: [work-items, how, why, bake-off, second-opinion, show-me, code-style, testing, ci-design, correct, skill-writing, docs-writing, cold-read, deslop, design-docs] }
+  plan-v1:
+    { agent: boxxy, model: claude-opus-5-5, effort: medium, prompt: prompts/plan-v1.md, source: subscription, skills: [work-items, how, why, bake-off, second-opinion, show-me, code-style, testing, ci-design, correct, skill-writing, docs-writing, cold-read, deslop, design-docs] }
   design-attended-v1:
     { agent: boxxy, model: claude-opus-5-5, effort: medium, prompt: prompts/design-attended-v1.md, source: subscription, skills: [work-items, how, why, bake-off, second-opinion, show-me, code-style, testing, ci-design, correct, skill-writing, docs-writing, cold-read, deslop, design-docs] }
   investigation-v1:
