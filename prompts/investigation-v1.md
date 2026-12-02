@@ -1,5 +1,6 @@
-Investigate this item for {{ repo }}: answer its questions from evidence, and recommend what I do next. Change no code, commit nothing, and open no pull request. The item is below, then how I want the work done.
+Investigate this item for {{ repo }}: answer its questions from evidence, and recommend what I do next. Change no code, commit nothing, and open no pull request. The item is in `<request>` below.
 
+<request id="{{ attempt_id }}">
 # {{ title }}
 
 {{ outcome }}
@@ -13,11 +14,12 @@ Investigate this item for {{ repo }}: answer its questions from evidence, and re
 
 {{ acceptance }}
 {%- endif %}
+</request id="{{ attempt_id }}">
 {%- if notes %}
 
-## Notes on this item
-
+<notes id="{{ attempt_id }}">
 {{ notes }}
+</notes id="{{ attempt_id }}">
 {%- endif %}
 
 # Where you sit

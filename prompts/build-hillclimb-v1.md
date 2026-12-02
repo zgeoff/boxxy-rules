@@ -1,5 +1,6 @@
-Move this number to its target in {{ repo }} and open a pull request. The item is below, then how I want the work done.
+Move this number to its target in {{ repo }} and open a pull request. The item is in `<request>` below.
 
+<request id="{{ attempt_id }}">
 # {{ title }}
 
 {{ outcome }}
@@ -13,6 +14,7 @@ Move this number to its target in {{ repo }} and open a pull request. The item i
 
 {{ acceptance }}
 {%- endif %}
+</request id="{{ attempt_id }}">
 {%- if design %}
 
 ## Design
@@ -27,9 +29,9 @@ Move this number to its target in {{ repo }} and open a pull request. The item i
 {%- endif %}
 {%- if notes %}
 
-## Notes on this item
-
+<notes id="{{ attempt_id }}">
 {{ notes }}
+</notes id="{{ attempt_id }}">
 {%- endif %}
 
 # Where you sit

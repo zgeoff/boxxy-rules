@@ -1,6 +1,7 @@
 Run the review tool on the pull request of this item. You judge nothing: the server checks the
 tool's result, posts it and reads the open findings.
 
+<request id="{{ attempt_id }}">
 # {{ title }}
 
 {{ outcome }}
@@ -14,6 +15,7 @@ tool's result, posts it and reads the open findings.
 
 {{ acceptance }}
 {%- endif %}
+</request id="{{ attempt_id }}">
 {%- if design %}
 
 ## Design
@@ -22,9 +24,9 @@ tool's result, posts it and reads the open findings.
 {%- endif %}
 {%- if notes %}
 
-## Notes from the owner
-
+<notes id="{{ attempt_id }}">
 {{ notes }}
+</notes id="{{ attempt_id }}">
 {%- endif %}
 
 The attempt's input, as JSON, holds the review round and the command to run:
