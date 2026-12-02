@@ -27,6 +27,15 @@ pipelines:
 
   # Work that needs no design pass: bug, improvement, chore, refactor, perf, hillclimb.
   build:
+    - phase: design # runs only when triage routed the item to an attended design
+      maxAttempts: 2
+      timeoutMinutes: 90
+      skipWhen: [{ designMode: agent }]
+      skip: next
+      on:
+        designed: next
+        blocked: { hold: blocked }
+        abandoned: again
     - phase: build
       maxAttempts: 2
       timeoutMinutes: 180
@@ -116,25 +125,25 @@ kinds:
     recipes: { triage: triage-v1 }
   bug:
     pipeline: build
-    recipes: { build: build-bug-v1, review: review-run, merge: merge-v1 }
+    recipes: { design: design-attended-v1, build: build-bug-v1, review: review-run, merge: merge-v1 }
   improvement: # hq gave an Improvement the feature playbook
     pipeline: build
-    recipes: { build: build-feature-v1, review: review-run, merge: merge-v1 }
+    recipes: { design: design-attended-v1, build: build-feature-v1, review: review-run, merge: merge-v1 }
   chore:
     pipeline: build
-    recipes: { build: build-chore-v1, review: review-run, merge: merge-v1 }
+    recipes: { design: design-attended-v1, build: build-chore-v1, review: review-run, merge: merge-v1 }
   refactor:
     pipeline: build
-    recipes: { build: build-refactor-v1, review: review-run, merge: merge-v1 }
+    recipes: { design: design-attended-v1, build: build-refactor-v1, review: review-run, merge: merge-v1 }
   perf:
     pipeline: build
-    recipes: { build: build-perf-v1, review: review-run, merge: merge-v1 }
+    recipes: { design: design-attended-v1, build: build-perf-v1, review: review-run, merge: merge-v1 }
   hillclimb: # one number moved to a target over a set number of attempts
     pipeline: build
-    recipes: { build: build-hillclimb-v1, review: review-run, merge: merge-v1 }
+    recipes: { design: design-attended-v1, build: build-hillclimb-v1, review: review-run, merge: merge-v1 }
   designed-feature: # one part of a split feature, filed ready to build by the agent who designed the feature
     pipeline: build
-    recipes: { build: build-feature-v1, review: review-run, merge: merge-v1 }
+    recipes: { design: design-attended-v1, build: build-feature-v1, review: review-run, merge: merge-v1 }
   feature:
     pipeline: design-build
     recipes:
@@ -152,7 +161,7 @@ kinds:
 
 skills:
   source: zgeoff/skills
-  ref: 42700b17e65decd5f91816b69ba9bc182768e5dc
+  ref: 479519123b45d7a9348aa5f83ef806814017cf00
 
 relationTypes: [blocks, duplicate-of, relates-to]
 

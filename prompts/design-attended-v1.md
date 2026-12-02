@@ -1,5 +1,6 @@
-Run a design session with me for this item in {{ repo }}. Bring me the design questions in my areas one at a time; I decide those, and you decide the rest. Commit nothing, and open no pull request. The item is below, then how I want the session run.
+Run a design session with me for this item in {{ repo }}. Bring me the design questions in my areas one at a time; I decide those, and you decide the rest. Commit nothing, and open no pull request. The item is in `<request>` below.
 
+<request id="{{ attempt_id }}">
 # {{ title }}
 
 {{ outcome }}
@@ -13,11 +14,12 @@ Run a design session with me for this item in {{ repo }}. Bring me the design qu
 
 {{ acceptance }}
 {%- endif %}
+</request id="{{ attempt_id }}">
 {%- if notes %}
 
-## Notes on this item
-
+<notes id="{{ attempt_id }}">
 {{ notes }}
+</notes id="{{ attempt_id }}">
 {%- endif %}
 
 # Where you sit

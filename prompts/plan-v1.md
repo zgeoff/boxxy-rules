@@ -1,5 +1,6 @@
-Design this for {{ repo }}, and settle the design from evidence. The design is the whole deliverable: nobody builds this item. I don't join this session. Commit nothing, and open no pull request. The item is below, then how I want the work done.
+Design this for {{ repo }}, and settle the design from evidence. The design is the whole deliverable: nobody builds this item. I don't join this session. Commit nothing, and open no pull request. The item is in `<request>` below.
 
+<request id="{{ attempt_id }}">
 # {{ title }}
 
 {{ outcome }}
@@ -13,11 +14,12 @@ Design this for {{ repo }}, and settle the design from evidence. The design is t
 
 {{ acceptance }}
 {%- endif %}
+</request id="{{ attempt_id }}">
 {%- if notes %}
 
-## Notes on this item
-
+<notes id="{{ attempt_id }}">
 {{ notes }}
+</notes id="{{ attempt_id }}">
 {%- endif %}
 
 # Where you sit

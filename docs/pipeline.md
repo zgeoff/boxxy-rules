@@ -7,9 +7,10 @@ you change how the pipeline works, change this doc first.
 
 1. **Ask the owner for authority, not labour.** Agents file items, link them, rebase, fix and clean
    up. The owner decides and approves.
-2. **Agents decide.** The owner sets what the project does, its architecture patterns, its stack and
-   how cautious it is. When an item leaves one of those open, or triage can't make sense of it,
-   triage routes it to an attended design. Every other agent makes each choice itself and records it
+2. **Agents decide.** The owner sets the high-level architecture and the stack. When an item leaves
+   either open, or triage can't tell what outcome it asks for, triage routes it to an attended
+   design. Otherwise triage keeps the design mode the item was filed with, and never moves an
+   attended item back to an agent. Every other agent makes each choice itself and records it
    with its reason. The owner reviews choices after delivery, and no agent stops work to ask. In an
    attended design, the agent brings the owner each question in the owner's areas.
 3. **Each item is the whole brief.** The next agent has nothing else, so hand over everything it
@@ -50,13 +51,14 @@ The owner hears from the pipeline only in these cases:
 
 Each kind of item has its pipeline in `rules.yaml`. An `idea` goes to triage, which sets its kind. A
 `feature` then gets a design, a build, a review and a merge. A `design` or an `investigation` ends
-after its design phase. Every other kind goes straight to build, review and merge. That includes a
+after its design phase. Every other kind goes straight to build, review and merge, unless it is
+routed to an attended design, which then runs before its build. That includes a
 `designed-feature`, one part of a split feature that the agent who designed the feature filed ready
 to build.
 
 | Phase           | The agent hands over                                                                                                  | The owner hears from it                                                                                                                         |
 | --------------- | --------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| Triage          | the kind, a body to the `work-items` template, and acceptance criteria                                                | never; triage sets `designMode: attended` for an open question in the owner's areas, or an item it can't make sense of                          |
+| Triage          | the kind and the design mode; for a kind with no design phase, also a body to the `work-items` template and acceptance criteria | never; triage sets `designMode: attended` when an item leaves the high-level architecture or the stack open, or when it can't tell what outcome the item asks for |
 | Design          | the design, a feature's acceptance criteria, and a `design` item's suggested follow-ups                               | the suggested follow-ups of a `design` item; the agent marks each choice in the owner's areas "Decided by: the agent"                                                                 |
 | Attended design | the same as the design, but files the follow-ups the owner approved                                                   | in the session, one question at a time                                                                                                          |
 | Investigation   | the answers as markdown on the item, with follow-ups the owner picks from                                             | the follow-ups it suggests; the agent marks a question it can't answer as unanswered                                                                                 |
@@ -68,7 +70,7 @@ For what the server does at each step, read boxxy's own docs.
 
 ## Acceptance and proof
 
-Triage and design write each acceptance criterion as one plain sentence about what someone would see when the work is done, with one result per criterion. They write a criterion for each result the work changes, and for each behaviour the work must keep that nothing in the repo proves yet. They never say how to prove a criterion, because the builder picks the proof after it reads the code. A `design` or `investigation` item has no build, so each of its criteria says what the design or the answers must hold.
+Design writes the acceptance criteria, and triage writes them for a kind with no design phase. Each criterion is one plain sentence about what someone would see when the work is done, with one result per criterion. Write a criterion for each result the work changes, and for each behaviour the work must keep that nothing in the repo proves yet. Never say how to prove a criterion, because the builder picks the proof after it reads the code. A `design` or `investigation` item has no build, so each of its criteria says what the design or the answers must hold.
 
 The builder proves each criterion with one proof that shows the result, and records it with `boxxy attempt evidence` before it hands back:
 
