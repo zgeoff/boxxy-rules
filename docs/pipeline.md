@@ -31,6 +31,21 @@ The owner hears from the pipeline only in these cases:
 - a sign-off that `rules.yaml` lists, such as a skill or a README;
 - the suggested follow-ups of a doc-only item, for the owner to pick from.
 
+## Writing the prompts
+
+1. **Leave the how to the agent.** Tell it what the work is and what done means. Name the skill that
+   sets the shape of each output, such as `design-docs` for a design, and have the agent follow it.
+2. **Put only boxxy's own rules in a prompt:** the item, how to close out and how to record
+   evidence. Leave every other rule in the repo's AGENTS.md, a skill or the pull request template,
+   and point the agent at it. When a prompt would need to override a skill, fix the skill.
+3. **Fix the tool.** When agents trip on a tool, change the tool so the mistake can't happen. Treat
+   a prompt line that works around a tool as a bug in the tool.
+4. **Add a line only on evidence.** Add one when transcripts show agents making the mistake without
+   it, and remove it once you fix the cause.
+5. **Write the rule.** Leave out the incident behind it and its chain of exceptions.
+6. **Keep notes to facts about the item,** such as why an earlier attempt failed. Keep instructions
+   about tools out of notes.
+
 ## Phases
 
 Each kind of item has its pipeline in `rules.yaml`. An `idea` goes to triage, which sets its kind. A
