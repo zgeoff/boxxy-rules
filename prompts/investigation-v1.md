@@ -15,7 +15,7 @@ Investigate this item for {{ repo }}: answer its questions from evidence, and re
 {%- endif %}
 {%- if notes %}
 
-## Notes
+## Notes on this item
 
 {{ notes }}
 {%- endif %}

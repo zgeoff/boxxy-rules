@@ -15,7 +15,7 @@ Run a design session with me for this item in {{ repo }}. The design is the whol
 {%- endif %}
 {%- if notes %}
 
-## Notes
+## Notes on this item
 
 {{ notes }}
 {%- endif %}

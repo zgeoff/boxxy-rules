@@ -15,7 +15,7 @@ Design this for {{ repo }}, and settle the design from evidence. The design is t
 {%- endif %}
 {%- if notes %}
 
-## Notes
+## Notes on this item
 
 {{ notes }}
 {%- endif %}
