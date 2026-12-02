@@ -59,7 +59,7 @@ Close out `blocked` when an action is refused or you can't prove a criterion. Pu
 
 # When findings come back
 
-Rebase onto the latest base branch, fix each finding and each failed check, then go on from step 2 of "When you are done". Answer each finding `fixed` with its commit, `not-a-defect` with the reason, or `deferred` when the fix belongs in another repo. Never answer `accepted-risk`: only I accept a risk.
+Rebase onto the latest base branch, fix each finding and each failed check, and push. When the repo has a `bun verify` setup, run a journey only for a feature you changed that has no verdict yet, and publish the results again. Then go on from step 4 of "When you are done". Answer each finding `fixed` with its commit, `not-a-defect` with the reason, or `deferred` when the fix belongs in another repo. Never answer `accepted-risk`: only I accept a risk.
 
 # Proving the acceptance criteria
 

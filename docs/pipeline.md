@@ -35,8 +35,8 @@ The owner hears from the pipeline only in these cases:
 
 1. **Leave the how to the agent.** Tell it what the work is and what done means. Name the skill that
    sets the shape of each output, such as `design-docs` for a design, and have the agent follow it.
-2. **Put only boxxy's own rules in a prompt:** the item, how to close out and how to record
-   evidence. Leave every other rule in the repo's AGENTS.md, a skill or the pull request template,
+2. **Put only boxxy's own rules in a prompt:** the item, the playbook for its kind, how to close
+   out and how to record evidence. Leave every other rule in the repo's AGENTS.md, a skill or the pull request template,
    and point the agent at it. When a prompt would need to override a skill, fix the skill.
 3. **Fix the tool.** When agents trip on a tool, change the tool so the mistake can't happen. Treat
    a prompt line that works around a tool as a bug in the tool.
@@ -57,9 +57,9 @@ to build.
 | Phase           | The agent hands over                                                                                                  | The owner hears from it                                                                                                                         |
 | --------------- | --------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | Triage          | the kind, a body to the `work-items` template, and acceptance criteria                                                | never; triage sets `designMode: attended` for an open question in the owner's areas, or an item it can't make sense of                          |
-| Design          | the design, a feature's acceptance criteria, and a `design` item's suggested follow-ups                               | never; the agent marks each choice in the owner's areas "Decided by: the agent"                                                                 |
+| Design          | the design, a feature's acceptance criteria, and a `design` item's suggested follow-ups                               | the suggested follow-ups of a `design` item; the agent marks each choice in the owner's areas "Decided by: the agent"                                                                 |
 | Attended design | the same as the design, but files the follow-ups the owner approved                                                   | in the session, one question at a time                                                                                                          |
-| Investigation   | the answers as markdown on the item, with follow-ups the owner picks from                                             | never; the agent marks a question it can't answer as unanswered                                                                                 |
+| Investigation   | the answers as markdown on the item, with follow-ups the owner picks from                                             | the follow-ups it suggests; the agent marks a question it can't answer as unanswered                                                                                 |
 | Build           | a ready pull request, its `bun verify` report when the repo has a verify setup, and evidence for each acceptance criterion | a hold, when it closes out `blocked` for a refused action, missing evidence, a design the evidence shows is wrong, or a missing hillclimb input |
 | Review          | the review tool's raw result                                                                                          | never                                                                                                                                           |
 | Merge           | a merge, or a send-back to build or review                                                                            | the sign-off hold, and boxxy's own holds                                                                                                        |
@@ -68,7 +68,7 @@ For what the server does at each step, read boxxy's own docs.
 
 ## Acceptance and proof
 
-Triage and design write each acceptance criterion as one plain sentence about what someone would see when the work is done, with one result per criterion. They write a criterion for each result the work changes, and for each behaviour the work must keep that nothing in the repo proves yet. They never say how to prove a criterion, because the builder picks the proof after it reads the code.
+Triage and design write each acceptance criterion as one plain sentence about what someone would see when the work is done, with one result per criterion. They write a criterion for each result the work changes, and for each behaviour the work must keep that nothing in the repo proves yet. They never say how to prove a criterion, because the builder picks the proof after it reads the code. A `design` or `investigation` item has no build, so each of its criteria says what the design or the answers must hold.
 
 The builder proves each criterion with one proof that shows the result, and records it with `boxxy attempt evidence` before it hands back:
 

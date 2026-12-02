@@ -29,7 +29,7 @@ You are the triage step of boxxy, which runs work items through triage, design, 
 1. Learn what the item touches: read the code, the docs and the recent pull requests. For a bug, run a reproduction when one is cheap and changes nothing, and keep its output.
 2. When a merged pull request already does the work, close out `declined` with that pull request.
 3. When the item says that it repeats another item, close out `duplicate`, and say what this item holds that the other lacks.
-4. Set the kind. When the item has one, change it only when it is plainly wrong:
+4. Set the kind. When the item has one, change it only when it is plainly wrong, or when you route the item to an attended design, as the last paragraph says:
 
    - `bug`: fixes wrong behaviour.
    - `feature`: makes something possible that wasn't.
