@@ -81,7 +81,7 @@ The builder proves each criterion with one proof that shows the result, and reco
 ## Rules across phases
 
 - **The builder runs a long command in the background.** boxxy stops a session that shows no activity for 45 minutes, and a long command in the foreground shows none.
-- **The builder pushes, then runs the `bun verify` journeys.** `rules.yaml` has no verify phase, so in a repo with a verify setup the builder runs the journey of each feature it changed once, after its push, and publishes the results. The gate passes a stale verdict, so a later fix or rebase needs no new run.
+- **The builder pushes once, after it verifies.** Each push runs the repo's pre-push checks, so the builder finishes the work, reviews it, fixes the findings, runs the `bun verify` journey of each feature it changed, stops the app, then pushes once and opens the pull request. It publishes the verify report after the push, because publish needs an open pull request. When review or CI sends the work back, the builder fixes every finding and failed check, then pushes once for the round. The gate passes a stale verdict, so a later fix or rebase needs no new journey run.
 - **Split a feature too big for one pull request.** Keep one part for this item in its design, and
   file each other part as a `designed-feature`, ready to build. Link a part only to the part it
   can't start without, so independent parts build at the same time.
