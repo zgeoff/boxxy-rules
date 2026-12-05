@@ -11,9 +11,9 @@ interface RulesFile {
   recipes: Record<string, { skills: string[] }>;
 }
 
-// A pointer to another skill: a relative link to its SKILL.md, or its name in backticks before
-// the word "skill".
-const pointerPatterns = [/\.\.\/([a-z0-9-]+)\/SKILL\.md/gu, /`([a-z0-9-]+)` skill/gu];
+// A pointer to another skill: a relative link to its SKILL.md or to a file in its references/,
+// or its name in backticks before the word "skill".
+const pointerPatterns = [/\.\.\/([a-z0-9-]+)\/(?:SKILL\.md|references\/)/gu, /`([a-z0-9-]+)` skill/gu];
 
 const rules = Bun.YAML.parse(await readFile(join(process.argv[2], 'rules.yaml'), 'utf8')) as RulesFile;
 const skillsRepo = await mkdtemp(join(tmpdir(), 'skills-'));
