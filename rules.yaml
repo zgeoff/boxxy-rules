@@ -169,13 +169,13 @@ recipes:
   triage-v1:
     { agent: boxxy, model: claude-opus-5-5, effort: medium, prompt: prompts/triage-v1.md, source: subscription, skills: [work-items] }
   design-v1:
-    { agent: boxxy, model: claude-opus-5-5, effort: medium, prompt: prompts/design-v1.md, source: subscription, skills: [engineering-principles, architecture, work-items, how, why, bake-off, second-opinion, show-me, code-style, testing, ci-design, correct, skill-writing, docs-writing, cold-read, deslop, design-docs, npm-publish, repo-standard] }
+    { agent: boxxy, model: claude-opus-5-5, effort: medium, prompt: prompts/design-v1.md, source: subscription, skills: [engineering-principles, architecture, work-items, how, why, bake-off, second-opinion, show-me, code-style, testing, ci-design, correct, skill-writing, docs-writing, cold-read, deslop, design-docs, npm-publish, repo-standard, blast-radius] }
   plan-v1:
-    { agent: boxxy, model: claude-opus-5-5, effort: medium, prompt: prompts/plan-v1.md, source: subscription, skills: [engineering-principles, architecture, work-items, how, why, bake-off, second-opinion, show-me, code-style, testing, ci-design, correct, skill-writing, docs-writing, cold-read, deslop, design-docs, npm-publish, repo-standard] }
+    { agent: boxxy, model: claude-opus-5-5, effort: medium, prompt: prompts/plan-v1.md, source: subscription, skills: [engineering-principles, architecture, work-items, how, why, bake-off, second-opinion, show-me, code-style, testing, ci-design, correct, skill-writing, docs-writing, cold-read, deslop, design-docs, npm-publish, repo-standard, blast-radius] }
   design-attended-v1:
-    { agent: boxxy, model: claude-opus-5-5, effort: medium, prompt: prompts/design-attended-v1.md, source: subscription, skills: [engineering-principles, architecture, work-items, how, why, bake-off, second-opinion, show-me, code-style, testing, ci-design, correct, skill-writing, docs-writing, cold-read, deslop, design-docs, npm-publish, repo-standard] }
+    { agent: boxxy, model: claude-opus-5-5, effort: medium, prompt: prompts/design-attended-v1.md, source: subscription, skills: [engineering-principles, architecture, work-items, how, why, bake-off, second-opinion, show-me, code-style, testing, ci-design, correct, skill-writing, docs-writing, cold-read, deslop, design-docs, npm-publish, repo-standard, blast-radius] }
   plan-attended-v1:
-    { agent: boxxy, model: claude-opus-5-5, effort: medium, prompt: prompts/plan-attended-v1.md, source: subscription, skills: [engineering-principles, architecture, work-items, how, why, bake-off, second-opinion, show-me, code-style, testing, ci-design, correct, skill-writing, docs-writing, cold-read, deslop, design-docs, npm-publish, repo-standard] }
+    { agent: boxxy, model: claude-opus-5-5, effort: medium, prompt: prompts/plan-attended-v1.md, source: subscription, skills: [engineering-principles, architecture, work-items, how, why, bake-off, second-opinion, show-me, code-style, testing, ci-design, correct, skill-writing, docs-writing, cold-read, deslop, design-docs, npm-publish, repo-standard, blast-radius] }
   investigation-v1:
     { agent: boxxy, model: claude-opus-5-5, effort: medium, prompt: prompts/investigation-v1.md, source: subscription, skills: [work-items, how, why] }
   build-bug-v1:
