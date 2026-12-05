@@ -1,13 +1,17 @@
 # boxxy-rules
 
-The live rules of the boxxy server: the pipelines, the phases and their limits, the recipes, the
-phase prompts, and the pin of the shared skills repo.
+The rules [boxxy](https://github.com/zgeoff/boxxy) runs my agents by.
 
-boxxy loads only a commit that `main` holds, and reloads the rules on its next runner tick when the
-commit moves. A rules change is a pull request to this repo. When boxxy refuses a commit, the
-previous rules stay live, and the refusal shows in `boxxy runner status`.
+Merge a change to `main`, and boxxy picks it up within a couple of minutes. When boxxy refuses a
+commit, the old rules stay live, and `boxxy runner status` says why.
 
-`rules.yaml` holds the policy, and `prompts/` holds one prompt per recipe.
+## What's inside
 
-The `prompts/build-*.md` files are generated. Each one holds the shared build text and one kind's
-playbook, from `parts/`. Change a file in `parts/`, then run `python3 parts/assemble.py`.
+- [`rules.yaml`](./rules.yaml): the pipelines, the kinds of work, the recipes, the merge policy and
+  the limits, plus the pin of [zgeoff/skills](https://github.com/zgeoff/skills).
+- [`prompts/`](./prompts): one prompt per recipe, from triage through build, review and merge.
+- [`parts/`](./parts): the shared build text and one playbook per kind of work. Run
+  `python3 parts/assemble.py` to rebuild `prompts/build-*.md` from them.
+- [`docs/pipeline.md`](./docs/pipeline.md): the contract every prompt and rule has to agree with.
+- [`scripts/dry-run-rules.ts`](./scripts/dry-run-rules.ts): shows where each open item would move
+  under a changed `rules.yaml`, and writes nothing.
