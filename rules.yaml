@@ -161,7 +161,7 @@ kinds:
 
 skills:
   source: zgeoff/skills
-  ref: df4b0f9cd8ff8ae1782ca3b09a6a29961cfc2ac7
+  ref: 04bf9f9634ea5302f36cc62e2f0082c4bfc541ec
 
 relationTypes: [blocks, duplicate-of, relates-to]
 
