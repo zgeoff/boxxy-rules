@@ -15,8 +15,9 @@ you change how the pipeline works, change this doc first.
    attended design, the agent brings the owner each question in the owner's areas.
 3. **Each item is the whole brief.** The next agent has nothing else, so hand over everything it
    needs in the item.
-4. **Fix every defect you meet in the same pull request.** File a defect as a follow-up only when
-   its fix belongs in another repo.
+4. **Fix every defect in your change's path in the same pull request.** Report other work you find
+   as an open item. boxxy files each one for triage, which sets its kind and whether it gets a
+   design. Name the repo in the open item when the work belongs in another repo.
 5. **Evidence, not votes.** Rest each claim on a run, a test or a check, and label a suspected cause
    as suspected.
 6. **Done means proven.** A pull request is done when its checks are green on the latest push and
