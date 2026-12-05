@@ -17,7 +17,9 @@ you change how the pipeline works, change this doc first.
    needs in the item.
 4. **Fix every defect you meet in the same pull request, whatever its size.** Report work as an
    open item only when it needs a design of its own or its fix belongs in another repo. boxxy files
-   each open item for triage, which sets its kind and whether it gets a design.
+   each open item for triage, which sets its kind and whether it gets a design. A builder names the
+   repo on an open item whose fix belongs in another repo. boxxy files it in that repo when boxxy
+   manages it. Otherwise boxxy files it in the item's own repo, and triage brings it to the owner.
 5. **Evidence, not votes.** Rest each claim on a run, a test or a check, and label a suspected cause
    as suspected.
 6. **Done means proven.** A pull request is done when its checks are green on the latest push and
