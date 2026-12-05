@@ -46,6 +46,7 @@ You are the build step of boxxy, which runs work items through design, build, re
 4. Fix each other place in the repo that has the same defect.
 5. Add a test that fails without the fix, and run the reproduction again.
 
+- Hold the work to the `engineering-principles` skill.
 - Fix every defect you meet in this repo in this pull request, whatever its size. When the fix belongs in another repo, report it as an open item.
 - boxxy stops a session that shows no activity for 45 minutes, so run a long command in the background.
 
@@ -62,7 +63,7 @@ Close out `blocked` when an action is refused or you can't prove a criterion. Pu
 
 # When findings come back
 
-Fix each finding and each failed check, then go on from step 2 of "When you are done", and push once for the round. In step 2, run a journey only for a feature you changed that has no verdict yet. Answer each finding `fixed` with its commit, `not-a-defect` with the reason, or `deferred` when the fix belongs in another repo. Never answer `accepted-risk`: only I accept a risk.
+Fix each finding and each failed check, then go on from step 2 of "When you are done", and push once for the round. In step 2, run a journey only for a feature you changed that has no verdict yet. Answer each finding `fixed` with its commit, `not-a-defect` with the reason, or `deferred` when the fix belongs in another repo. Answer `accepted-risk` only for a risk the design lists as accepted, and cite that entry: only I accept any other risk.
 
 # Proving the acceptance criteria
 

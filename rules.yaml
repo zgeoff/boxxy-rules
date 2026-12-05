@@ -161,7 +161,7 @@ kinds:
 
 skills:
   source: zgeoff/skills
-  ref: 479519123b45d7a9348aa5f83ef806814017cf00
+  ref: 35c375c270013fed815ddb2ba187cca576453119
 
 relationTypes: [blocks, duplicate-of, relates-to]
 
@@ -169,27 +169,27 @@ recipes:
   triage-v1:
     { agent: boxxy, model: claude-opus-5-5, effort: medium, prompt: prompts/triage-v1.md, source: subscription, skills: [work-items] }
   design-v1:
-    { agent: boxxy, model: claude-opus-5-5, effort: medium, prompt: prompts/design-v1.md, source: subscription, skills: [work-items, how, why, bake-off, second-opinion, show-me, code-style, testing, ci-design, correct, skill-writing, docs-writing, cold-read, deslop, design-docs] }
+    { agent: boxxy, model: claude-opus-5-5, effort: medium, prompt: prompts/design-v1.md, source: subscription, skills: [engineering-principles, work-items, how, why, bake-off, second-opinion, show-me, code-style, testing, ci-design, correct, skill-writing, docs-writing, cold-read, deslop, design-docs] }
   plan-v1:
-    { agent: boxxy, model: claude-opus-5-5, effort: medium, prompt: prompts/plan-v1.md, source: subscription, skills: [work-items, how, why, bake-off, second-opinion, show-me, code-style, testing, ci-design, correct, skill-writing, docs-writing, cold-read, deslop, design-docs] }
+    { agent: boxxy, model: claude-opus-5-5, effort: medium, prompt: prompts/plan-v1.md, source: subscription, skills: [engineering-principles, work-items, how, why, bake-off, second-opinion, show-me, code-style, testing, ci-design, correct, skill-writing, docs-writing, cold-read, deslop, design-docs] }
   design-attended-v1:
-    { agent: boxxy, model: claude-opus-5-5, effort: medium, prompt: prompts/design-attended-v1.md, source: subscription, skills: [work-items, how, why, bake-off, second-opinion, show-me, code-style, testing, ci-design, correct, skill-writing, docs-writing, cold-read, deslop, design-docs] }
+    { agent: boxxy, model: claude-opus-5-5, effort: medium, prompt: prompts/design-attended-v1.md, source: subscription, skills: [engineering-principles, work-items, how, why, bake-off, second-opinion, show-me, code-style, testing, ci-design, correct, skill-writing, docs-writing, cold-read, deslop, design-docs] }
   plan-attended-v1:
-    { agent: boxxy, model: claude-opus-5-5, effort: medium, prompt: prompts/plan-attended-v1.md, source: subscription, skills: [work-items, how, why, bake-off, second-opinion, show-me, code-style, testing, ci-design, correct, skill-writing, docs-writing, cold-read, deslop, design-docs] }
+    { agent: boxxy, model: claude-opus-5-5, effort: medium, prompt: prompts/plan-attended-v1.md, source: subscription, skills: [engineering-principles, work-items, how, why, bake-off, second-opinion, show-me, code-style, testing, ci-design, correct, skill-writing, docs-writing, cold-read, deslop, design-docs] }
   investigation-v1:
     { agent: boxxy, model: claude-opus-5-5, effort: medium, prompt: prompts/investigation-v1.md, source: subscription, skills: [work-items, how, why] }
   build-bug-v1:
-    { agent: boxxy, model: claude-opus-5-5, effort: medium, prompt: prompts/build-bug-v1.md, source: subscription, skills: [how, why, blast-radius, pr-evidence, code-style, testing, docs-writing, second-opinion, show-me, ci-design, cold-read, design-docs, skill-writing, deslop, correct, work-items] }
+    { agent: boxxy, model: claude-opus-5-5, effort: medium, prompt: prompts/build-bug-v1.md, source: subscription, skills: [engineering-principles, how, why, blast-radius, pr-evidence, code-style, testing, docs-writing, second-opinion, show-me, ci-design, cold-read, design-docs, skill-writing, deslop, correct, work-items] }
   build-feature-v1:
-    { agent: boxxy, model: claude-opus-5-5, effort: medium, prompt: prompts/build-feature-v1.md, source: subscription, skills: [how, why, blast-radius, pr-evidence, code-style, testing, docs-writing, second-opinion, show-me, ci-design, cold-read, design-docs, skill-writing, deslop, correct, work-items] }
+    { agent: boxxy, model: claude-opus-5-5, effort: medium, prompt: prompts/build-feature-v1.md, source: subscription, skills: [engineering-principles, how, why, blast-radius, pr-evidence, code-style, testing, docs-writing, second-opinion, show-me, ci-design, cold-read, design-docs, skill-writing, deslop, correct, work-items] }
   build-chore-v1:
-    { agent: boxxy, model: claude-opus-5-5, effort: medium, prompt: prompts/build-chore-v1.md, source: subscription, skills: [how, why, blast-radius, pr-evidence, code-style, testing, docs-writing, second-opinion, show-me, ci-design, cold-read, design-docs, skill-writing, deslop, correct, work-items] }
+    { agent: boxxy, model: claude-opus-5-5, effort: medium, prompt: prompts/build-chore-v1.md, source: subscription, skills: [engineering-principles, how, why, blast-radius, pr-evidence, code-style, testing, docs-writing, second-opinion, show-me, ci-design, cold-read, design-docs, skill-writing, deslop, correct, work-items] }
   build-refactor-v1:
-    { agent: boxxy, model: claude-opus-5-5, effort: medium, prompt: prompts/build-refactor-v1.md, source: subscription, skills: [how, why, blast-radius, pr-evidence, code-style, testing, docs-writing, second-opinion, show-me, ci-design, cold-read, design-docs, skill-writing, deslop, correct, work-items] }
+    { agent: boxxy, model: claude-opus-5-5, effort: medium, prompt: prompts/build-refactor-v1.md, source: subscription, skills: [engineering-principles, how, why, blast-radius, pr-evidence, code-style, testing, docs-writing, second-opinion, show-me, ci-design, cold-read, design-docs, skill-writing, deslop, correct, work-items] }
   build-perf-v1:
-    { agent: boxxy, model: claude-opus-5-5, effort: medium, prompt: prompts/build-perf-v1.md, source: subscription, skills: [how, why, blast-radius, pr-evidence, code-style, testing, docs-writing, second-opinion, show-me, ci-design, cold-read, design-docs, skill-writing, deslop, correct, work-items] }
+    { agent: boxxy, model: claude-opus-5-5, effort: medium, prompt: prompts/build-perf-v1.md, source: subscription, skills: [engineering-principles, how, why, blast-radius, pr-evidence, code-style, testing, docs-writing, second-opinion, show-me, ci-design, cold-read, design-docs, skill-writing, deslop, correct, work-items] }
   build-hillclimb-v1:
-    { agent: boxxy, model: claude-opus-5-5, effort: medium, prompt: prompts/build-hillclimb-v1.md, source: subscription, skills: [how, why, blast-radius, pr-evidence, code-style, testing, docs-writing, second-opinion, show-me, ci-design, cold-read, design-docs, skill-writing, deslop, correct, work-items] }
+    { agent: boxxy, model: claude-opus-5-5, effort: medium, prompt: prompts/build-hillclimb-v1.md, source: subscription, skills: [engineering-principles, how, why, blast-radius, pr-evidence, code-style, testing, docs-writing, second-opinion, show-me, ci-design, cold-read, design-docs, skill-writing, deslop, correct, work-items] }
   review-run: # the agent runs one command and sends its output; it judges nothing
     agent: boxxy-review # the atc agent whose broker profile holds the read-only clone token
     model: claude-haiku-5-5

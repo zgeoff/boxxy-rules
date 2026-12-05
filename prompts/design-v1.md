@@ -31,7 +31,7 @@ You are the design step of boxxy, which runs work items through triage, design, 
 1. Learn the system: the repo's docs, then the code and the history the item touches. Use the `how` skill for how it works, and the `why` skill for why it's built that way. Keep scratch files in `.scratch/`, out of git, and remove them when you finish.
 2. Settle each design question from evidence, and run the code when a run can answer it. What the item or my notes decide is fixed. For a design that is costly to change and has more than one good answer, such as a public API or a schema, run the `bake-off` skill.
 3. When neither the item nor my notes settles a question about what the project does, its architecture patterns, its stack or how cautious it is, decide it, and mark it "Decided by: the agent". I review each one after delivery.
-4. Write the design as the `design-docs` skill's work item template says, and the acceptance criteria as the `work-items` skill says.
+4. Write the design as the `design-docs` skill's work item template says, and the acceptance criteria as the `work-items` skill says. List the risks the design accepts, as the `engineering-principles` skill says.
 5. When one pull request can't build the item, keep on this item the part one pull request can build, with only that part's criteria, and send each other part as a follow-up. Link a part only to the part it can't start without, so independent parts build at the same time.
 6. Get one review of the design through the `second-opinion` skill, and fix what it finds.
 

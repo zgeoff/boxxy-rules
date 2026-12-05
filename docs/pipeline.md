@@ -21,7 +21,11 @@ you change how the pipeline works, change this doc first.
    as suspected.
 6. **Done means proven.** A pull request is done when its checks are green on the latest push and
    every review finding is fixed or answered.
-7. **Agents don't idle.** End an agent session when its own work is done. boxxy waits on CI, which
+7. **Lean the way the engineering principles say.** Every design, plan and build agent loads the
+   `engineering-principles` skill. A design lists the risks it accepts. A builder answers a finding
+   about a listed risk `accepted-risk`, and cites the design's entry. Only the owner accepts any
+   other risk.
+8. **Agents don't idle.** End an agent session when its own work is done. boxxy waits on CI, which
    costs nothing.
 
 The owner hears from the pipeline only in these cases:
@@ -59,7 +63,7 @@ to build.
 | Phase           | The agent hands over                                                                                                  | The owner hears from it                                                                                                                         |
 | --------------- | --------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | Triage          | the kind and the design mode; for a kind with no design phase, also a body to the `work-items` template and acceptance criteria | never; triage sets `designMode: attended` when an item leaves the high-level architecture or the stack open, or when it can't tell what outcome the item asks for |
-| Design          | the design, a feature's acceptance criteria, and a `design` item's suggested follow-ups                               | the suggested follow-ups of a `design` item; the agent marks each choice in the owner's areas "Decided by: the agent"                                                                 |
+| Design          | the design with the risks it accepts, a feature's acceptance criteria, and a `design` item's suggested follow-ups                               | the suggested follow-ups of a `design` item; the agent marks each choice in the owner's areas "Decided by: the agent"                                                                 |
 | Attended design | the same as the design, but files the follow-ups the owner approved                                                   | in the session, one question at a time                                                                                                          |
 | Investigation   | the answers as markdown on the item, with follow-ups the owner picks from                                             | the follow-ups it suggests; the agent marks a question it can't answer as unanswered                                                                                 |
 | Build           | a ready pull request, its `bun verify` report when the repo has a verify setup, and evidence for each acceptance criterion | a hold, when it closes out `blocked` for a refused action, missing evidence, a decision the request or the notes make, outside a design, that the evidence shows is wrong, or a missing hillclimb input |
