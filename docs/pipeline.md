@@ -8,22 +8,28 @@ you change how the pipeline works, change this doc first.
 1. **Ask the owner for authority, not labour.** Agents file items, link them, rebase, fix and clean
    up. The owner decides and approves.
 2. **Agents decide.** The owner sets the high-level architecture and the stack. When an item leaves
-   either open, or triage can't tell what outcome it asks for, triage routes it to an attended
-   design. Otherwise triage keeps the design mode the item was filed with, and never moves an
-   attended item back to an agent. Every other agent makes each choice itself and records it
+   either open, triage can't tell what outcome it asks for, or its fix belongs in a repo boxxy
+   doesn't manage, triage routes it to an attended design. Otherwise triage keeps the design mode
+   the item was filed with, and never moves an attended item back to an agent. Every other agent makes each choice itself and records it
    with its reason. The owner reviews choices after delivery, and no agent stops work to ask. In an
    attended design, the agent brings the owner each question in the owner's areas.
 3. **Each item is the whole brief.** The next agent has nothing else, so hand over everything it
    needs in the item.
 4. **Fix every defect you meet in the same pull request, whatever its size.** Report work as an
    open item only when it needs a design of its own or its fix belongs in another repo. boxxy files
-   each open item for triage, which sets its kind and whether it gets a design.
+   each open item for triage, which sets its kind and whether it gets a design. A builder names the
+   repo on an open item whose fix belongs in another repo. boxxy files it in that repo when boxxy
+   manages it. Otherwise boxxy files it in the item's own repo, with the repo named in its body.
 5. **Evidence, not votes.** Rest each claim on a run, a test or a check, and label a suspected cause
    as suspected.
 6. **Done means proven.** A pull request is done when its checks are green on the latest push and
    every review finding is fixed or answered.
 7. **Lean the way the engineering principles say.** Every design, plan and build agent loads the
-   `engineering-principles` skill. A design lists the risks it accepts. A builder answers a finding about a listed risk `accepted-risk`, and cites the design's entry, unless the build changed whom the failure reaches or whether they would notice. For a risk the design doesn't list, or work with no design, the builder applies the skill's risk test, answers `accepted-risk` when it accepts the risk, and records the risk and its reason in the pull request.
+   `engineering-principles` skill. A design lists the risks it accepts. A builder answers a finding
+   about a listed risk `accepted-risk` and cites the design's entry, unless the build changed whom
+   the failure reaches or whether they would notice. For a risk the design doesn't list, or work
+   with no design, the builder applies the skill's risk test, answers `accepted-risk` when it
+   accepts the risk, and records the risk and its reason in the pull request.
 8. **Agents don't idle.** End an agent session when its own work is done. boxxy waits on CI, which
    costs nothing.
 
@@ -84,7 +90,7 @@ The builder proves each criterion with one proof that shows the result, and reco
 ## Rules across phases
 
 - **The builder runs a long command in the background.** boxxy stops a session that shows no activity for 45 minutes, and a long command in the foreground shows none.
-- **The builder pushes once, after it verifies.** Each push runs the repo's pre-push checks, so the builder finishes the work, reviews it, fixes the findings, rebases, runs the `bun verify` journey of each feature it changed, stops the app, then pushes once and opens the pull request. It publishes the verify report after the push, because publish needs an open pull request. When review or CI sends the work back, the builder fixes every failed check and every finding it doesn't answer `accepted-risk`, then pushes once for the round. The gate passes a stale verdict, so a later fix or rebase needs no new journey run.
+- **The builder pushes once, after it verifies.** Each push runs the repo's pre-push checks, so the builder finishes the work, reviews it, fixes the findings, rebases, runs the `bun verify` journey of each feature it changed, stops the app, then pushes once and opens the pull request. It publishes the verify report after the push, because publish needs an open pull request. When review or CI sends the work back, the builder fixes every failed check and every finding it doesn't answer `accepted-risk` or `deferred`, then pushes once for the round. The gate passes a stale verdict, so a later fix or rebase needs no new journey run.
 - **Split a feature too big for one pull request.** Keep one part for this item in its design, and
   file each other part as a `designed-feature`, ready to build. Link a part only to the part it
   can't start without, so independent parts build at the same time.
