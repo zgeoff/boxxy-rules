@@ -8,8 +8,8 @@ you change how the pipeline works, change this doc first.
 1. **Ask the owner for authority, not labour.** Agents file items, link them, rebase, fix and clean
    up. The owner decides and approves.
 2. **Agents decide.** The owner sets the high-level architecture and the stack. When an item leaves
-   either open, or triage can't tell what outcome it asks for, triage routes it to an attended
-   design. Otherwise triage keeps the design mode the item was filed with, and never moves an
+   either open, triage can't tell what outcome it asks for, or its fix belongs in a repo boxxy
+   doesn't manage, triage routes it to an attended design. Otherwise triage keeps the design mode the item was filed with, and never moves an
    attended item back to an agent. Every other agent makes each choice itself and records it
    with its reason. The owner reviews choices after delivery, and no agent stops work to ask. In an
    attended design, the agent brings the owner each question in the owner's areas.
@@ -19,7 +19,7 @@ you change how the pipeline works, change this doc first.
    open item only when it needs a design of its own or its fix belongs in another repo. boxxy files
    each open item for triage, which sets its kind and whether it gets a design. A builder names the
    repo on an open item whose fix belongs in another repo. boxxy files it in that repo when boxxy
-   manages it. Otherwise boxxy files it in the item's own repo, and triage brings it to the owner.
+   manages it. Otherwise boxxy files it in the item's own repo, with the repo named in its body.
 5. **Evidence, not votes.** Rest each claim on a run, a test or a check, and label a suspected cause
    as suspected.
 6. **Done means proven.** A pull request is done when its checks are green on the latest push and
