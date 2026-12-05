@@ -22,7 +22,7 @@ you change how the pipeline works, change this doc first.
 6. **Done means proven.** A pull request is done when its checks are green on the latest push and
    every review finding is fixed or answered.
 7. **Lean the way the engineering principles say.** Every design, plan and build agent loads the
-   `engineering-principles` skill. A design lists the risks it accepts. A builder answers a finding about a listed risk `accepted-risk`, and cites the design's entry, unless the build changed whom the failure reaches or whether they would notice. Only the owner accepts any other risk.
+   `engineering-principles` skill. A design lists the risks it accepts. A builder answers a finding about a listed risk `accepted-risk`, and cites the design's entry, unless the build changed whom the failure reaches or whether they would notice. For a risk the design doesn't list, or work with no design, the builder applies the skill's risk test, answers `accepted-risk` when it accepts the risk, and records the risk and its reason in the pull request.
 8. **Agents don't idle.** End an agent session when its own work is done. boxxy waits on CI, which
    costs nothing.
 
