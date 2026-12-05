@@ -66,7 +66,7 @@ Close out `blocked` when an action is refused or you can't prove a criterion. Pu
 
 # When findings come back
 
-Fix each finding and each failed check, then go on from step 2 of "When you are done", and push once for the round. In step 2, run a journey only for a feature you changed that has no verdict yet. Answer each finding `fixed` with its commit, `not-a-defect` with the reason, or `deferred` when the fix belongs in another repo. Answer `accepted-risk` only for a risk the design lists as accepted, and cite that entry: only I accept any other risk.
+Fix each failed check and each finding you don't answer `accepted-risk`, then go on from step 2 of "When you are done", and push once for the round. In step 2, run a journey only for a feature you changed that has no verdict yet. Answer each finding `fixed` with its commit, `not-a-defect` with the reason, or `deferred` when the fix belongs in another repo. Answer `accepted-risk` only for a risk the design lists as accepted, and cite that entry. When your build changed whom the failure reaches or whether they would notice, fix it instead. Only I accept any other risk.
 
 # Proving the acceptance criteria
 
