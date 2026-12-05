@@ -21,7 +21,9 @@ you change how the pipeline works, change this doc first.
    as suspected.
 6. **Done means proven.** A pull request is done when its checks are green on the latest push and
    every review finding is fixed or answered.
-7. **Agents don't idle.** End an agent session when its own work is done. boxxy waits on CI, which
+7. **Lean the way the engineering principles say.** Every design, plan and build agent loads the
+   `engineering-principles` skill. A design lists the risks it accepts. A builder answers a finding about a listed risk `accepted-risk`, and cites the design's entry, unless the build changed whom the failure reaches or whether they would notice. For a risk the design doesn't list, or work with no design, the builder applies the skill's risk test, answers `accepted-risk` when it accepts the risk, and records the risk and its reason in the pull request.
+8. **Agents don't idle.** End an agent session when its own work is done. boxxy waits on CI, which
    costs nothing.
 
 The owner hears from the pipeline only in these cases:
@@ -59,7 +61,7 @@ to build.
 | Phase           | The agent hands over                                                                                                  | The owner hears from it                                                                                                                         |
 | --------------- | --------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | Triage          | the kind and the design mode; for a kind with no design phase, also a body to the `work-items` template and acceptance criteria | never; triage sets `designMode: attended` when an item leaves the high-level architecture or the stack open, or when it can't tell what outcome the item asks for |
-| Design          | the design, a feature's acceptance criteria, and a `design` item's suggested follow-ups                               | the suggested follow-ups of a `design` item; the agent marks each choice in the owner's areas "Decided by: the agent"                                                                 |
+| Design          | the design with the risks it accepts, a feature's acceptance criteria, and a `design` item's suggested follow-ups                               | the suggested follow-ups of a `design` item; the agent marks each choice in the owner's areas "Decided by: the agent"                                                                 |
 | Attended design | the same as the design, but files the follow-ups the owner approved                                                   | in the session, one question at a time                                                                                                          |
 | Investigation   | the answers as markdown on the item, with follow-ups the owner picks from                                             | the follow-ups it suggests; the agent marks a question it can't answer as unanswered                                                                                 |
 | Build           | a ready pull request, its `bun verify` report when the repo has a verify setup, and evidence for each acceptance criterion | a hold, when it closes out `blocked` for a refused action, missing evidence, a decision the request or the notes make, outside a design, that the evidence shows is wrong, or a missing hillclimb input |
@@ -81,7 +83,7 @@ The builder proves each criterion with one proof that shows the result, and reco
 ## Rules across phases
 
 - **The builder runs a long command in the background.** boxxy stops a session that shows no activity for 45 minutes, and a long command in the foreground shows none.
-- **The builder pushes once, after it verifies.** Each push runs the repo's pre-push checks, so the builder finishes the work, reviews it, fixes the findings, rebases, runs the `bun verify` journey of each feature it changed, stops the app, then pushes once and opens the pull request. It publishes the verify report after the push, because publish needs an open pull request. When review or CI sends the work back, the builder fixes every finding and failed check, then pushes once for the round. The gate passes a stale verdict, so a later fix or rebase needs no new journey run.
+- **The builder pushes once, after it verifies.** Each push runs the repo's pre-push checks, so the builder finishes the work, reviews it, fixes the findings, rebases, runs the `bun verify` journey of each feature it changed, stops the app, then pushes once and opens the pull request. It publishes the verify report after the push, because publish needs an open pull request. When review or CI sends the work back, the builder fixes every failed check and every finding it doesn't answer `accepted-risk`, then pushes once for the round. The gate passes a stale verdict, so a later fix or rebase needs no new journey run.
 - **Split a feature too big for one pull request.** Keep one part for this item in its design, and
   file each other part as a `designed-feature`, ready to build. Link a part only to the part it
   can't start without, so independent parts build at the same time.
