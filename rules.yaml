@@ -115,8 +115,9 @@ kinds:
   idea:
     pipeline: idea
     recipes: { triage: triage-v1 }
-  # The two kinds of the first rules. Items filed before this file keep them, and boxxy files a
-  # builder's open item as core.issue. Triage gives each one its kind.
+  # The two kinds of the first rules. Items filed before this file keep them, and boxxy files an
+  # item filed with no kind, and each open item of a build, as core.idea. Triage gives each one its
+  # kind.
   core.idea:
     pipeline: idea
     recipes: { triage: triage-v1 }
