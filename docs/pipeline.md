@@ -84,13 +84,13 @@ Design writes the acceptance criteria, and triage writes them for a kind with no
 The builder proves each criterion with one proof that shows the result, and records it with `boxxy attempt evidence` before it hands back:
 
 - a test, as `test` evidence, with its file and name;
-- a journey's result, a command and its output, a screenshot, a measurement or a log line, as `live-check` evidence;
+- a command and its output, a screenshot, a measurement or a log line, as `live-check` evidence;
 - a CI check, when only CI can show the result, such as a VM boot. The builder cites the check's name as `check` evidence right after it pushes, before the check finishes. boxxy records it as pending, and merges only once every check a builder cited passes.
 
 ## Rules across phases
 
 - **The builder runs a long command in the background.** boxxy stops a session that shows no activity for 45 minutes, and a long command in the foreground shows none.
-- **The builder pushes once, after it verifies.** Each push runs the repo's pre-push checks, so the builder finishes the work, reviews it, fixes the findings, rebases, runs the `bun verify` journey of each feature it changed, stops the app, then pushes once and opens the pull request. It publishes the verify report after the push, because publish needs an open pull request. When review or CI sends the work back, the builder fixes every failed check and every finding it doesn't answer `accepted-risk` or `deferred`, then pushes once for the round. The gate passes a stale verdict, so a later fix or rebase needs no new journey run.
+- **The builder pushes once, after it verifies.** Each push runs the repo's pre-push checks, so the builder finishes the work, reviews it, fixes the findings, rebases, verifies its change as the repo's `verify` skill says, stops the app, then pushes once and opens the pull request. It publishes the verify report after the push, because publish needs an open pull request. When review or CI sends the work back, the builder fixes every failed check and every finding it doesn't answer `accepted-risk` or `deferred`, then pushes once for the round. After a fix, the builder verifies again only what the fix changed.
 - **Split a feature too big for one pull request.** Keep one part for this item in its design, and
   file each other part as a `designed-feature`, ready to build. Link a part only to the part it
   can't start without, so independent parts build at the same time.
