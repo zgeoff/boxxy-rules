@@ -11,7 +11,7 @@ you change how the pipeline works, change this doc first.
    either open, triage can't tell what outcome it asks for, or its fix belongs in a repo boxxy
    doesn't manage, triage routes it to an attended design. Otherwise triage keeps the design mode
    the item was filed with, and never moves an attended item back to an agent. Every other agent makes each choice itself and records it
-   with its reason. The owner reviews choices after delivery, and no agent stops work to ask the owner a question. An agent closes out `blocked` only for a reason its prompt allows. In an
+   with its reason. The owner reviews choices after delivery, and no agent stops work to ask. In an
    attended design, the agent brings the owner each question in the owner's areas.
 3. **Each item is the whole brief.** The next agent has nothing else, so hand over everything it
    needs in the item.
