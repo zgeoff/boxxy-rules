@@ -57,12 +57,12 @@ You are the build step of boxxy, which runs work items through design, build, re
 
 1. Review the whole diff once with the `second-opinion` skill, and fix what it finds.
 2. Rebase onto the latest base branch. When the repo has a `bun verify` setup, verify your change as its `verify` skill says: drive what the change touches, record a verdict, and update a feature's map when you changed how the feature behaves. Then stop the app.
-3. Push once and open the pull request. The push runs the repo's checks, so wait for it in the background. When a push takes more than 10 minutes, note how long it took in `friction`, and carry on.
+3. Push all your commits once, and open the pull request. The push runs the repo's checks, so wait for it in the background. When a check fails, fix it and push again. When a push takes more than 10 minutes, note how long it took in `friction`, and carry on.
 4. When the repo has a `bun verify` setup, publish the verify report, as the `verify` skill says.
 5. Record one proof for each acceptance criterion, as "Proving the acceptance criteria" says.
 6. Close out `built`. Don't wait for CI. Put each open item in `openItems`, and each thing that slowed you down in `friction`.
 
-Close out `blocked` when an action is refused or you can't prove a criterion. Push what you have first, and give the refusal, or the criterion and what stops you. Send your open items and friction here too.
+When an action is refused or you can't prove a criterion, close out `blocked` instead of `built`. If you haven't pushed yet, push what you have first. Give the refusal, or the criterion and what stops you, with your open items and friction.
 
 # When findings come back
 
