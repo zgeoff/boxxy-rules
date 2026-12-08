@@ -38,8 +38,8 @@ export const atcSession = defineWorker({
     model: z.string(),
     effort: z.enum(['low', 'medium', 'high', 'max']),
     prompt: z.string(), // a prompt file in the deployment; its template reads the run's input
-    skills: z.array(z.string()), // skill names from the pinned skills source, as plugin dirs
-    tools: z.array(z.string()), // the tools approved without a prompt
+    skills: z.array(z.string()), // skill names from the pinned skills source, as atc's `skills`
+    tools: z.array(z.string()), // the agent's whole built-in tool inventory, as atc's `tools`
   }),
   can: { continue: true },
   effects: 'write',
@@ -53,12 +53,12 @@ Each port call is one of
 [atc's fleet calls for a job queue](https://github.com/zgeoff/atc/blob/main/docs/design/headless-sessions.md#what-a-job-queue-calls):
 
 - **`start`** spawns a headless session on the agent's target with `workspace.git` set to the
-  run's repo and start commit, the prompt rendered from the run's input, the skills at the pin as
-  plugin dirs, the recipe's tools, and the request's `outcomes` as the output schema. A start with
+  run's repo and start commit, the prompt rendered from the run's input, the skill folders at the
+  pin as `skills`, the recipe's tools, and the request's `outcomes` as the output schema. A start with
   `continues` submits the prompt to the earlier attempt's session in place of a spawn. Either way
   the attempt keeps the turn number atc answers.
 - **`read`** reads the attempt's own turn: `going` while it runs, `done` with the structured output
-  on a result, and `failed` on any failed end, `runner_lost` after a daemon restart included.
+  on a result, and `failed` on any failed end, `process_lost` after a daemon restart included.
 - **`wake`** is never called: an attempt is one turn and never sleeps.
 - **`stop`** stops the session, and the session stays listed with its workspace.
 - **`forget`** forgets the session.
@@ -66,7 +66,7 @@ Each port call is one of
   secret to the session's imp, filtered to the run's repo's git and REST paths. The grant refuses
   `/graphql`, which `gh pr` and `gh issue` call, so the prompts tell agents to reach pull requests
   through git and `gh api` on REST paths until the owner settles
-  [the GraphQL question](https://github.com/zgeoff/atc/blob/main/docs/design/headless-sessions.md#open-questions).
+  [the GraphQL question](https://github.com/zgeoff/atc/blob/main/docs/design/imp-github-app.md#open-questions).
 - `read` maps the turn's usage to boxxy's usage by model, and reports no `touched`: an agent's
   outcome names a pull request by repo and number, never by GitHub's own id. atc answers each
   turn's own usage, so the worker subtracts nothing.
@@ -82,10 +82,11 @@ atc's own design owns these; this list is what the worker calls.
 [atc's headless sessions design](https://github.com/zgeoff/atc/blob/main/docs/design/headless-sessions.md)
 builds what the worker calls, in this order:
 
-1. **A headless spawn through the typed fleet contract,** with a prompt, a model, an effort, plugin
-   dirs, tools, an output schema and a git workspace, answering the turn it started.
+1. **A headless spawn through the typed fleet contract,** with a prompt, a model, an effort, skills,
+   tools, an output schema and a git workspace, answering the turn it started.
 2. **A typed turn end** with the structured output and usage by model, read by turn number.
-3. **Headless sessions on an imp target,** with a repo-scoped GitHub grant and skip-permissions.
+3. **Headless sessions on an imp target,** with a repo-scoped GitHub grant. The atc agent entry,
+   not the worker, sets the agent's permission mode.
 4. **A submit that continues the session** and answers its turn number.
 
 Until atc ships items 1 and 2, `start` starts a terminal session as atc makes one now and tells the
@@ -171,8 +172,7 @@ id, `github:pull_request:` with GitHub's own id, which the same call returns.
 - **Agent attempts run in atc, on imps,** where the owner runs his agents. A durable runtime such as
   pi-durable runs behind atc's agent port, so in boxxy it is the same atc worker with another atc
   agent.
-- **Each session's GitHub credential is a repo-scoped grant,** and an unattended session skips
-  permission prompts only with one.
+- **Each session's GitHub credential is a repo-scoped grant.**
 
 ## Designer's calls and assumptions
 
@@ -189,7 +189,7 @@ id, `github:pull_request:` with GitHub's own id, which the same call returns.
 ## Accepted risks
 
 - **A daemon restart loses each headless turn in flight.** It reaches the owner as attempts that
-  end `failed` with `runner_lost` and run again within the recipe's attempts, each shown in the
+  end `failed` with `process_lost` and run again within the recipe's attempts, each shown in the
   record.
 - **The outcome file can be written by a confused agent before its work is done.** It reaches the
   owner as a step whose outcome the next step disproves, such as a review of a head that wasn't
@@ -203,6 +203,6 @@ id, `github:pull_request:` with GitHub's own id, which the same call returns.
 
 ## Out of scope
 
-- atc's headless runner, its fleet contract and its restore: atc's design.
+- atc's headless sessions, its fleet contract and its restore: atc's design.
 - The broker's token minting: impz.
 - How pepys stores and answers queries over the facts: pepys.
