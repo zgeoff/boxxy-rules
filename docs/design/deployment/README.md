@@ -101,8 +101,8 @@ audits come from a schedule. Other sources plug in as boxxy sources when one is 
 
 1. The workspace, the steps and their shared schemas, with no flow, checked by `boxxy check`.
 2. The build flow for `bug`, with its triage, review and merge, carried from filed to merged on one
-   real item on boxxy's built-ins alone: `worker-agent-sdk`, `@boxxy/github`, and `@boxxy/jsonl`
-   for the record and the reports.
+   real item on boxxy's built-ins alone: `worker-agent-sdk`, `@boxxy/github`, `@boxxy/sink-jsonl`
+   for the record and `@boxxy/reporter-jsonl` for the reports.
 3. Each of the owner's own parts in place of a built-in, as its tool is ready: the atc worker once
    atc's headless sessions ship, the atc reporter, and the pepys sink. With the pepys sink in place,
    an agent answers what an item cost from pepys alone.
