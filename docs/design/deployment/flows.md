@@ -69,9 +69,11 @@ Triage shapes a rough idea, then files the item it becomes, keyed from the idea'
 ```ts
 // deployment/src/flows/idea.ts, the `accepted` branch
 const { type, designMode, body, acceptance, waitsFor } = triaged.value;
-await items.file(type, `${item.key}/${type}`, {
+const { repo, tell } = item.fields;
+// not awaited: a hand-off, so the idea ends now, whatever the new item does
+items.file(type, `${item.key}/${type}`, {
   title: item.title,
-  fields: { repo: item.fields.repo, designMode, body, acceptance, waitsFor, rollout: null },
+  fields: { repo, tell, designMode, body, acceptance, waitsFor, rollout: null },
 });
 return end('accepted');
 ```
@@ -86,20 +88,23 @@ async run(item, { design, build, review, changedPaths, merge }, { items, reports
     await items.file(waited.type, waited.key, waited.filing);
   }
 
-  let designText = null;
+  let designed: Designed | null = null; // { location, acceptance }
   if (item.fields.designMode === 'attended') {
     const { title } = item;
-    reports.designWanted.send('design-wanted', { title, repo: item.fields.repo, reply: 'designed' });
-    designText = (await messages.next('designed')).location;
+    const { repo, body, acceptance } = item.fields;
+    const wanted = { title, repo, body, acceptance, reply: 'designed' };
+    reports.designWanted.send('design-wanted', wanted);
+    designed = await messages.next('designed'); // the session files its own parts
   } else if (item.type === 'feature') {
-    designText = await designed(design, item); // the design step, filing its parts and follow-ups
+    designed = await runDesign(design, item); // the design step; the flow files its parts
   }
 
   let findings: string[] = [];
   let earlierHead: string | null = null;
-  const goAheads = new Map<string, GoAhead>(); // by head: a head's go-ahead is read once
+  // by pull request and head: a go-ahead is read once, and never reused for another pull request
+  const goAheads = new Map<string, GoAhead>();
   for (let round = 1; round <= 13; round += 1) {
-    const built = await build.start(`build/${round}`, { ...brief(item, designText), findings },
+    const built = await build.start(`build/${round}`, { ...brief(item, designed), findings },
       { continues: round > 1 ? `build/${round - 1}` : null });
     if (built.outcome !== 'built') return hold(`build ${built.outcome}`);
     fileOpenItems(items, item, built.value.openItems);
@@ -111,7 +116,8 @@ async run(item, { design, build, review, changedPaths, merge }, { items, reports
 
     const [reviewed, changed] = await Promise.all([
       review.start(`review/${round}`, { pullRequest, head, round, earlierHead }),
-      changedPaths.start(`changed-paths/${head}`, { pullRequest, head }),
+      changedPaths.start(`changed-paths/${pullRequest.repo}/${pullRequest.number}/${head}`,
+        { pullRequest, head }),
     ]);
     earlierHead = head;
     // `changes-requested`: findings = reviewed.value.findings; continue (counted per cause)
@@ -120,8 +126,9 @@ async run(item, { design, build, review, changedPaths, merge }, { items, reports
       const paths = changed.value.paths;
       reports.goAheadNeeded.send(`go-ahead/${head}`, { pullRequest, head, paths, reply: 'goAhead' });
       // skips answers for another pull request or head; a repair round on the same head reuses it
-      const answer = goAheads.get(head) ?? (await nextGoAhead(messages, pullRequest, head));
-      goAheads.set(head, answer);
+      const at = `${pullRequest.repo}/${pullRequest.number}/${head}`;
+      const answer = goAheads.get(at) ?? (await nextGoAhead(messages, pullRequest, head));
+      goAheads.set(at, answer);
       // `stop`: end('stopped'). `changes`: findings = answer.findings; continue (counted per cause)
     }
 
@@ -190,8 +197,8 @@ pepys, so the agent that reviews how the factory runs is ordinary work, measured
 The reports:
 
 - **`question`**, when triage ends `needs-owner`: the question, and the message that answers it.
-- **`designWanted`**, when an item needs an attended design: the title, the repo, the body, and the
-  message that answers it.
+- **`designWanted`**, when an item needs an attended design: the title, the repo, the body, the
+  acceptance lines, and the message that answers it.
 - **`goAheadNeeded`**, when a head changed a steering path: the pull request, the head and the
   steering paths.
 - **`landed`**, when an item filed with `tell: true` merged: the pull request and the merge commit.
@@ -202,8 +209,8 @@ The reports:
 The messages:
 
 - **`answer`**, from the lead agent for the owner: the answer to triage's question.
-- **`designed`**, from the attended design session: the design's location, its acceptance lines and
-  the parts it filed.
+- **`designed`**, from the attended design session: the design's location and its acceptance lines.
+  The session files the design's parts itself.
 - **`goAhead`**, from the lead agent for the owner: the pull request as `{ repo, number }`, the
   head, and `merge`, `changes` with findings, or `stop`.
 
@@ -279,7 +286,7 @@ export const pools = ['triage', 'design', 'build', 'review', 'changed-paths', 'm
 
 ## Builder decides
 
-- The helpers `designed`, `fileOpenItems`, `nextGoAhead`, `cited` and `brief`, the
+- The helpers `runDesign`, `fileOpenItems`, `nextGoAhead`, `cited` and `brief`, the
   `isSamePullRequest` check `nextGoAhead` uses, and the round loop's
   structure, within the constraints.
 - Hold reasons' wording.

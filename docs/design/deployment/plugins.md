@@ -34,7 +34,8 @@ turns and its machine.
 export const atcSession = defineWorker({
   name: 'atc-session',
   settings: z.object({
-    agent: z.string(), // an atc agent entry, which fixes the session's credential and target
+    agent: z.string(), // an atc agent entry: the harness, its credential and its defaults
+    target: z.string(), // the atc target the session runs on, such as an imp target
     model: z.string(),
     effort: z.enum(['low', 'medium', 'high', 'max']),
     prompt: z.string(), // a prompt file in the deployment; its template reads the run's input
@@ -52,14 +53,13 @@ export const atcSession = defineWorker({
 Each port call is one of
 [atc's fleet calls for a job queue](https://github.com/zgeoff/atc/blob/main/docs/design/headless-sessions.md#what-a-job-queue-calls):
 
-- **`start`** spawns a headless session on the agent's target with `workspace.git` set to the
-  run's repo and start commit, the prompt rendered from the run's input, the skill folders at the
-  pin as `skills`, the recipe's tools, and the request's `outcomes` as the output schema. A start with
-  `continues` submits the prompt to the earlier attempt's session in place of a spawn. Either way
+- **`start`** spawns a headless session with `target` from the recipe and
+  `workspace: { kind: 'git', url, sha }` for the run's repo and start commit. It passes the prompt
+  rendered from the run's input, the skill folders at the pin as `skills`, the recipe's tools, and
+  the request's `outcomes` as the output schema. A start with `continues` submits the prompt to the earlier attempt's session in place of a spawn. Either way
   the attempt keeps the turn number atc answers.
 - **`read`** reads the attempt's own turn: `going` while it runs, `done` with the structured output
   on a result, and `failed` on any failed end, `process_lost` after a daemon restart included.
-- **`wake`** is never called: an attempt is one turn and never sleeps.
 - **`stop`** stops the session, and the session stays listed with its workspace.
 - **`forget`** forgets the session.
 - The session's GitHub credential is a repo-scoped grant: atc grants the impz broker's GitHub App
@@ -67,12 +67,15 @@ Each port call is one of
   `/graphql`, which `gh pr` and `gh issue` call, so the prompts tell agents to reach pull requests
   through git and `gh api` on REST paths until the owner settles
   [the GraphQL question](https://github.com/zgeoff/atc/blob/main/docs/design/imp-github-app.md#open-questions).
-- `read` maps the turn's usage to boxxy's usage by model, and reports no `touched`: an agent's
-  outcome names a pull request by repo and number, never by GitHub's own id. atc answers each
-  turn's own usage, so the worker subtracts nothing.
+- `read` maps the turn's usage by model to boxxy's usage, and reports it `unavailable` when the
+  turn carries none. It reports no `touched`: an agent's outcome names a pull request by repo and
+  number, never by GitHub's own id. atc answers each turn's own usage, so the worker subtracts
+  nothing.
 - The `recorded` bag holds `repo`, `startCommit`, `sessionId`, `turn` and `imp`.
-- The output schema is the request's `outcomes`, which boxxy builds as a draft-07 object, and the
-  worker passes it on unchanged.
+- The output schema wraps the request's `outcomes` union as
+  [boxxy's agent SDK worker](https://github.com/zgeoff/boxxy/blob/main/docs/design/boxxy/plugins.md)
+  does: a draft-07 object whose one property, `result`, is the union, built with zod's `draft-7`
+  target, because atc refuses a top-level union. `read` takes the turn's `output.result`.
 - `RanWith.inputs` names the prompt's content hash and the skills source at its pin.
 
 #### What the atc worker needs from atc
@@ -114,31 +117,38 @@ close the item.
 ### The review worker
 
 `@zgeoff/boxxy-noslop` serves the `review` step with a process worker: it runs noslop on the pull
-request at the requested head and parses its result.
+request and parses its result.
 
 ```ts
 // @zgeoff/boxxy-noslop
 export const noslopReview = defineProcessWorker({
   name: "noslop-review",
   step: review,
-  settings: z.object({ full: z.boolean() }), // a full review, or only the answers to open findings
+  settings: z.object({}),
   effects: "write", // noslop posts its review on the pull request
 });
 ```
 
-The `/server` entry builds noslop's command from the pull request, the requested head, the round
-and the earlier head the flow passes. It gives noslop an environment with a read-only clone token
-and a token that may post a review, both from the server install's configuration. It parses
-noslop's result into `passed` or `changes-requested` with the findings, and ends `failed` when the
-result covers another head.
+The `/server` entry runs `noslop review --pr <number> --repo <owner/name>`, with `--full` on round 1
+and `--fixes-only` on every later round. noslop refuses `--head` beside `--pr` and reviews the pull
+request's current head, so the worker passes no head. It gives noslop an environment with a
+read-only clone token and a token that may post a review, both from the server install's
+configuration. It parses noslop's result into `passed` or `changes-requested` with the findings, and
+ends `failed` when the result covers a head other than the requested one.
+
+On a draft, the server install gives the review worker the scratch repos as its try target, as it
+does the merge: noslop runs with the scratch token, and a pull request outside the try target ends
+the review `failed` before noslop runs. With no try target, boxxy fails the review on a draft as
+`write refused on a draft`.
 
 ### The changed-paths worker
 
 `@zgeoff/boxxy-paths` serves the `changed-paths` step with a function worker: it asks GitHub for
 the paths the pull request changed at the requested head, with a read-only token from the server
-install's configuration. It ends `listed` with the head it read, and `failed` when the pull
-request's head is no longer the requested one. It reports `touched` as the pull request's entity
-id, `github:pull_request:` with GitHub's own id, which the same call returns.
+install's configuration. A renamed file lists both its old and its new path. It ends `listed` with
+the head it read, and `failed` when the pull request's head is no longer the requested one. It
+reports `touched` as the pull request's entity id, `github:pull_request:` with GitHub's own id,
+which the same call returns.
 
 ### The doors and the sink
 
@@ -157,9 +167,9 @@ id, `github:pull_request:` with GitHub's own id, which the same call returns.
 
 - The deployment imports only each plug-in's main entry. Every network call and credential lives in
   a `/server` entry.
-- The atc worker never starts a session outside the agent's configured target and steps, except
-  on a draft: there it starts the server install's try agent, whatever agent the recipe names,
-  against the try's scratch repo only.
+- The atc worker never starts a session on a target other than the recipe's, except on a draft:
+  there it starts the server install's try agent, whatever agent the recipe names, against the
+  try's scratch repo only.
 - The atc reporter never sends a report or fact about a try item: boxxy delivers none.
 - The review worker passes only when noslop's result covers the pull request's current head.
 - The changed-paths worker's `listed` names the head it read, and the flow merges only that head.
@@ -182,9 +192,7 @@ id, `github:pull_request:` with GitHub's own id, which the same call returns.
 - **Review is a process worker that posts through noslop itself,** because noslop posts its review
   already, and the worker only checks the head and parses. The option turned down is a review
   agent that runs one command and judges nothing, which costs a session for no judgement.
-- **Assumes noslop's result names the head it reviewed.** Before building the parser, the builder
-  runs noslop once and reads its output. When the result names no head, the worker passes the head
-  to noslop and checks the posted review's commit through GitHub.
+- **noslop's result names the head it reviewed,** as boxxy's existing review parser reads it.
 
 ## Accepted risks
 

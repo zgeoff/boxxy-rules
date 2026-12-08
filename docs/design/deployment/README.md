@@ -101,11 +101,10 @@ audits come from a schedule. Other sources plug in as boxxy sources when one is 
 
 1. The workspace, the steps and their shared schemas, with no flow, checked by `boxxy check`.
 2. The atc worker against atc as it works now, and the atc reporter.
-3. The build flow for `bug`, with its triage, review and merge, carried from filed to merged on one
-   real item.
+3. The build flow for `bug`, with its triage, review and merge, and the pepys sink, carried from
+   filed to merged on one real item. An agent then answers what that item cost from pepys alone.
 4. Every other item type, the go-ahead, the rollout and the schedules.
-5. The imp caller proof, the passkey door and the pepys sink, as the server install moves to the
-   rebuilt server.
+5. The imp caller proof and the passkey door, as the server install moves to the rebuilt server.
 
 ## Constraints
 
