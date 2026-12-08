@@ -64,8 +64,8 @@ Each port call is one of
 - **`forget`** forgets the session.
 - The session's GitHub credential is a repo-scoped grant: atc grants the impz broker's GitHub App
   secret to the session's imp, filtered to the run's repo.
-- `read` maps the turn's usage to boxxy's usage by model, and reports `touched` as the repo and
-  each pull request the outcome names.
+- `read` maps the turn's usage to boxxy's usage by model, and reports no `touched`: an agent's
+  outcome names a pull request by repo and number, never by GitHub's own id.
 - The `recorded` bag holds `repo`, `startCommit`, `sessionId`, `turn` and `imp`.
 - `RanWith.inputs` names the prompt's content hash and the skills source at its pin.
 
@@ -130,7 +130,8 @@ result covers another head.
 `@zgeoff/boxxy-paths` serves the `changed-paths` step with a function worker: it asks GitHub for
 the paths the pull request changed at the requested head, with a read-only token from the server
 install's configuration. It ends `listed` with the head it read, and `failed` when the pull
-request's head is no longer the requested one.
+request's head is no longer the requested one. It reports `touched` as the pull request's entity
+id, `github:pull_request:` with GitHub's own id, which the same call returns.
 
 ### The doors and the sink
 
@@ -141,9 +142,9 @@ request's head is no longer the requested one.
   owner's passkey, so his assistant reaches boxxy's MCP tools from anywhere.
 - **`@zgeoff/boxxy-pepys`** is a fact sink that sends the record to pepys, and the pepys plug-in
   that stores it. It stores each fact with its whole envelope, drops a repeat by the outbox
-  sequence, and maps each `touched` id to a pepys entity id, such as a pull request to
-  `github:pull_request:<id>` and an attempt to `boxxy:attempt:<id>`, so an agent can ask what a pull
-  request cost.
+  sequence, and passes each `touched` id through as a pepys entity id: boxxy's workers already
+  report them in pepys's form, such as `github:pull_request:<GitHub's own id>`. Joined with the
+  attempt's `boxxy:attempt:<id>`, an agent can ask what a pull request cost.
 
 ## Constraints
 

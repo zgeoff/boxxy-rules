@@ -97,6 +97,7 @@ async run(item, { design, build, review, changedPaths, merge }, { items, reports
 
   let findings: string[] = [];
   let earlierHead: string | null = null;
+  const goAheads = new Map<string, GoAhead>(); // by head: a head's go-ahead is read once
   for (let round = 1; round <= 13; round += 1) {
     const built = await build.start(`build/${round}`, { ...brief(item, designText), findings },
       { continues: round > 1 ? `build/${round - 1}` : null });
@@ -118,13 +119,15 @@ async run(item, { design, build, review, changedPaths, merge }, { items, reports
     if (needsGoAhead(changed.value)) {
       const paths = changed.value.paths;
       reports.goAheadNeeded.send(`go-ahead/${head}`, { pullRequest, head, paths, reply: 'goAhead' });
-      // skips answers for another pull request or head
-      const answer = await nextGoAhead(messages, pullRequest, head);
+      // skips answers for another pull request or head; a repair round on the same head reuses it
+      const answer = goAheads.get(head) ?? (await nextGoAhead(messages, pullRequest, head));
+      goAheads.set(head, answer);
       // `stop`: end('stopped'). `changes`: findings = answer.findings; continue (counted per cause)
     }
 
     const checks = cited(built);
-    const merged = await merge.start(`merge/${head}`, { pullRequest, heads: [head], checks });
+    // keyed by round too: a repair round on an unchanged head starts a fresh merge
+    const merged = await merge.start(`merge/${head}/${round}`, { pullRequest, heads: [head], checks });
     // `merged`: report `landed` when the item asked to hear, then end('merged')
     // `repair`, `stale`: send back with the cause; anything else: hold with the outcome's name
   }
