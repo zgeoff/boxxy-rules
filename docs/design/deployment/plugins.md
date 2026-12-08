@@ -63,10 +63,16 @@ Each port call is one of
 - **`stop`** stops the session, and the session stays listed with its workspace.
 - **`forget`** forgets the session.
 - The session's GitHub credential is a repo-scoped grant: atc grants the impz broker's GitHub App
-  secret to the session's imp, filtered to the run's repo.
+  secret to the session's imp, filtered to the run's repo's git and REST paths. The grant refuses
+  `/graphql`, which `gh pr` and `gh issue` call, so the prompts tell agents to reach pull requests
+  through git and `gh api` on REST paths until the owner settles
+  [the GraphQL question](https://github.com/zgeoff/atc/blob/main/docs/design/headless-sessions.md#open-questions).
 - `read` maps the turn's usage to boxxy's usage by model, and reports no `touched`: an agent's
-  outcome names a pull request by repo and number, never by GitHub's own id.
+  outcome names a pull request by repo and number, never by GitHub's own id. atc answers each
+  turn's own usage, so the worker subtracts nothing.
 - The `recorded` bag holds `repo`, `startCommit`, `sessionId`, `turn` and `imp`.
+- The output schema is the request's `outcomes`, which boxxy builds as a draft-07 object, and the
+  worker passes it on unchanged.
 - `RanWith.inputs` names the prompt's content hash and the skills source at its pin.
 
 #### What the atc worker needs from atc
@@ -93,7 +99,7 @@ file fails the attempt with the schema's issues. This interim goes in step 2 of 
 ```ts
 // @zgeoff/boxxy-atc
 export const atcMessage = defineReporter({
-  name: 'atc-message',
+  name: "atc-message",
   settings: z.object({ session: z.string() }), // the atc session that receives the message
 });
 ```
@@ -112,10 +118,10 @@ request at the requested head and parses its result.
 ```ts
 // @zgeoff/boxxy-noslop
 export const noslopReview = defineProcessWorker({
-  name: 'noslop-review',
+  name: "noslop-review",
   step: review,
   settings: z.object({ full: z.boolean() }), // a full review, or only the answers to open findings
-  effects: 'write', // noslop posts its review on the pull request
+  effects: "write", // noslop posts its review on the pull request
 });
 ```
 
