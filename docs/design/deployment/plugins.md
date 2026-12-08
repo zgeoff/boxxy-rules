@@ -55,7 +55,6 @@ export const atcSession = defineWorker({
   sleeps.
 - **`stop`** stops the session, and its imp keeps its workspace.
 - **`forget`** asks atc to forget the session and impz to free its workspace.
-
 - `start` passes atc the run's `repo` field, and the session's GitHub credential is a GitHub App
   token from the impz broker, scoped to that repo and expiring within an hour.
 - `continues` resumes the earlier attempt's session by its session id, on the same imp.
@@ -157,8 +156,7 @@ review, both from the server install's configuration. It parses noslop's result 
   work before the first item runs.
 - **Review is a process worker that posts through noslop itself,** because noslop posts its review
   already, and the worker only checks the head and parses. The option turned down is a review
-  agent that runs
-  one command and judges nothing, which costs a session for no judgement.
+  agent that runs one command and judges nothing, which costs a session for no judgement.
 - **Assumes noslop's result names the head it reviewed.** Before building the parser, the builder
   runs noslop once and reads its output. When the result names no head, the worker passes the head
   to noslop and checks the posted review's commit through GitHub.
