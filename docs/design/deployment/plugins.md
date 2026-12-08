@@ -97,17 +97,15 @@ atc ships these four, as step 3 of the [build order](./README.md#build-order) sa
 #### Recipes on either worker
 
 A recipe names its worker, so moving a step to the atc worker is a new recipe for the same step,
-with the same prompt and the same outcomes. The two workers' settings differ in four fields:
+with the same prompt and the same outcomes. `model`, `effort`, `prompt`, `skills` and `tools` mean
+the same on both workers: `skills` names skills from the pinned skills source, and `tools` is the
+agent's whole tool inventory. Each worker's plug-in settings pin the same skills source. Two fields
+differ:
 
-| Setting  | `worker-agent-sdk`                                         | atc worker                                |
-| -------- | ---------------------------------------------------------- | ----------------------------------------- |
-| `agent`  | an entry in boxxy's server install configuration           | an atc agent entry                        |
-| `target` | none: the agent runs on the boxxy server's host            | the atc target, such as an imp target     |
-| `skills` | skill folders inside the deployment, as `deploymentFile()` | skill names from the pinned skills source |
-| `tools`  | the tools approved without a prompt                        | the agent's whole built-in tool inventory |
-
-`model`, `effort` and `prompt` are the same in both. On `worker-agent-sdk`, a recipe runs with no
-skills from the skills source, since that source lives in another repo.
+| Setting  | `worker-agent-sdk`                               | atc worker                            |
+| -------- | ------------------------------------------------ | ------------------------------------- |
+| `agent`  | an entry in boxxy's server install configuration | an atc agent entry                    |
+| `target` | none: the agent runs on the boxxy server's host  | the atc target, such as an imp target |
 
 ### The atc reporter
 
