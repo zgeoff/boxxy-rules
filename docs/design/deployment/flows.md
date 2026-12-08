@@ -124,9 +124,9 @@ async run(item, { design, build, review, changedPaths, merge }, { items, reports
 
     if (needsGoAhead(changed.value)) {
       const paths = changed.value.paths;
-      reports.goAheadNeeded.send(`go-ahead/${head}`, { pullRequest, head, paths, reply: 'goAhead' });
-      // skips answers for another pull request or head; a repair round on the same head reuses it
+      // keyed like the lookup: a repair round on the same pull request and head reuses the answer
       const at = `${pullRequest.repo}/${pullRequest.number}/${head}`;
+      reports.goAheadNeeded.send(`go-ahead/${at}`, { pullRequest, head, paths, reply: 'goAhead' });
       const answer = goAheads.get(at) ?? (await nextGoAhead(messages, pullRequest, head));
       goAheads.set(at, answer);
       // `stop`: end('stopped'). `changes`: findings = answer.findings; continue (counted per cause)

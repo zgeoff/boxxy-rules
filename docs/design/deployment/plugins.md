@@ -38,7 +38,7 @@ export const atcSession = defineWorker({
     target: z.string(), // the atc target the session runs on, such as an imp target
     model: z.string(),
     effort: z.enum(['low', 'medium', 'high', 'max']),
-    prompt: z.string(), // a prompt file in the deployment; its template reads the run's input
+    prompt: deploymentFile(), // a prompt file in the deployment; its template reads the run's input
     skills: z.array(z.string()), // skill names from the pinned skills source, as atc's `skills`
     tools: z.array(z.string()), // the agent's whole built-in tool inventory, as atc's `tools`
   }),
@@ -54,8 +54,8 @@ Each port call is one of
 [atc's fleet calls for a job queue](https://github.com/zgeoff/atc/blob/main/docs/design/headless-sessions.md#what-a-job-queue-calls):
 
 - **`start`** spawns a headless session with `target` from the recipe and
-  `workspace: { kind: 'git', url, sha }` for the run's repo and start commit. It passes the prompt
-  rendered from the run's input, the skill folders at the pin as `skills`, the recipe's tools, and
+  `workspace: { kind: 'git', url, sha }` for the run's repo and start commit. It passes the prompt from
+  the request's `files`, rendered from the run's input, the skill folders at the pin as `skills`, the recipe's tools, and
   the request's `outcomes` as the output schema. A start with `continues` submits the prompt to the earlier attempt's session in place of a spawn. Either way
   the attempt keeps the turn number atc answers.
 - **`read`** reads the attempt's own turn: `going` while it runs, `done` with the structured output
@@ -72,10 +72,9 @@ Each port call is one of
   number, never by GitHub's own id. atc answers each turn's own usage, so the worker subtracts
   nothing.
 - The `recorded` bag holds `repo`, `startCommit`, `sessionId`, `turn` and `imp`.
-- The output schema wraps the request's `outcomes` union as
-  [boxxy's agent SDK worker](https://github.com/zgeoff/boxxy/blob/main/docs/design/boxxy/plugins.md)
-  does: a draft-07 object whose one property, `result`, is the union, built with zod's `draft-7`
-  target, because atc refuses a top-level union. `read` takes the turn's `output.result`.
+- The worker passes the request's `outcomes` to atc unchanged: boxxy's dispatch already builds it
+  as the draft-07 object whose one property, `result`, is the union. `read` takes the turn's
+  `output.result`.
 - `RanWith.inputs` names the prompt's content hash and the skills source at its pin.
 
 #### What the atc worker needs from atc
@@ -134,10 +133,13 @@ and `--fixes-only` on every later round. noslop refuses `--head` beside `--pr` a
 request's current head, so the worker passes no head. It gives noslop an environment with a
 read-only clone token and a token that may post a review, both from the server install's
 configuration. It parses noslop's result into `passed` or `changes-requested` with the findings, and
-ends `failed` when the result covers a head other than the requested one.
+ends `failed` when the result covers a head other than the requested one. A `--fixes-only` result
+that judges no fix counts as not covered, so the review ends `failed`.
 
 On a draft, the server install gives the review worker the scratch repos as its try target, as it
-does the merge: noslop runs with the scratch token, and a pull request outside the try target ends
+does the merge. Draft reviews run on a process-worker host of their own, whose fixed environment
+holds the scratch token in place of the live one, so boxxy's process worker needs no per-attempt
+credential: noslop runs with the scratch token, and a pull request outside the try target ends
 the review `failed` before noslop runs. With no try target, boxxy fails the review on a draft as
 `write refused on a draft`.
 
@@ -202,6 +204,14 @@ which the same call returns.
 - **The outcome file can be written by a confused agent before its work is done.** It reaches the
   owner as a step whose outcome the next step disproves, such as a review of a head that wasn't
   pushed, which sends the item back.
+
+- **noslop can post its own review on a newer head before the worker refuses the result.** The
+  review is of real code on the pull request, so it reaches the owner as one extra review comment,
+  and the next round reviews the head again.
+- **A stopped turn's tokens count on the session's next turn.** atc adds a stopped turn's usage to
+  the next turn of the same session, which is the next attempt of the same item. The item's cost in
+  the record stays right, and only the split between its attempts shifts. An agent reading the
+  record sees the stopped attempt as `unavailable`.
 
 ## Builder decides
 
