@@ -8,16 +8,16 @@
 This repo becomes the owner's deployment of boxxy: his coding engine, written with boxxy's kit, and
 the plug-ins for his own tools. An idea is triaged, designed when it needs a design, built, reviewed
 and merged, and the owner hears only what needs him. boxxy's core knows none of it: every step,
-prompt, flow and rule of policy lives here, and changes with a merge to `main`, with no server
-deploy. The plug-ins live here too, and reach the server only when they publish and the server
-install is deployed.
+prompt, flow and rule of policy lives here, except the `merge` step that `@boxxy/github` serves, and
+changes with a merge to `main`, with no server deploy. The plug-ins live here too, and reach the
+server only when they publish and the server install is deployed.
 
 Read this index for what the repo holds and how it is built, then the design doc for your part:
 
 - [Steps](./steps.md): the steps, their outcomes as published contracts, recipes and prompts.
 - [Flows](./flows.md): the item types, flows, reports, messages, schedules, limits and pools.
-- [Plug-ins](./plugins.md): the atc worker and reporter, the review worker, the doors and the
-  pepys sink.
+- [Plug-ins](./plugins.md): the atc worker and reporter, the review worker, the changed-paths
+  worker, the doors and the pepys sink.
 
 ## Shape
 
@@ -52,6 +52,7 @@ deployment/            the deployment bundle: `boxxy build` builds it, and main 
 plugins/
   atc/                 @zgeoff/boxxy-atc: the atc worker and the atc reporter
   noslop/              @zgeoff/boxxy-noslop: the review worker
+  paths/               @zgeoff/boxxy-paths: the changed-paths function worker
   imp-auth/            @zgeoff/boxxy-imp-auth: the imp caller proof
   passkey/             @zgeoff/boxxy-passkey: the passkey door
   pepys/               @zgeoff/boxxy-pepys: the pepys sink
@@ -64,8 +65,16 @@ plugins/
 | each plug-in's `/server`  | the owner's server install only | npm publish, then a server deploy |
 
 The owner's server install lives in his cloud repo. It composes `@boxxy/server` with
-`@boxxy/github`, `@zgeoff/boxxy-atc/server`, `@zgeoff/boxxy-noslop/server`, the two auth doors and
-the pepys sink, and holds their configuration.
+`@boxxy/github`, `@zgeoff/boxxy-atc/server`, `@zgeoff/boxxy-noslop/server`,
+`@zgeoff/boxxy-paths/server`, the two auth doors and the pepys sink, and holds their
+configuration.
+
+### How work comes in
+
+A bug report, an idea or a request reaches the owner's lead agent, which files an `idea` item with
+boxxy's `item.file`, under a key it derives from the report, so a repeat files nothing. Triage then
+files the item the idea becomes, as [the idea flow](./flows.md#the-idea-flow) shows. The weekly
+audits come from a schedule. Other sources plug in as boxxy sources when one is needed.
 
 ### What replaces each part of `rules.yaml`
 
@@ -82,7 +91,8 @@ the pepys sink, and holds their configuration.
 - `review-run` and the server's review gate become the `review` step on the noslop review worker.
 - `boxxy attempt evidence` and the close-outs become fields of each step's outcome.
 - `skills.ref` and each recipe's `skills` become the atc worker's settings.
-- `sleep` goes: a headless session ends when its turn ends.
+- `sleep` goes: an attempt is one headless turn, and a later attempt continues the session with a
+  new turn.
 - `limits`, `pools` and `concepts` become limits and pools in `src/policy`.
 - `scripts/dry-run-rules.ts` becomes `boxxy plan`, and `.github/rules-check` a CI job that runs
   `boxxy build`, `boxxy check` and the flow tests.
@@ -100,7 +110,8 @@ the pepys sink, and holds their configuration.
 ## Constraints
 
 - The deployment imports only `@boxxy/kit`, zod, `@boxxy/github`'s main entry and the main entries
-  of the plug-ins in this repo. boxxy's check refuses a bundle that imports a `/server` entry.
+  of the plug-ins in this repo; its tests also import `@boxxy/testing`. boxxy's check refuses a
+  bundle that imports a `/server` entry.
 - A step's outcome schemas only grow once a version with the step is live. A change of meaning takes
   a new step name.
 - A recipe's name changes with every change to its prompt, its parts or its settings, as the `-v1`
@@ -119,8 +130,9 @@ the pepys sink, and holds their configuration.
   flow reports that a design is wanted and awaits the message that names the result.
 - **The owner's go-ahead is the deployment's code,** read from git's changed paths, never a boxxy
   concept.
-- **Most work ends silently.** The owner hears of an item only through a hold, a wanted design, a
-  go-ahead, a rollout's summary, a doc-only item's follow-ups, or an item filed asking to hear.
+- **Most work ends silently.** The owner hears of an item only through a hold, a triage question, a
+  wanted design, a go-ahead, a rollout's summary, the follow-ups of a doc-only item or an audit, or
+  a `landed` report on an item filed asking to hear.
 
 ## Designer's calls and assumptions
 

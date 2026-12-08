@@ -1,9 +1,11 @@
 # Flows, item types and policy
 
-The flows put the [steps](./steps.md) in order: triage, an optional design, then rounds of build,
-review and merge until the work lands or needs the owner. The item types bind each flow to its
-recipes and its reporters, and the policy sets the limits, the pools and the schedules. Most items
-end silently: the owner hears of one only through a report this doc lists, or a hold.
+Read this before you build a flow, an item type or the policy; build it in the
+[build order](./README.md#build-order). The flows put the [steps](./steps.md) in order: triage, an optional
+design, then rounds of build, review and merge until the work lands or needs the owner. The item
+types bind each flow to its recipes and its reporters, and the policy sets the limits, the pools and
+the schedules. Most items end silently: the owner hears of one only through a report this doc lists,
+or a hold.
 
 ## Shape
 
@@ -43,6 +45,7 @@ export const bug = defineItemType({
   name: 'bug',
   flow: buildFlow,
   recipes: {
+    design: designV2,
     build: buildBugV2,
     review: reviewNoslopV1,
     changedPaths: changedPathsV1,
@@ -57,11 +60,21 @@ export const bug = defineItemType({
 
 Triage shapes a rough idea, then files the item it becomes, keyed from the idea's own key, and ends.
 
-- `accepted` files one item of the type triage set, with its design mode, body and acceptance.
+- `accepted` files one item of the type triage set. Its fields carry triage's outcome, as below.
 - `split` files each part as an `idea`.
 - `duplicate` and `declined` end the item with that reason.
 - `needs-owner` sends a `question` report and awaits an `answer` message, then runs triage again
   with the answer, under the next key.
+
+```ts
+// deployment/src/flows/idea.ts, the `accepted` branch
+const { type, designMode, body, acceptance, waitsFor } = triaged.value;
+await items.file(type, `${item.key}/${type}`, {
+  title: item.title,
+  fields: { repo: item.fields.repo, designMode, body, acceptance, waitsFor, rollout: null },
+});
+return end('accepted');
+```
 
 ### The build flow
 
@@ -83,20 +96,24 @@ async run(item, { design, build, review, changedPaths, merge }, { items, reports
   }
 
   let findings: string[] = [];
+  let earlierHead: string | null = null;
   for (let round = 1; round <= 13; round += 1) {
     const built = await build.start(`build/${round}`, { ...brief(item, designText), findings },
       { continues: round > 1 ? `build/${round - 1}` : null });
     if (built.outcome !== 'built') return hold(`build ${built.outcome}`);
     fileOpenItems(items, item, built.value.openItems);
 
-    const { pullRequest, head } = built.value;
-    const [reviewed, changed] = await Promise.all([
-      review.start(`review/${round}`, { pullRequest, head, round }),
-      changedPaths.start(`changed-paths/${round}`, { pullRequest, head }),
-    ]);
-    // `changes-requested`: findings = reviewed.value.findings; continue (counted per cause)
+    const { pullRequest, head, unusual } = built.value;
+    if (item.fields.rollout !== null && unusual !== null) {
+      return end('flagged', { pullRequest, note: unusual }); // before review, unmerged
+    }
 
-    if (item.fields.rollout !== null && built.value.unusual !== null) return end('flagged');
+    const [reviewed, changed] = await Promise.all([
+      review.start(`review/${round}`, { pullRequest, head, round, earlierHead }),
+      changedPaths.start(`changed-paths/${head}`, { pullRequest, head }),
+    ]);
+    earlierHead = head;
+    // `changes-requested`: findings = reviewed.value.findings; continue (counted per cause)
 
     if (needsGoAhead(changed.value)) {
       const paths = changed.value.paths;
@@ -107,7 +124,7 @@ async run(item, { design, build, review, changedPaths, merge }, { items, reports
     }
 
     const checks = cited(built);
-    const merged = await merge.start(`merge/${round}`, { pullRequest, heads: [head], checks });
+    const merged = await merge.start(`merge/${head}`, { pullRequest, heads: [head], checks });
     // `merged`: report `landed` when the item asked to hear, then end('merged')
     // `repair`, `stale`: send back with the cause; anything else: hold with the outcome's name
   }
@@ -134,10 +151,11 @@ type each child takes, and the change: a title, a body and acceptance lines.
 - The flow files one child per repo, keyed `<rollout key>/<repo>`, with the field `rollout` set to
   its own key, and awaits them all.
 - Each child runs as an ordinary item of its type. When its builder's `built` names something
-  `unusual`, the child ends `flagged` with its pull request open, unmerged.
-- Once every child has ended, the flow sends `summary`, with the repos that merged, each flagged
-  repo with its pull request and what the builder found unusual, and each other end with its reason,
-  then ends `reported`.
+  `unusual`, the child ends `flagged` before review, with its pull request open and unmerged, and
+  the value `{ pullRequest, note }`.
+- Once every child has ended, the flow sends `summary` from the children's results: the repos that
+  merged, each flagged repo with the pull request and the note from its end value, and each other
+  end with its reason. It then ends `reported`.
 
 A child that holds keeps the rollout waiting, and its hold reaches the owner like any other.
 
@@ -183,8 +201,8 @@ The messages:
 - **`answer`**, from the lead agent for the owner: the answer to triage's question.
 - **`designed`**, from the attended design session: the design's location, its acceptance lines and
   the parts it filed.
-- **`goAhead`**, from the lead agent for the owner: the pull request, the head, and `merge`,
-  `changes` with findings, or `stop`.
+- **`goAhead`**, from the lead agent for the owner: the pull request as `{ repo, number }`, the
+  head, and `merge`, `changes` with findings, or `stop`.
 
 ### The steering paths
 
@@ -231,8 +249,7 @@ export const pools = ['triage', 'design', 'build', 'review', 'changed-paths', 'm
 
 - **The owner hears only through these reports and holds.** Everything else ends silently, as 90 in
   100 of his items should.
-- **The go-ahead reads git's changed paths,** and covers skills, readmes, agent instructions and
-  workflows: what steers the system.
+- **The go-ahead reads git's changed paths** for what steers the system.
 - **A rollout reports once,** with the flagged remainder, so the owner looks only at what the agents
   found unusual.
 
@@ -244,9 +261,9 @@ export const pools = ['triage', 'design', 'build', 'review', 'changed-paths', 'm
   releases, which would reach him for every dependency.
 - **Triage's `needs-owner` sends a question and awaits the answer,** which reaches triage's next
   run as input. The option turned down is a hold and a retry, which loses the answer.
-- **The steering list adds `.github/workflows/`, `AGENTS.md` and `CLAUDE.md`** to the skill and
-  readme paths of `rules.yaml`'s sign-off rules. The owner named workflows as steering, and agent
-  instructions steer the agents.
+- **The steering list covers skills, readmes, `.github/workflows/`, `AGENTS.md` and `CLAUDE.md`.**
+  It adds workflows and agent instructions to the skill and readme paths of `rules.yaml`'s sign-off
+  rules, because workflows and agent instructions steer the agents.
 - **Audits run weekly at 06:00 UTC on Mondays.** The owner moves the cron with a one-line change.
 - **A `landed` report needs `tell: true` on the item.** The owner asks to hear when he files it.
 
@@ -259,7 +276,8 @@ export const pools = ['triage', 'design', 'build', 'review', 'changed-paths', 'm
 
 ## Builder decides
 
-- The helpers `designed`, `fileOpenItems`, `nextGoAhead`, `cited` and `brief`, and the round loop's
+- The helpers `designed`, `fileOpenItems`, `nextGoAhead`, `cited` and `brief`, the
+  `isSamePullRequest` check `nextGoAhead` uses, and the round loop's
   structure, within the constraints.
 - Hold reasons' wording.
 

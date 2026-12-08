@@ -1,7 +1,8 @@
 # The owner's plug-ins
 
-The owner's plug-ins connect boxxy to his own tools: atc runs his agents and carries reports to his
-lead agent, noslop reviews, impz proves which machine called, a passkey opens the door from
+Read this before you build one of the owner's plug-ins. The plug-ins connect boxxy to his own
+tools: atc runs his agents and carries reports to his lead agent, noslop reviews, GitHub lists the
+paths a head changed, impz proves which machine called, a passkey opens the door from
 anywhere, and pepys keeps the record. Each is a package in this repo, published under `@zgeoff`
 with boxxy's two entries: a main entry the deployment imports, and a `/server` entry only his server
 install imports.
@@ -14,6 +15,7 @@ flowchart LR
   atcWorker -->|"fleet contract"| atc[atc daemon]
   atc --> imp[Claude Code in an imp]
   dispatch -->|"WorkerPort"| review[noslop review worker]
+  dispatch -->|"WorkerPort"| paths[changed-paths worker]
   outbox[boxxy outbox] -->|"ReporterPort"| atcReporter[atc reporter]
   atcReporter --> lead[the lead agent's session]
   outbox -->|"FactSink"| pepys[pepys sink]
@@ -36,7 +38,7 @@ export const atcSession = defineWorker({
     model: z.string(),
     effort: z.enum(['low', 'medium', 'high', 'max']),
     prompt: z.string(), // a prompt file in the deployment; its template reads the run's input
-    skills: z.array(z.string()), // skill names from the pinned skills source
+    skills: z.array(z.string()), // skill names from the pinned skills source, as plugin dirs
     tools: z.array(z.string()), // the tools approved without a prompt
   }),
   can: { continue: true },
@@ -47,40 +49,44 @@ export const atcSession = defineWorker({
 { 'boxxy-atc': { skills: { source: 'zgeoff/skills', ref: '<commit>' } } }
 ```
 
-- **`start`** spawns a headless session on the agent's target, at the repo's start commit, with the
-  prompt rendered from the run's input, the skills at the pin, and the step's outcome schema.
-- **`read`** reads the session: `going` while its turn runs, and on its result `done` with the
-  structured output, or `failed`.
-- **`wake`** is never called: a headless session ends when its turn ends, so the worker never
-  sleeps.
-- **`stop`** stops the session, and its imp keeps its workspace.
-- **`forget`** asks atc to forget the session and impz to free its workspace.
-- `start` passes atc the run's `repo` field, and the session's GitHub credential is a GitHub App
-  token from the impz broker, scoped to that repo and expiring within an hour.
-- `continues` resumes the earlier attempt's session by its session id, on the same imp.
-- `read` maps the session's usage to boxxy's usage by model, and reports `touched` as the repo and
+Each port call is one of
+[atc's fleet calls for a job queue](https://github.com/zgeoff/atc/blob/main/docs/design/headless-sessions.md#what-a-job-queue-calls):
+
+- **`start`** spawns a headless session on the agent's target with `workspace.git` set to the
+  run's repo and start commit, the prompt rendered from the run's input, the skills at the pin as
+  plugin dirs, the recipe's tools, and the request's `outcomes` as the output schema. A start with
+  `continues` submits the prompt to the earlier attempt's session in place of a spawn. Either way
+  the attempt keeps the turn number atc answers.
+- **`read`** reads the attempt's own turn: `going` while it runs, `done` with the structured output
+  on a result, and `failed` on any failed end, `runner_lost` after a daemon restart included.
+- **`wake`** is never called: an attempt is one turn and never sleeps.
+- **`stop`** stops the session, and the session stays listed with its workspace.
+- **`forget`** forgets the session.
+- The session's GitHub credential is a repo-scoped grant: atc grants the impz broker's GitHub App
+  secret to the session's imp, filtered to the run's repo.
+- `read` maps the turn's usage to boxxy's usage by model, and reports `touched` as the repo and
   each pull request the outcome names.
-- The `recorded` bag holds `repo`, `startCommit`, `sessionId` and `imp`.
+- The `recorded` bag holds `repo`, `startCommit`, `sessionId`, `turn` and `imp`.
 - `RanWith.inputs` names the prompt's content hash and the skills source at its pin.
 
 #### What the atc worker needs from atc
 
 atc's own design owns these; this list is what the worker calls.
 
-1. **Spawn a headless session through the typed fleet contract,** with a prompt, a model, an effort,
-   skills, approved tools, an output schema, a start commit and a target. atc makes a headless
-   session only by ejecting a terminal session, and its fleet contract can't make one.
-2. **Headless sessions on an imp target.** atc's headless runner runs on the daemon's own host.
-3. **A typed result:** the structured output parsed by the given schema, the session id, and usage
-   by model. atc returns a headless result as a string capped at 16 KiB.
-4. **Resume a headless session by its id,** stop it, and forget it.
-5. **A session that survives a daemon restart,** or a reading that says it was lost. An in-flight
-   headless turn dies with atc's daemon.
+[atc's headless sessions design](https://github.com/zgeoff/atc/blob/main/docs/design/headless-sessions.md)
+builds what the worker calls, in this order:
 
-Until atc ships items 1 to 3, the worker starts a terminal session as atc makes one now, tells the
-agent to write its outcome to `.boxxy/outcome.json` in its workspace, reads that file through the
-impz API when the session goes idle, and parses it with the step's schema. A missing or refused file
-fails the attempt with the schema's issues.
+1. **A headless spawn through the typed fleet contract,** with a prompt, a model, an effort, plugin
+   dirs, tools, an output schema and a git workspace, answering the turn it started.
+2. **A typed turn end** with the structured output and usage by model, read by turn number.
+3. **Headless sessions on an imp target,** with a repo-scoped GitHub grant and skip-permissions.
+4. **A submit that continues the session** and answers its turn number.
+
+Until atc ships items 1 and 2, `start` starts a terminal session as atc makes one now and tells the
+agent to write its outcome to `.boxxy/outcome.json` in its workspace. `read` reads that file through
+the impz API when the session goes idle, and parses it with the step's schema. A missing or refused
+file fails the attempt with the schema's issues. This interim goes in step 2 of the
+[build order](./README.md#build-order), and the typed turn end replaces it.
 
 ### The atc reporter
 
@@ -101,7 +107,7 @@ close the item.
 ### The review worker
 
 `@zgeoff/boxxy-noslop` serves the `review` step with a process worker: it runs noslop on the pull
-request at the head and parses its result.
+request at the requested head and parses its result.
 
 ```ts
 // @zgeoff/boxxy-noslop
@@ -113,10 +119,18 @@ export const noslopReview = defineProcessWorker({
 });
 ```
 
-The `/server` entry builds noslop's command from the pull request, the head, the round and the
-earlier head, and gives it an environment with a read-only clone token and a token that may post a
-review, both from the server install's configuration. It parses noslop's result into `passed` or
-`changes-requested` with the findings, and ends `failed` when the result covers another head.
+The `/server` entry builds noslop's command from the pull request, the requested head, the round
+and the earlier head the flow passes. It gives noslop an environment with a read-only clone token
+and a token that may post a review, both from the server install's configuration. It parses
+noslop's result into `passed` or `changes-requested` with the findings, and ends `failed` when the
+result covers another head.
+
+### The changed-paths worker
+
+`@zgeoff/boxxy-paths` serves the `changed-paths` step with a function worker: it asks GitHub for
+the paths the pull request changed at the requested head, with a read-only token from the server
+install's configuration. It ends `listed` with the head it read, and `failed` when the pull
+request's head is no longer the requested one.
 
 ### The doors and the sink
 
@@ -126,28 +140,32 @@ review, both from the server install's configuration. It parses noslop's result 
 - **`@zgeoff/boxxy-passkey`** is an owner auth that opens `@boxxy/auth-oauth`'s OAuth door with the
   owner's passkey, so his assistant reaches boxxy's MCP tools from anywhere.
 - **`@zgeoff/boxxy-pepys`** is a fact sink that sends the record to pepys, and the pepys plug-in
-  that stores it. pepys joins boxxy's facts with its other entities through each fact's `touched`
-  ids, so an agent can ask what a pull request cost.
+  that stores it. It stores each fact with its whole envelope, drops a repeat by the outbox
+  sequence, and maps each `touched` id to a pepys entity id, such as a pull request to
+  `github:pull_request:<id>` and an attempt to `boxxy:attempt:<id>`, so an agent can ask what a pull
+  request cost.
 
 ## Constraints
 
 - The deployment imports only each plug-in's main entry. Every network call and credential lives in
   a `/server` entry.
-- The atc worker never starts a session outside the agent's configured target and steps.
-- On a draft, the atc worker starts the server install's try agent, whatever agent the recipe
-  names, against the try's scratch repo only.
+- The atc worker never starts a session outside the agent's configured target and steps, except
+  on a draft: there it starts the server install's try agent, whatever agent the recipe names,
+  against the try's scratch repo only.
 - The atc reporter never sends a report or fact about a try item: boxxy delivers none.
 - The review worker passes only when noslop's result covers the pull request's current head.
+- The changed-paths worker's `listed` names the head it read, and the flow merges only that head.
 - The pepys sink acknowledges a batch only once pepys has stored it.
 
 ## Decisions
 
 - **The owner's tools plug in from this repo.** boxxy's repo ships only parts with next to no
   opinions.
-- **Agent attempts run in atc, on imps,** where the owner runs his agents. Another agent runtime,
-  such as a durable one, would be another worker behind the same port.
-- **Each session's GitHub credential is a short-lived app token from the impz broker,** scoped to
-  the run's repo.
+- **Agent attempts run in atc, on imps,** where the owner runs his agents. A durable runtime such as
+  pi-durable runs behind atc's agent port, so in boxxy it is the same atc worker with another atc
+  agent.
+- **Each session's GitHub credential is a repo-scoped grant,** and an unattended session skips
+  permission prompts only with one.
 
 ## Designer's calls and assumptions
 
@@ -160,14 +178,12 @@ review, both from the server install's configuration. It parses noslop's result 
 - **Assumes noslop's result names the head it reviewed.** Before building the parser, the builder
   runs noslop once and reads its output. When the result names no head, the worker passes the head
   to noslop and checks the posted review's commit through GitHub.
-- **Assumes the impz broker scopes a GitHub App token to one repo.** The broker gained a GitHub App
-  secret kind; before building `start`, the builder mints one token and checks a push to a second
-  repo fails. When it can't scope by repo, the session's agent entry limits the repos instead.
 
 ## Accepted risks
 
 - **A daemon restart loses each headless turn in flight.** It reaches the owner as attempts that
-  read `gone` and run again within the recipe's attempts, each shown in the record.
+  end `failed` with `runner_lost` and run again within the recipe's attempts, each shown in the
+  record.
 - **The outcome file can be written by a confused agent before its work is done.** It reaches the
   owner as a step whose outcome the next step disproves, such as a review of a head that wasn't
   pushed, which sends the item back.

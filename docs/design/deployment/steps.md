@@ -1,9 +1,9 @@
 # Steps, recipes and prompts
 
-The deployment's steps are the published contracts of the owner's coding engine: what each step
-takes, and the outcomes it can end with. A recipe is one way to run a step, and an agent recipe
-names its prompt. [Flows](./flows.md) decides which step runs when; [plug-ins](./plugins.md) owns
-the workers that run them.
+Read this before you build a step, a recipe or a prompt. The deployment's steps are the published
+contracts of the owner's coding engine: what each step takes, and the outcomes it can end with. A
+recipe is one way to run a step, and an agent recipe names its prompt. [Flows](./flows.md) decides
+which step runs when; [plug-ins](./plugins.md) owns the workers that run them.
 
 ## Shape
 
@@ -24,11 +24,8 @@ flowchart LR
 
 ```ts
 // deployment/src/steps/schemas.ts
-export const pullRequest = z.object({
-  repo: z.string(),
-  number: z.number().int(),
-  url: z.string(),
-});
+// the shape `@boxxy/github`'s `merge` takes, used by every step, report and message
+export const pullRequest = z.object({ repo: z.string(), number: z.number().int() });
 
 // work the agent found and did not do; the flow files each as an `idea`
 export const openItem = z.object({
@@ -103,9 +100,9 @@ The other agent steps, each with its input and then its outcomes. Every outcome 
 - `review`, served by [the noslop review worker](./plugins.md#the-review-worker): takes the pull
   request, the head, the round and the earlier head, and ends `passed` (head), `changes-requested`
   (head, findings) or `failed` (reason).
-- `changed-paths`, a function step that asks GitHub for the paths a head changed: takes the pull
-  request and the head, and ends `listed` (paths, truncated). The flow trusts this list, never the
-  builder's own account.
+- `changed-paths`, served by [the changed-paths worker](./plugins.md#the-changed-paths-worker):
+  takes the pull request and the head, and ends `listed` (head, paths, truncated) or `failed`
+  (reason). The flow trusts this list, never the builder's own account.
 - `merge`, `@boxxy/github`'s step: takes the pull request, the heads that must all be current, and
   the checks required beside the base branch's own.
 
@@ -123,13 +120,15 @@ its atc agent, its model and effort, its prompt, and its skills from the pinned 
 | `build-<type>-v2`  | `build`         | atc             | opus, medium | 2        | 180 min |
 | `audit-v1`         | `audit`         | atc             | opus, medium | 2        | 90 min  |
 | `review-noslop-v1` | `review`        | noslop review   | none         | 2        | 45 min  |
-| `changed-paths-v1` | `changed-paths` | `@boxxy/github` | none         | 2        | 5 min   |
+| `changed-paths-v1` | `changed-paths` | changed-paths   | none         | 2        | 5 min   |
 | `merge-squash-v1`  | `merge`         | `@boxxy/github` | none         | 2        | 240 min |
 
-`build-<type>-v2` is one recipe per item type that builds: bug, feature, improvement, chore,
-refactor, perf and hillclimb. Each is the shared build text with the playbook of its type, as
-`parts/assemble.py` builds them. `again` is `abandoned` on every agent recipe and `failed` on the
-review recipe. Each agent recipe's skill list is the list `rules.yaml` gives the same recipe.
+`build-<type>-v2` is one recipe per item type that runs the `build` flow: bug, feature,
+designed-feature, improvement, chore, refactor, perf and hillclimb. Each is the shared build text
+with the playbook of its type, as `parts/assemble.py` builds them. `again` is `abandoned` on each
+recipe of a step that has that outcome, `failed` on the review and changed-paths recipes, and empty
+on the triage and audit recipes. Each agent recipe's skill list is the list `rules.yaml` gives the
+same recipe.
 
 ### The prompt contract
 
@@ -140,10 +139,10 @@ Every prompt, every part and every skill a recipe loads agrees with these rules.
 1. **Ask the owner for authority, not labour.** Agents file items, rebase, fix and clean up. The
    owner decides and approves.
 2. **Agents decide.** The owner sets the high-level architecture and the stack. When an item leaves
-   either open, triage can't tell what outcome it asks for, or its fix belongs in a repo boxxy
-   doesn't manage, triage routes it to an attended design, and never routes an attended item back
-   to an agent. Every other agent makes each choice itself and records it with its reason, and no
-   agent stops work to ask.
+   either open, or its fix belongs in a repo boxxy doesn't manage, triage routes it to an attended
+   design, and never routes an attended item back to an agent. When triage can't tell what outcome
+   an item asks for, it ends `needs-owner` with its question. Every other agent makes each choice
+   itself and records it with its reason, and never stops mid-run to ask.
 3. **Each item is the whole brief.** The next agent has nothing else, so a step's outcome hands over
    everything the next step needs.
 4. **Fix every defect you meet in the same pull request.** Report work as an open item only when it
@@ -205,7 +204,7 @@ Every prompt, every part and every skill a recipe loads agrees with these rules.
   schema, and the SDK re-prompts on a mismatch.
 - **Review runs the review tool as a command,** on a process worker. The review agent in
   `rules.yaml` runs one command and judges nothing, which needs no session.
-- **The changed paths come from git,** through a function step.
+- **The changed paths come from git,** through the deployment's own worker.
 
 ## Designer's calls and assumptions
 
