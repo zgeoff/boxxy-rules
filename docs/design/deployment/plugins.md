@@ -91,11 +91,23 @@ builds what the worker calls, in this order:
    not the worker, sets the agent's permission mode.
 4. **A submit that continues the session** and answers its turn number.
 
-Until atc ships items 1 and 2, `start` starts a terminal session as atc makes one now and tells the
-agent to write its outcome to `.boxxy/outcome.json` in its workspace. `read` reads that file through
-the impz API when the session goes idle, and parses it with the step's schema. A missing or refused
-file fails the attempt with the schema's issues. This interim goes in step 2 of the
-[build order](./README.md#build-order), and the typed turn end replaces it.
+The deployment starts on boxxy's built-ins, and the atc worker replaces `worker-agent-sdk` once
+atc ships these four, as step 3 of the [build order](./README.md#build-order) says.
+
+#### Recipes on either worker
+
+A recipe names its worker, so moving a step to the atc worker is a new recipe for the same step,
+with the same prompt and the same outcomes. The two workers' settings differ in four fields:
+
+| Setting  | `worker-agent-sdk`                                         | atc worker                                |
+| -------- | ---------------------------------------------------------- | ----------------------------------------- |
+| `agent`  | an entry in boxxy's server install configuration           | an atc agent entry                        |
+| `target` | none: the agent runs on the boxxy server's host            | the atc target, such as an imp target     |
+| `skills` | skill folders inside the deployment, as `deploymentFile()` | skill names from the pinned skills source |
+| `tools`  | the tools approved without a prompt                        | the agent's whole built-in tool inventory |
+
+`model`, `effort` and `prompt` are the same in both. On `worker-agent-sdk`, a recipe runs with no
+skills from the skills source, since that source lives in another repo.
 
 ### The atc reporter
 
@@ -188,9 +200,6 @@ which the same call returns.
 
 ## Designer's calls and assumptions
 
-- **The worker reads the outcome from a file until atc returns structured output.** The first
-  version then runs on atc as it works now. The option turned down is waiting for atc's headless
-  work before the first item runs.
 - **Review is a process worker that posts through noslop itself,** because noslop posts its review
   already, and the worker only checks the head and parses. The option turned down is a review
   agent that runs one command and judges nothing, which costs a session for no judgement.
