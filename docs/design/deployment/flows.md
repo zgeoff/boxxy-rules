@@ -1,0 +1,272 @@
+# Flows, item types and policy
+
+The flows put the [steps](./steps.md) in order: triage, an optional design, then rounds of build,
+review and merge until the work lands or needs the owner. The item types bind each flow to its
+recipes and its reporters, and the policy sets the limits, the pools and the schedules. Most items
+end silently: the owner hears of one only through a report this doc lists, or a hold.
+
+## Shape
+
+```mermaid
+flowchart LR
+  idea[idea flow] -->|"files an item of the type triage set"| build[build flow]
+  idea --> designOnly[design-only flow]
+  build --> round["round: build, review, changed-paths"]
+  round -->|"steering path"| goAhead[go-ahead report, await message]
+  round --> merge
+  goAhead --> merge
+  rollout[rollout flow] -->|"files one item per repo"| build
+```
+
+## Contracts
+
+### The item types
+
+- `idea` runs the `idea` flow, and reports `question` when triage needs the owner.
+- `bug`, `improvement`, `chore`, `refactor`, `perf`, `hillclimb` and `designed-feature` run the
+  `build` flow, and report `designWanted`, `goAheadNeeded` and `landed`.
+- `feature` runs the `build` flow with a design first, and reports the same.
+- `design` and `investigation` run the `design-only` flow, and report `designWanted` and
+  `followUps`.
+- `rollout` runs the `rollout` flow, and reports `summary`.
+- `audit` runs the `audit` flow, and reports `followUps`.
+
+Every item type also binds boxxy's `item.held` fact to the lead agent, so each hold reaches the
+owner. Each binding uses [the atc reporter](./plugins.md#the-atc-reporter), whose settings name the
+lead agent's session.
+
+```ts
+// deployment/src/flows/item-types.ts
+const toLead = { via: atcMessage, settings: { session: 'lead' } };
+
+export const bug = defineItemType({
+  name: 'bug',
+  flow: buildFlow,
+  recipes: {
+    build: buildBugV2,
+    review: reviewNoslopV1,
+    changedPaths: changedPathsV1,
+    merge: mergeSquashV1,
+  },
+  reporters: { designWanted: toLead, goAheadNeeded: toLead, landed: toLead },
+  facts: { 'item.held': [toLead] },
+});
+```
+
+### The idea flow
+
+Triage shapes a rough idea, then files the item it becomes, keyed from the idea's own key, and ends.
+
+- `accepted` files one item of the type triage set, with its design mode, body and acceptance.
+- `split` files each part as an `idea`.
+- `duplicate` and `declined` end the item with that reason.
+- `needs-owner` sends a `question` report and awaits an `answer` message, then runs triage again
+  with the answer, under the next key.
+
+### The build flow
+
+```ts
+// deployment/src/flows/build.ts, in outline
+async run(item, { design, build, review, changedPaths, merge }, { items, reports, messages }) {
+  // wait for each item triage said this one waits for
+  for (const waited of item.fields.waitsFor) {
+    await items.file(waited.type, waited.key, waited.filing);
+  }
+
+  let designText = null;
+  if (item.fields.designMode === 'attended') {
+    const { title } = item;
+    reports.designWanted.send('design-wanted', { title, repo: item.fields.repo, reply: 'designed' });
+    designText = (await messages.next('designed')).location;
+  } else if (item.type === 'feature') {
+    designText = await designed(design, item); // the design step, filing its parts and follow-ups
+  }
+
+  let findings: string[] = [];
+  for (let round = 1; round <= 13; round += 1) {
+    const built = await build.start(`build/${round}`, { ...brief(item, designText), findings },
+      { continues: round > 1 ? `build/${round - 1}` : null });
+    if (built.outcome !== 'built') return hold(`build ${built.outcome}`);
+    fileOpenItems(items, item, built.value.openItems);
+
+    const { pullRequest, head } = built.value;
+    const [reviewed, changed] = await Promise.all([
+      review.start(`review/${round}`, { pullRequest, head, round }),
+      changedPaths.start(`changed-paths/${round}`, { pullRequest, head }),
+    ]);
+    // `changes-requested`: findings = reviewed.value.findings; continue (counted per cause)
+
+    if (item.fields.rollout !== null && built.value.unusual !== null) return end('flagged');
+
+    if (needsGoAhead(changed.value)) {
+      const paths = changed.value.paths;
+      reports.goAheadNeeded.send(`go-ahead/${head}`, { pullRequest, head, paths, reply: 'goAhead' });
+      // skips answers for another pull request or head
+      const answer = await nextGoAhead(messages, pullRequest, head);
+      // `stop`: end('stopped'). `changes`: findings = answer.findings; continue (counted per cause)
+    }
+
+    const checks = cited(built);
+    const merged = await merge.start(`merge/${round}`, { pullRequest, heads: [head], checks });
+    // `merged`: report `landed` when the item asked to hear, then end('merged')
+    // `repair`, `stale`: send back with the cause; anything else: hold with the outcome's name
+  }
+  return hold('rounds used up');
+}
+```
+
+Each send-back cause has its own budget of 3: a review's `changes-requested`, a merge's `repair`, a
+merge's `stale`, and the owner's `changes`. The fourth send-back of one cause holds the item with
+`rounds used up`. The loop bound of 13 is one first round plus four causes of 3.
+
+### The design-only flow
+
+A `design` item runs the `plan` recipe and an `investigation` item the `investigation` recipe, each
+on the `design` step; an attended one sends `designWanted` and awaits `designed`, as the build flow
+does. The flow then sends `followUps` with the suggestions, files none of them, and ends
+`designed`. The owner picks which to file, and his lead agent files them.
+
+### The rollout flow
+
+A rollout makes one change across many repos and reports once. Its fields name the repos, the item
+type each child takes, and the change: a title, a body and acceptance lines.
+
+- The flow files one child per repo, keyed `<rollout key>/<repo>`, with the field `rollout` set to
+  its own key, and awaits them all.
+- Each child runs as an ordinary item of its type. When its builder's `built` names something
+  `unusual`, the child ends `flagged` with its pull request open, unmerged.
+- Once every child has ended, the flow sends `summary`, with the repos that merged, each flagged
+  repo with its pull request and what the builder found unusual, and each other end with its reason,
+  then ends `reported`.
+
+A child that holds keeps the rollout waiting, and its hold reaches the owner like any other.
+
+### The audit flow and the schedules
+
+```ts
+// deployment/src/policy/schedules.ts
+const audits = ['architecture', 'ci', 'cost', 'delivery', 'docs', 'mistakes', 'verification'];
+
+export const weeklyAudits = defineSource({
+  name: 'weekly-audits',
+  on: schedule('0 6 * * 1', { timezone: 'UTC' }),
+  file: ({ firedAt }) =>
+    audits.map((name) => ({
+      key: `audit/${name}/${firedAt.slice(0, 10)}`,
+      type: 'audit',
+      title: `Weekly ${name} audit`,
+      fields: { skill: `audit-${name}` },
+    })),
+});
+```
+
+The `audit` flow runs one `audit` step, sends `followUps` with the report's location, its summary
+and its suggestions, and ends `reported`. The cost and delivery audits read the record through
+pepys, so the agent that reviews how the factory runs is ordinary work, measured like the rest.
+
+### Reports and messages
+
+The reports:
+
+- **`question`**, when triage ends `needs-owner`: the question, and the message that answers it.
+- **`designWanted`**, when an item needs an attended design: the title, the repo, the body, and the
+  message that answers it.
+- **`goAheadNeeded`**, when a head changed a steering path: the pull request, the head and the
+  steering paths.
+- **`landed`**, when an item filed with `tell: true` merged: the pull request and the merge commit.
+- **`followUps`**, when a doc-only item or an audit ends: the location and each suggested item.
+- **`summary`**, when a rollout's children have all ended: what merged, what was flagged and why,
+  and every other end.
+
+The messages:
+
+- **`answer`**, from the lead agent for the owner: the answer to triage's question.
+- **`designed`**, from the attended design session: the design's location, its acceptance lines and
+  the parts it filed.
+- **`goAhead`**, from the lead agent for the owner: the pull request, the head, and `merge`,
+  `changes` with findings, or `stop`.
+
+### The steering paths
+
+```ts
+// deployment/src/policy/steering.ts: a plain module the flows import
+export function isSteering(path: string): boolean;
+// true for: every SKILL.md and skill reference, except the verify skill's own folder; every
+// README.md; AGENTS.md and CLAUDE.md anywhere; and every file under .github/workflows/
+```
+
+`needsGoAhead` is true when any changed path is steering, or when `changed-paths` was truncated.
+
+### Limits and pools
+
+```ts
+// deployment/src/policy/limits.ts
+export const limits = [
+  { name: 'agent-sessions', max: 7, counts: { worker: 'atc-session' } },
+  { name: 'reviews', max: 4, counts: { step: 'review' } },
+  { name: 'merges', max: 20, counts: { step: 'merge' } }, // a merge waiting on CI holds no session
+];
+
+export const pools = ['triage', 'design', 'build', 'review', 'changed-paths', 'merge', 'audit'].map(
+  (step) => ({ name: step, takes: { step }, order: ['expedited', 'oldest'] }),
+);
+```
+
+## Constraints
+
+- Every filing a flow makes is keyed from the filing item's key, so a second evaluation files none
+  twice.
+- An open item names its repo when its fix belongs in another; the flow files it there with that
+  repo in its fields, and in the item's own repo otherwise.
+- The flow merges only a head that review passed, that `changed-paths` listed, and, when a path
+  steers, that the owner's `goAhead` named. Each of those heads goes in the merge's `heads`.
+- A `goAhead` message for another pull request or head is skipped, never applied.
+- A `changes` answer sends the build back with the owner's findings, and a later head needs its own
+  go-ahead.
+- Every `check` evidence the build cited goes in the merge's `checks`.
+- A rollout child never merges a head its builder flagged.
+- An attended design adds no seat: the owner's capacity is his own.
+
+## Decisions
+
+- **The owner hears only through these reports and holds.** Everything else ends silently, as 90 in
+  100 of his items should.
+- **The go-ahead reads git's changed paths,** and covers skills, readmes, agent instructions and
+  workflows: what steers the system.
+- **A rollout reports once,** with the flagged remainder, so the owner looks only at what the agents
+  found unusual.
+
+## Designer's calls and assumptions
+
+- **Waiting on another item binds to it through a filing under its key.** A filing under a key the
+  store holds files nothing and binds the handle to that item, which resolves when it ends. Triage
+  names the waited item's key and type, read from boxxy. The option turned down is a hold the owner
+  releases, which would reach him for every dependency.
+- **Triage's `needs-owner` sends a question and awaits the answer,** which reaches triage's next
+  run as input. The option turned down is a hold and a retry, which loses the answer.
+- **The steering list adds `.github/workflows/`, `AGENTS.md` and `CLAUDE.md`** to the skill and
+  readme paths of `rules.yaml`'s sign-off rules. The owner named workflows as steering, and agent
+  instructions steer the agents.
+- **Audits run weekly at 06:00 UTC on Mondays.** The owner moves the cron with a one-line change.
+- **A `landed` report needs `tell: true` on the item.** The owner asks to hear when he files it.
+
+## Accepted risks
+
+- **A triage that names a wrong key for a waited item files a new item under it.** It reaches the
+  owner as an unexpected item of the waited type, which he closes; the waiting item then carries on.
+- **A child that holds keeps its rollout open.** The owner sees the child's hold, and the summary
+  arrives once he settles it.
+
+## Builder decides
+
+- The helpers `designed`, `fileOpenItems`, `nextGoAhead`, `cited` and `brief`, and the round loop's
+  structure, within the constraints.
+- Hold reasons' wording.
+
+## Out of scope
+
+- The steps' contracts and prompts: [steps](./steps.md).
+- How a report reaches the lead agent, and how the lead agent sends a message:
+  [plug-ins](./plugins.md) and the lead agent's own skill.
+- A mechanical rollout that needs no agent, such as a file sync: another recipe for the child's
+  `build`, on a process worker, added when one is needed.

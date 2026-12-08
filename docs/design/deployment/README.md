@@ -1,0 +1,160 @@
+# The owner's deployment
+
+- **Builds on:** boxxy's rebuild design, in
+  [boxxy's design index](https://github.com/zgeoff/boxxy/blob/main/docs/design/boxxy/README.md).
+  The kit, flows, reports and messages, the worker port and the facts are boxxy's, and this design
+  uses their words.
+
+This repo becomes the owner's deployment of boxxy: his coding engine, written with boxxy's kit, and
+the plug-ins for his own tools. An idea is triaged, designed when it needs a design, built, reviewed
+and merged, and the owner hears only what needs him. boxxy's core knows none of it: every step,
+prompt, flow and rule of policy lives here, and changes with a merge to `main`, with no server
+deploy. The plug-ins live here too, and reach the server only when they publish and the server
+install is deployed.
+
+Read this index for what the repo holds and how it is built, then the design doc for your part:
+
+- [Steps](./steps.md): the steps, their outcomes as published contracts, recipes and prompts.
+- [Flows](./flows.md): the item types, flows, reports, messages, schedules, limits and pools.
+- [Plug-ins](./plugins.md): the atc worker and reporter, the review worker, the doors and the
+  pepys sink.
+
+## Shape
+
+```mermaid
+flowchart LR
+  stu[the owner's lead agent] -->|"item file, item send"| boxxy[boxxy server]
+  source[schedules] --> boxxy
+  boxxy -->|"evaluates"| flows[flows in this repo]
+  boxxy -->|"atc worker"| atc[atc: Claude Code in an imp]
+  boxxy -->|"review worker"| noslop[noslop]
+  boxxy -->|"merge step"| github["@boxxy/github"]
+  boxxy -->|"atc reporter"| stu
+  boxxy -->|"pepys sink"| pepys[pepys]
+```
+
+## Contracts
+
+### What the repo holds
+
+The repo is a Bun workspace with one deployment and one package per plug-in.
+
+```text
+deployment/            the deployment bundle: `boxxy build` builds it, and main is the live version
+  src/steps/           steps, their outcome schemas, and shared schemas such as `pullRequest`
+  src/recipes/         one recipe per way of running a step
+  src/flows/           the flows, and the item types that bind them
+  src/policy/          limits, pools, schedules, and the steering-path list
+  src/index.ts         `defineDeployment`
+  prompts/             one prompt per agent recipe
+  parts/               the shared build text and one playbook per item type, assembled into prompts
+  test/                flow tests on `@boxxy/testing`, with pulled histories as fixtures
+plugins/
+  atc/                 @zgeoff/boxxy-atc: the atc worker and the atc reporter
+  noslop/              @zgeoff/boxxy-noslop: the review worker
+  imp-auth/            @zgeoff/boxxy-imp-auth: the imp caller proof
+  passkey/             @zgeoff/boxxy-passkey: the passkey door
+  pepys/               @zgeoff/boxxy-pepys: the pepys sink
+```
+
+| Package                   | Imported by                     | Reaches the server by             |
+| ------------------------- | ------------------------------- | --------------------------------- |
+| `deployment`              | nothing; the server builds it   | a merge to `main`                 |
+| each plug-in's main entry | `deployment`                    | the deployment's bundle           |
+| each plug-in's `/server`  | the owner's server install only | npm publish, then a server deploy |
+
+The owner's server install lives in his cloud repo. It composes `@boxxy/server` with
+`@boxxy/github`, `@zgeoff/boxxy-atc/server`, `@zgeoff/boxxy-noslop/server`, the two auth doors and
+the pepys sink, and holds their configuration.
+
+### What replaces each part of `rules.yaml`
+
+- A kind, with its pipeline and recipes, becomes an item type that binds a flow, its recipes and
+  its reporters.
+- A pipeline's phases and `on:` routes become a flow's code. `{ to: build, max: 3, resume: true }`
+  becomes a round loop with `continues` on the next build, `skipWhen` an `if` on the item's fields,
+  and `{ hold }` and `{ end }` become `hold(reason)` and `end(reason)`.
+- `maxAttempts`, `again` and `timeoutMinutes` become the recipe's `attempts`, `again` and
+  `timeoutMinutes`.
+- An attended design phase and its seat become a `designWanted` report and a `designed` message.
+- `merge.signoff` path rules become the steering-path list and the go-ahead in the flow.
+- The merge job and `merge.forge` become `@boxxy/github`'s `merge` step.
+- `review-run` and the server's review gate become the `review` step on the noslop review worker.
+- `boxxy attempt evidence` and the close-outs become fields of each step's outcome.
+- `skills.ref` and each recipe's `skills` become the atc worker's settings.
+- `sleep` goes: a headless session ends when its turn ends.
+- `limits`, `pools` and `concepts` become limits and pools in `src/policy`.
+- `scripts/dry-run-rules.ts` becomes `boxxy plan`, and `.github/rules-check` a CI job that runs
+  `boxxy build`, `boxxy check` and the flow tests.
+
+### Build order
+
+1. The workspace, the steps and their shared schemas, with no flow, checked by `boxxy check`.
+2. The atc worker against atc as it works now, and the atc reporter.
+3. The build flow for `bug`, with its triage, review and merge, carried from filed to merged on one
+   real item.
+4. Every other item type, the go-ahead, the rollout and the schedules.
+5. The imp caller proof, the passkey door and the pepys sink, as the server install moves to the
+   rebuilt server.
+
+## Constraints
+
+- The deployment imports only `@boxxy/kit`, zod, `@boxxy/github`'s main entry and the main entries
+  of the plug-ins in this repo. boxxy's check refuses a bundle that imports a `/server` entry.
+- A step's outcome schemas only grow once a version with the step is live. A change of meaning takes
+  a new step name.
+- A recipe's name changes with every change to its prompt, its parts or its settings, as the `-v1`
+  suffixes do, so the record ties each attempt to the exact text it ran.
+- Every prompt follows [the prompt contract](./steps.md#the-prompt-contract).
+- No file in this repo names a person, a host, a private network or a secret's value: the repo is
+  public. A secret is named by its 1Password reference in the server install's configuration.
+
+## Decisions
+
+- **The deployment repo holds the owner's coding engine and his tools' plug-ins,** published under
+  `@zgeoff`. boxxy's repo holds only parts with next to no opinions.
+- **Policy, steps, flows and schedules change with a merge here,** with no server deploy. A
+  plug-in's server code changes with a publish and a server deploy.
+- **An attended design happens outside boxxy.** The owner designs with an agent in conversation; the
+  flow reports that a design is wanted and awaits the message that names the result.
+- **The owner's go-ahead is the deployment's code,** read from git's changed paths, never a boxxy
+  concept.
+- **Most work ends silently.** The owner hears of an item only through a hold, a wanted design, a
+  go-ahead, a rollout's summary, a doc-only item's follow-ups, or an item filed asking to hear.
+
+## Designer's calls and assumptions
+
+- **One workspace holds the deployment and the plug-ins.** A plug-in and the deployment then change
+  together in one pull request when a step's contract moves. The option turned down is one repo per
+  plug-in, which splits one change across repos.
+- **Prompts stay files assembled from parts,** so the agents who edit them keep working the same
+  way. The option turned down is prompts as TypeScript strings.
+- **The item types keep the kind names of `rules.yaml`,** so the prompts, the playbooks and the
+  owner's habits keep their words.
+
+## Accepted risks
+
+- **A plug-in's server code and the deployment can disagree for the time between a merge and a
+  server deploy.** It reaches the owner as a version that fails to load, because the check names a
+  worker or a reporter the server can't host, and the live version stays the old one. A publish and
+  a server deploy put it right.
+
+## Builder decides
+
+- File names under `src/`, and how steps and schemas are split across files.
+- The CI job's layout, within the repo's CI rules.
+- How the prompt template reads a run's input, within boxxy's worker settings.
+
+## Out of scope
+
+- boxxy's core, its workers and `@boxxy/github`: boxxy's repo.
+- atc's headless sessions, its typed fleet contract and the imp it runs in: atc's design, which this
+  design names its needs from in [Plug-ins](./plugins.md#what-the-atc-worker-needs-from-atc).
+- The owner's server install and its secrets: his cloud repo.
+- A tool that decides on reports for the owner, and a visual view of the system.
+
+## Open questions
+
+- **For the owner: the repo's and the packages' public names.** The repo keeps the name
+  `boxxy-rules` and the packages take `@zgeoff/boxxy-<tool>` until he names them; a rename moves
+  the server install's imports and nothing else.

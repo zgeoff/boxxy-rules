@@ -1,0 +1,236 @@
+# Steps, recipes and prompts
+
+The deployment's steps are the published contracts of the owner's coding engine: what each step
+takes, and the outcomes it can end with. A recipe is one way to run a step, and an agent recipe
+names its prompt. [Flows](./flows.md) decides which step runs when; [plug-ins](./plugins.md) owns
+the workers that run them.
+
+## Shape
+
+```mermaid
+flowchart LR
+  triage --> design
+  triage --> build
+  design --> build
+  build --> review
+  build --> changed[changed-paths]
+  review --> merge
+  changed --> merge
+```
+
+## Contracts
+
+### Shared schemas
+
+```ts
+// deployment/src/steps/schemas.ts
+export const pullRequest = z.object({
+  repo: z.string(),
+  number: z.number().int(),
+  url: z.string(),
+});
+
+// work the agent found and did not do; the flow files each as an `idea`
+export const openItem = z.object({
+  title: z.string(),
+  body: z.string(),
+  repo: z.string().nullable(), // the repo its fix belongs in, when not the item's own
+});
+
+// one per criterion: the proof the builder chose
+export const evidence = z.object({
+  criterion: z.string(),
+  kind: z.enum(['test', 'live-check', 'check']),
+  ref: z.string(), // a test's file and name, a command and its output, or a CI check's name
+  commit: z.string(),
+});
+
+// on every outcome an agent sends: what slowed it down, and the change that would fix it
+export const friction = z.array(z.object({ target: z.string(), change: z.string() }));
+```
+
+### The agent steps
+
+```ts
+// deployment/src/steps/build.ts
+export const build = defineStep({
+  name: 'build',
+  input: z.object({
+    repo: z.string(),
+    title: z.string(),
+    body: z.string(),
+    acceptance: z.array(z.string()),
+    design: z.string().nullable(), // the design's text or its location, when a design ran
+    findings: z.array(z.string()), // what the last review, merge or go-ahead sent back
+    notes: z.array(z.string()), // facts about the item, such as why an earlier attempt failed
+  }),
+  outcomes: {
+    built: z.object({
+      pullRequest,
+      head: z.string(), // the head the build pushed; review, changed-paths and merge are tied to it
+      evidence: z.array(evidence),
+      openItems: z.array(openItem),
+      unusual: z.string().nullable(), // what a rollout's summary should flag about this repo
+      friction,
+    }),
+    blocked: z.object({
+      cause: z.enum(['refused-action', 'missing-evidence', 'wrong-decision', 'missing-input']),
+      reason: z.string(),
+      friction,
+    }),
+    abandoned: z.object({ reason: z.string(), friction }),
+  },
+});
+```
+
+The other agent steps, each with its input and then its outcomes. Every outcome carries `friction`.
+
+- **`triage`** takes the repo, the title, the body, the design mode and the answer to an earlier
+  question. It ends `accepted` (item type, design mode, body, acceptance, the items it waits for),
+  `duplicate` (of), `declined` (reason, pull request), `needs-owner` (question) or `split` (parts as
+  open items).
+- **`design`** takes the repo, the title, the body and the acceptance. It ends `designed` (text,
+  location, acceptance, risks, parts filed ready to build, follow-ups), `blocked` (reason) or
+  `abandoned` (reason).
+- **`audit`** takes the audit's skill name, the repos and the window. It ends `reported` (where the
+  report is, a summary, follow-ups).
+
+`investigation` items run the `design` step on the investigation recipe: the answers are the
+`designed` text, and unanswered questions say so in it.
+
+### The worker steps
+
+- `review`, served by [the noslop review worker](./plugins.md#the-review-worker): takes the pull
+  request, the head, the round and the earlier head, and ends `passed` (head), `changes-requested`
+  (head, findings) or `failed` (reason).
+- `changed-paths`, a function step that asks GitHub for the paths a head changed: takes the pull
+  request and the head, and ends `listed` (paths, truncated). The flow trusts this list, never the
+  builder's own account.
+- `merge`, `@boxxy/github`'s step: takes the pull request, the heads that must all be current, and
+  the checks required beside the base branch's own.
+
+### The recipes
+
+Each agent recipe runs on [the atc worker](./plugins.md#the-atc-worker). A recipe's settings name
+its atc agent, its model and effort, its prompt, and its skills from the pinned skills source.
+
+| Recipe             | Step            | Worker          | Model        | Attempts | Timeout |
+| ------------------ | --------------- | --------------- | ------------ | -------- | ------- |
+| `triage-v2`        | `triage`        | atc             | opus, medium | 2        | 20 min  |
+| `design-v2`        | `design`        | atc             | opus, medium | 2        | 90 min  |
+| `plan-v2`          | `design`        | atc             | opus, medium | 2        | 90 min  |
+| `investigation-v2` | `design`        | atc             | opus, medium | 2        | 90 min  |
+| `build-<type>-v2`  | `build`         | atc             | opus, medium | 2        | 180 min |
+| `audit-v1`         | `audit`         | atc             | opus, medium | 2        | 90 min  |
+| `review-noslop-v1` | `review`        | noslop review   | none         | 2        | 45 min  |
+| `changed-paths-v1` | `changed-paths` | `@boxxy/github` | none         | 2        | 5 min   |
+| `merge-squash-v1`  | `merge`         | `@boxxy/github` | none         | 2        | 240 min |
+
+`build-<type>-v2` is one recipe per item type that builds: bug, feature, improvement, chore,
+refactor, perf and hillclimb. Each is the shared build text with the playbook of its type, as
+`parts/assemble.py` builds them. `again` is `abandoned` on every agent recipe and `failed` on the
+review recipe. Each agent recipe's skill list is the list `rules.yaml` gives the same recipe.
+
+### The prompt contract
+
+Every prompt, every part and every skill a recipe loads agrees with these rules.
+
+**What the agents work by**
+
+1. **Ask the owner for authority, not labour.** Agents file items, rebase, fix and clean up. The
+   owner decides and approves.
+2. **Agents decide.** The owner sets the high-level architecture and the stack. When an item leaves
+   either open, triage can't tell what outcome it asks for, or its fix belongs in a repo boxxy
+   doesn't manage, triage routes it to an attended design, and never routes an attended item back
+   to an agent. Every other agent makes each choice itself and records it with its reason, and no
+   agent stops work to ask.
+3. **Each item is the whole brief.** The next agent has nothing else, so a step's outcome hands over
+   everything the next step needs.
+4. **Fix every defect you meet in the same pull request.** Report work as an open item only when it
+   needs a design of its own or its fix belongs in another repo, and name that repo.
+5. **Evidence, not votes.** Rest each claim on a run, a test or a check, and label a suspected cause
+   as suspected.
+6. **Done means proven.** A pull request is done when its checks are green on the latest push and
+   every review finding is fixed or answered.
+7. **Lean the way the engineering principles say.** Every design and build agent loads the
+   `engineering-principles` skill. A design lists the risks it accepts; a builder answers a finding
+   about a listed risk `accepted-risk` and cites the design's entry.
+8. **Agents don't idle.** An agent's attempt ends when its own work is done. boxxy waits on CI.
+
+**How a prompt is written**
+
+1. Tell the agent what the work is and what done means, and name the skill that shapes each output.
+2. Put only the engine's own rules in a prompt: the item, the playbook for its type, the outcome to
+   end with, and how to prove the criteria. Leave every other rule to the repo's AGENTS.md, a skill
+   or the pull request template. When a prompt would need to override a skill, fix the skill.
+3. When agents trip on a tool, change the tool, and treat a prompt line that works around it as a
+   bug in the tool.
+4. Add a line only when transcripts show agents making the mistake without it, and remove it once
+   the cause is fixed.
+5. Write the rule, and leave out the incident behind it.
+6. Keep notes to facts about the item. Keep instructions about tools out of notes.
+
+**Acceptance and proof**
+
+- Design writes the acceptance criteria, and triage writes them for a type with no design. Each
+  criterion is one plain sentence about what someone would see when the work is done, and never says
+  how to prove it.
+- The builder proves each criterion with one proof, and lists it in `evidence`: a test, a command
+  and its output, or a CI check when only CI can show the result. The flow passes every `check`
+  evidence to the merge, which merges only once those checks pass.
+- The builder runs a long command in the background, pushes once after it verifies, opens the pull
+  request ready, and after a send-back pushes once for the round.
+- A feature too big for one pull request keeps one part for its own item, and lists each other part
+  in `designed` as a part ready to build, linked only to the part it can't start without.
+- A doc-only item ends with suggested follow-ups, which it files none of: the owner picks.
+- A skill change reaches agents when its pin moves. The pin moves in the same change as the prompts
+  that depend on the new skill text.
+
+## Constraints
+
+- An agent ends its attempt with its outcome as structured output, parsed by the step's schemas.
+  No prompt tells an agent to call boxxy to finish or to record evidence.
+- Triage's `accepted` names an item type that builds only from this list: bug, feature,
+  improvement, chore, refactor, perf, hillclimb, design and investigation.
+- `review` passes only when its result covers the pull request's current head. A result for another
+  head ends `failed`.
+- The first review of an item is a full review. Each later round checks only the answers to the open
+  findings.
+- `changed-paths` ends `listed` with `truncated: true` when GitHub cuts the list short, and the flow
+  then treats the change as steering.
+
+## Decisions
+
+- **A typed outcome replaces the close-out.** The agent's structured output is checked by the step's
+  schema, and the SDK re-prompts on a mismatch.
+- **Review runs the review tool as a command,** on a process worker. The review agent in
+  `rules.yaml` runs one command and judges nothing, which needs no session.
+- **The changed paths come from git,** through a function step.
+
+## Designer's calls and assumptions
+
+- **Evidence is a field of `built`.** The builder lists each proof in its outcome. The option turned
+  down is a call to boxxy during the attempt, which needs a procedure and a token per attempt.
+- **`unusual` sits on `built`.** A rollout's summary needs the builder's own note of what was odd
+  about a repo, and every build can say none. The option turned down is a separate outcome, which
+  would stop the merge.
+- **One `design` step serves the design, the plan and the investigation recipes.** Their outcomes
+  share a shape: a text, its location, criteria and follow-ups.
+- **Recipes take `-v2` names,** because their prompts end with structured output where the `-v1`
+  prompts called boxxy to close out.
+
+## Accepted risks
+
+- **A prompt and a skill can drift apart.** It reaches the owner as agents that misread a rule; the
+  repo's skill-link check and the transcripts show it, and the next change to either fixes it.
+
+## Builder decides
+
+- The exact fields of each outcome beyond those named, taken from the close-out schemas of the
+  prompts `rules.yaml` runs.
+- How `parts/` assembles into prompts, and the template syntax that reads a run's input.
+
+## Out of scope
+
+- The order of steps, the send-back budgets and the go-ahead: [flows](./flows.md).
+- How each worker runs a step: [plug-ins](./plugins.md).
