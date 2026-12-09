@@ -108,8 +108,9 @@ The other agent steps, each with its input and then its outcomes. Every outcome 
 
 ### The recipes
 
-Each agent recipe runs on [the atc worker](./plugins.md#the-atc-worker). A recipe's settings name
-its atc agent, its model and effort, its prompt, and its skills from the pinned skills source.
+Each agent recipe runs on [the atc worker](./plugins.md#the-atc-worker), and on `worker-agent-sdk`
+until step 3 of the [build order](./README.md#build-order). A recipe's settings name its agent, its
+model and effort, its prompt, and its skills from the pinned skills source.
 
 | Recipe             | Step            | Worker | Model        | Attempts | Timeout |
 | ------------------ | --------------- | ------ | ------------ | -------- | ------- |

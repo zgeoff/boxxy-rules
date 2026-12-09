@@ -50,23 +50,22 @@ export const atcSession = defineWorker({
 { 'boxxy-atc': { skills: { source: 'zgeoff/skills', ref: '<commit>' } } }
 ```
 
-The worker connects to the atc daemon with `connect({ address, token, principal })` from
-`@atcx/client`. The server install's configuration holds the address, the principal and the bearer
-token. The token's grant holds the `spawn`, `read`, `kill` and `message` scopes. Each port call is
-one of [atc's fleet calls for a job queue](https://github.com/zgeoff/atc/blob/main/docs/design/headless-sessions.md#what-a-job-queue-calls):
+The worker calls atc's fleet API through the gateway, with `connectGateway({ url, token })` from
+`@atcx/client`. The server install's configuration holds the gateway's URL and the bearer token. The
+token's grant holds the `spawn`, `read`, `kill` and `message` scopes. Each port call is one of [atc's fleet calls for a job queue](https://github.com/zgeoff/atc/blob/main/docs/design/headless-sessions.md#what-a-job-queue-calls):
 
 | Port call              | Fleet call                                                                         |
 | ---------------------- | ---------------------------------------------------------------------------------- |
 | `start`                | `session.spawn` with `mode: 'headless'` and `idempotencyKey` set to the attempt id |
 | `start` with continues | `session.submit` to the earlier attempt's session, keyed by the new attempt's id   |
 | `read`                 | `session.get` for the attempt's session, read at the attempt's own turn            |
-| `stop`                 | `session.kill` with `stopOnly: true`, so the session stays listed with its folder  |
+| `stop`                 | `session.kill`, which the fleet always sends stop-only, so the session stays listed |
 | `forget`               | `session.forget` with `stop: true`                                                 |
 
 - The spawn passes the recipe's `agent`, `target`, `model` and `effort`, and
   `workspace: { kind: 'git', url, sha }` for the run's repo and start commit. It passes the prompt
-  from the request's `files`, rendered from the run's input, as `prompt`; the skill folders at the
-  pin as `skills`; the recipe's `tools`; and the request's `outcomes`, unchanged, as `outputSchema`.
+  from the request's `files`, rendered from the run's input, as `prompt`; each recipe skill as the
+  folder `<skillsRoot>/<ref>/skills/<name>`; the recipe's `tools`; and the request's `outcomes`, unchanged, as `outputSchema`.
   boxxy's dispatch builds `outcomes` as the draft-07 object whose one property, `result`, is the
   union.
 - An item has one atc session for each chain of attempts that continue each other. A fresh start
@@ -82,10 +81,12 @@ one of [atc's fleet calls for a job queue](https://github.com/zgeoff/atc/blob/ma
   | still running                                | `going`, with the session's last activity and usage `unavailable`  |
   | ended `result`                               | `done`, with `output.result`'s outcome and value, and the usage    |
   | ended `failed` with `agent_error`            | `failed`, with the `detail` and the usage when the end carries one |
+  | ended `failed` with `usage_limit`            | `usage-limit`, with the usage when the end carries one             |
   | ended `failed` with `no_result`              | `failed`, as `agent_error`                                         |
   | ended `failed` with `stopped`                | `failed`; only boxxy's own `stop` ends a turn this way             |
-  | ended `failed` with `process_lost`           | `gone`, so dispatch settles the attempt `lost`                     |
+  | ended `failed` with `process_lost`           | `gone`, so dispatch returns the attempt as `lost`                  |
   | the session isn't listed (`no_such_session`) | `gone`                                                             |
+  | the attempt has no session yet               | `gone`, so dispatch sends the start again under the same key       |
 
 - `read` maps the turn's usage by model, `usage.models`, to boxxy's usage. atc answers each turn's
   own usage, so the worker subtracts nothing. `costUsd` is a list price, and the worker passes it as
@@ -94,13 +95,16 @@ one of [atc's fleet calls for a job queue](https://github.com/zgeoff/atc/blob/ma
 - A start maps atc's refusals to boxxy's start outcomes:
   - `target_unavailable`, `host_unavailable`, `broker_not_ready`, `github_unavailable` and
     `clone_failed` refuse with `host-unavailable`, so the attempt is returned and spends nothing.
-  - `no_daemon`, `connection_lost`, `timeout` and `outcome_unknown` answer `unknown`. Dispatch reads
-    the attempt before it starts again, and the keyed resend starts no second turn.
+  - `daemon_unavailable`, `connection_lost`, `timeout`, `outcome_unknown` and
+    `idempotency_key_unknown` answer `unknown`. Dispatch reads the attempt, which has no session
+    yet, so `read` answers `gone`, and dispatch sends the start again under the same attempt id. atc
+    answers a resent spawn or submit with the turn the first one started, or starts it when the
+    first never arrived.
   - Every other code refuses with `other`, so the attempt fails and the item goes on hold. These are
     faults in the agent entry, the target or the grant, such as `unknown_target`,
     `unsupported_operation`, `credential_missing` and the `auth_` codes, and a retry repeats them.
-  - A submit to a session that is gone, `no_such_session` or `session_dead`, refuses with `other`.
-    Dispatch then starts the run fresh, as it does for any run whose session is gone.
+  - A submit to a session that is gone, `no_such_session` or `session_dead`, spawns a fresh session
+    under the same key instead, from the run's input, and sets `fresh: 'true'` in `recorded`.
 - `stop` answers `absent`, and `forget` answers `absent`, for `no_such_session`. When `forget`
   answers with a confirm token, because the forget would destroy the session's host, the worker
   sends the token back.
@@ -116,7 +120,7 @@ one of [atc's fleet calls for a job queue](https://github.com/zgeoff/atc/blob/ma
 
 atc's own design owns these; this list is what the worker calls. atc's fleet contract already takes
 `agent`, `model`, `effort`, `prompt`, `target`, `workspace` and `idempotencyKey` on a spawn,
-`stopOnly` on a kill, `stop` on a forget, and a keyed `session.message`.
+`stop` on a forget, and a keyed `session.message`, and it sends every kill stop-only.
 
 [atc's headless sessions design](https://github.com/zgeoff/atc/blob/main/docs/design/headless-sessions.md)
 builds what the worker calls, in this order:
@@ -162,8 +166,8 @@ the fleet's `session.message`, to the named session, with `idempotencyKey` set t
 does, with a grant that holds the `message` scope.
 
 - A sent message answers `delivered`.
-- `no_daemon`, `connection_lost`, `timeout` and `outcome_unknown` answer `retry`. The keyed resend
-  posts nothing twice.
+- `daemon_unavailable`, `connection_lost`, `timeout` and `outcome_unknown` answer `retry`. The keyed
+  resend posts nothing twice.
 - `no_such_session` and every other code answer `refused`, which stops the reporter's stream until
   the owner names a live session.
 
@@ -186,34 +190,32 @@ export const noslopReview = defineProcess({
 
 // @zgeoff/boxxy-noslop/server
 export const noslopReviewBody = hostProcess(noslopReview, {
-  command: (input) => [
-    "noslop",
-    "review",
-    "--pr",
-    String(input.pullRequest.number),
-    "--repo",
-    input.pullRequest.repo,
-    input.round === 1 ? "--full" : "--fixes-only",
-    "--json",
-  ],
-  env: (tryTarget) => (tryTarget === null ? liveEnv : scratchEnv), // from the server install's configuration
-  outcome: async (folder, exit) => readNoslopResult(exit.stdout), // → passed, changes-requested or failed
+  // the plug-in's own script: one noslop review, as below
+  command: (input) => ["boxxy-noslop-review", input.pullRequest.repo, String(input.pullRequest.number), String(input.round)],
+  // from the server install's configuration
+  env: (input, { tryTarget }) => (tryTarget === null ? liveEnv : scratchEnv),
+  // → { result: passed, changes-requested or failed; usage: noslop's model calls }
+  outcome: async (input, context, folder, exit) => readNoslopResult(input, exit.stdout),
 });
 ```
 
-- noslop refuses `--head` beside `--pr` and reviews the pull request's current head, so the command
-  passes no head. With `--json`, noslop prints its review result, and nothing else, to stdout.
-- noslop's result names the head it reviewed, as `head`. The review ends `failed` when that head is
-  not the requested one. A `--fixes-only` result that judges no fix, with no `fixChecks`, counts as
-  not covered, so the review ends `failed`.
+- The script runs `noslop review --pr <number> --repo <repo> --json`, with `--full` on round 1 and
+  `--fixes-only` after it. When a `--fixes-only` result judges no fix, with no `fixChecks`, such as
+  after a CI repair or the owner's changes, the script runs one plain review in its place, as
+  today's review adapter does. It prints the last result, and nothing else, to stdout.
+- noslop refuses `--head` beside `--pr` and reviews the pull request's current head, so the script
+  passes no head. noslop's result names the head it reviewed, as `head`, and the review ends
+  `failed` when that head is not the input's.
+- `readNoslopResult` maps each of the result's model `calls` to one `ModelUsage`, with `cost: null`,
+  because noslop prices no call.
 - The environment is the whole of noslop's environment: `PATH`; the App's keys as
   `NOSLOP_GITHUB_APP_ID`, `NOSLOP_GITHUB_APP_PRIVATE_KEY` and `NOSLOP_GITHUB_APP_INSTALLATION_ID`;
   and the sign-in of the model adapter that noslop's config names, such as `CODEX_HOME` for Codex.
   noslop reads the pull request and posts its review as its GitHub App, and posts nothing without
   the App's keys. It removes every `NOSLOP_GITHUB_` variable before it starts a model CLI or git.
 - On a draft, the server install gives the review the scratch repos as its try target, as it does
-  the merge. `env` then answers with the App installation on the scratch repos, and a pull request
-  outside the try target ends the review `failed` before noslop runs. With no try target, boxxy
+  the merge. `env` then answers with the App installation on the scratch repos, which can't read a
+  pull request outside them, so noslop fails and the review ends `failed`. With no try target, boxxy
   fails the review on a draft as `write refused on a draft`.
 
 ### The changed-paths function
@@ -233,7 +235,7 @@ Both doors are [boxxy server middleware](https://github.com/zgeoff/boxxy/blob/ma
 - **`@zgeoff/boxxy-imp-auth`** names the caller for an agent in an imp, such as the lead agent,
   which files items and sends messages this way. A call carries the imp's identity token in the
   `imp-identity` header. The middleware checks it with
-  `verifyImpIdentity(header, { issuers, audience, nowS })` from `@impz/client/identity`, where
+  `verifyImpIdentity(header, { issuers, audience, nowSeconds })` from `@impz/client/identity`, where
   `issuers` are the trust documents of each impd the configuration pins and `audience` is boxxy's
   host. When the token passes, the middleware sets the caller to the name the configuration gives
   that imp, listed by issuer and id, such as `lead-agent`. A name never counts, because impz frees a
@@ -250,6 +252,7 @@ Both doors are [boxxy server middleware](https://github.com/zgeoff/boxxy/blob/ma
   | -------------- | -------------------------------------------------------------------- |
   | `id`           | `event:boxxy:<sequence>`, so a resent fact keeps its id              |
   | `type`         | `boxxy.<type>`, such as `boxxy.attempt.started`                      |
+  | `v`            | `1`                                                                  |
   | `api`          | `boxxy/1`                                                            |
   | `entity`       | `boxxy:attempt:<id>`, `boxxy:item:<item>`, or `boxxy:version:<hash>` |
   | `at`           | the fact's `at`                                                      |
@@ -257,8 +260,9 @@ Both doors are [boxxy server middleware](https://github.com/zgeoff/boxxy/blob/ma
 
   Each `touched` id passes through as a pepys entity id: boxxy's workers already report them in
   pepys's form, such as `github:pull_request:<GitHub's own id>`. Joined with the attempt's
-  `boxxy:attempt:<id>`, an agent can ask what a pull request cost. The sink maps ingest's answer:
-  2xx is `stored`; 503 is `retry`; 401 is `refused-sink`; and 400, 413, 415, 422 and 500 are
+  `boxxy:attempt:<id>`, an agent can ask what a pull request cost. The plug-in's `read` ignores no
+  delivery. The sink maps ingest's answer: 200 with `status: 'stored'` is `stored`; any other 2xx,
+  such as 202 `ignored`, is `refused-batch`; 503 is `retry`; 401 is `refused-sink`; and 400, 413, 415, 422 and 500 are
   `refused-batch`, because a resend of the same bytes fails the same way.
 
 ## Constraints
@@ -287,16 +291,19 @@ Both doors are [boxxy server middleware](https://github.com/zgeoff/boxxy/blob/ma
 - **Review is a process that posts through noslop itself,** because noslop posts its review
   already, and the worker only checks the head and parses. The option turned down is a review
   agent that runs one command and judges nothing, which costs a session for no judgement.
-- **A usage-limit stop reads as a failed attempt.** atc's turn end names no usage-limit reason, so
-  the worker reads it as `agent_error`. When atc adds a reason for it, the worker answers it so that
-  dispatch returns the attempt.
+- **The atc daemon reads skill folders from a checkout it shares with boxxy.** atc takes skills as
+  folder paths on the daemon's host, and stages them for the guest. The server install's
+  configuration names `skillsRoot`, a folder both hosts see at the same path, and the worker keeps
+  each pinned ref checked out under `<skillsRoot>/<ref>`. Before building, the builder checks that
+  the daemon reads a folder there; when it can't, the worker's start refuses with `other`, naming the
+  path.
 - **A fact about no item takes the entity `boxxy:version:<hash>`,** the deployment version it was
   decided under. pepys defines no boxxy entity yet, so the pepys plug-in defines these ids.
 
 ## Accepted risks
 
 - **A daemon restart loses each headless turn in flight.** It reaches the owner as attempts that
-  settle `lost` and run again, each shown in the record.
+  are returned as `lost` and run again, each shown in the record.
 - **The outcome file can be written by a confused agent before its work is done.** It reaches the
   owner as a step whose outcome the next step disproves, such as a review of a head that wasn't
   pushed, which sends the item back.

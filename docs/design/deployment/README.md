@@ -103,13 +103,16 @@ is needed.
 ### Build order
 
 1. The workspace, the steps and their shared schemas, with no flow, checked by `boxxy check`.
-2. The build flow for `bug`, with its triage, review and merge, carried from filed to merged on one
-   real item on boxxy's built-ins alone: `worker-agent-sdk`, `@boxxy/github`, `@boxxy/sink-jsonl`
-   for the record and `@boxxy/reporter-jsonl` for the reports.
+2. The build flow for `bug`, with its triage, review, changed-paths, go-ahead and merge, carried
+   from filed to merged on one real item on boxxy's built-in workers. Every agent recipe runs on
+   `worker-agent-sdk`, the review runs `proc(noslopReview)` and the changed paths `fn(changedPaths)`
+   from this repo's plug-ins, the merge is `@boxxy/github`'s, `@boxxy/sink-jsonl` keeps the record,
+   and every reporter binding, the `item.held` one included, uses `@boxxy/reporter-jsonl`. The owner
+   reads the go-ahead report from its file, and answers with `boxxy item send`.
 3. Each of the owner's own parts in place of a built-in, as its tool is ready: the atc worker once
    atc's headless sessions ship, the atc reporter, and the pepys sink. With the pepys sink in place,
    an agent answers what an item cost from pepys alone.
-4. Every other item type, the go-ahead and the rollout.
+4. Every other item type, and the rollout.
 5. The imp caller proof and the passkey door, as the server install moves to the rebuilt server.
 
 The first build ends at step 5. The audit flow, its `audit` step and recipe, and the weekly audit
