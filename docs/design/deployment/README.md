@@ -66,7 +66,7 @@ plugins/
 
 The owner's server install lives in his cloud repo. It composes `@boxxy/server` with
 `@boxxy/github`, `@zgeoff/boxxy-atc/server`, `@zgeoff/boxxy-noslop/server`,
-`@zgeoff/boxxy-paths/server`, the two auth doors and the pepys sink, and holds their
+`@zgeoff/boxxy-paths/server`, the two doors' middleware and the pepys sink, and holds their
 configuration.
 
 ### How work comes in

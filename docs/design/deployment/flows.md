@@ -281,8 +281,8 @@ export const pools = [triage, design, build, review, changedPaths, merge, audit]
   steers, that the owner's `goAhead` named. Each of those heads goes in the merge's `heads`.
 - A `goAhead` message for another pull request or head is skipped, never applied.
 - A `goAhead` message whose sender (`by`) is neither the owner nor his lead agent is skipped, never
-  applied. Every other agent holds its own token, so the agent that built a change can't give it a
-  go-ahead. The owner trusts his lead agent to speak for him.
+  applied. The server install's middleware names every agent as its own caller, so the agent that
+  built a change can't give it a go-ahead. The owner trusts his lead agent to speak for him.
 - A `changes` answer sends the build back with the owner's findings, and a later head needs its own
   go-ahead.
 - Every `check` evidence the build cited goes in the merge's `checks`.

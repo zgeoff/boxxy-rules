@@ -228,15 +228,19 @@ which the same call returns.
 
 ### The doors and the sink
 
-- **`@zgeoff/boxxy-imp-auth`** is an owner auth for the lead agent, which runs in an imp and files
-  items and sends messages this way. A call carries the imp's identity token in the `imp-identity`
-  header. The auth checks it with `verifyImpIdentity(header, { issuers, audience, nowS })` from
-  `@impz/client/identity`, where `issuers` are the trust documents of each impd the configuration
-  pins and `audience` is boxxy's host. A token that passes counts as the owner when the
-  configuration lists its imp by issuer and id. A name never counts, because impz frees a name when
-  it destroys the imp.
-- **`@zgeoff/boxxy-passkey`** is an owner auth that opens `@boxxy/auth-oauth`'s OAuth door with the
-  owner's passkey, so his assistant reaches boxxy's MCP tools from anywhere.
+Both doors are [boxxy server middleware](https://github.com/zgeoff/boxxy/blob/main/docs/design/boxxy/plugins.md#middleware): each names the caller of a call it recognises, and passes on any other call.
+
+- **`@zgeoff/boxxy-imp-auth`** names the caller for an agent in an imp, such as the lead agent,
+  which files items and sends messages this way. A call carries the imp's identity token in the
+  `imp-identity` header. The middleware checks it with
+  `verifyImpIdentity(header, { issuers, audience, nowS })` from `@impz/client/identity`, where
+  `issuers` are the trust documents of each impd the configuration pins and `audience` is boxxy's
+  host. When the token passes, the middleware sets the caller to the name the configuration gives
+  that imp, listed by issuer and id, such as `lead-agent`. A name never counts, because impz frees a
+  name when it destroys the imp. The configuration never maps an imp to `owner`.
+- **`@zgeoff/boxxy-passkey`** opens `@boxxy/auth-oauth`'s OAuth door with the owner's passkey, so
+  his assistant reaches boxxy's MCP tools from anywhere. A call through the door names the caller
+  `owner`.
 - **`@zgeoff/boxxy-pepys`** is a fact sink that sends the record to pepys, and the pepys source
   plug-in that stores it. The sink POSTs each batch to the boxxy path of pepys's ingest, with the
   server's service token in the path's delivery-check header. The plug-in's `read` turns each fact
