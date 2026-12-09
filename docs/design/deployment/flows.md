@@ -44,7 +44,7 @@ all, so they differ only in that recipe. A build flow's `input` names only the f
 
 ```ts
 // deployment/src/flows/build-flows.ts
-const toLead = { via: atcMessage, settings: { session: "lead" } };
+const toLead = { via: atcMessage, settings: { session: 'lead' } };
 
 // one build flow per item type, named `build-<type>`, with that type's build recipe
 export function makeBuildFlow(type: string, buildRecipe: Recipe<typeof build, AnyWorker>) {
@@ -62,17 +62,17 @@ export function makeBuildFlow(type: string, buildRecipe: Recipe<typeof build, An
     reports: { designWanted, goAheadNeeded, landed },
     receives: { designed, goAhead },
     reporters: { designWanted: toLead, goAheadNeeded: toLead, landed: toLead },
-    facts: { "item.held": [toLead] },
+    facts: { 'item.held': [toLead] },
     run: runBuild, // the outline below
   });
 }
 
-export const buildBugFlow = makeBuildFlow("bug", buildBugV2);
+export const buildBugFlow = makeBuildFlow('bug', buildBugV2);
 
 // deployment/src/flows/item-types.ts
 const buildFields = buildInput.extend({ urgent: z.boolean().default(false) });
 
-export const bug = defineItemType({ name: "bug", schema: buildFields, flow: buildBugFlow });
+export const bug = defineItemType({ name: 'bug', schema: buildFields, flow: buildBugFlow });
 ```
 
 ### The idea flow
@@ -94,7 +94,7 @@ items.file(type, `${item.key}/${type}`, {
   title: item.title,
   fields: { repo, tell, designMode, body, acceptance, waitsFor, rollout: null },
 });
-return end("accepted");
+return end('accepted');
 ```
 
 ### The build flow
@@ -195,15 +195,15 @@ The audit flow and its schedule land after the first build, as
 
 ```ts
 // deployment/src/policy/schedules.ts
-const audits = ["architecture", "ci", "cost", "delivery", "docs", "mistakes", "verification"];
+const audits = ['architecture', 'ci', 'cost', 'delivery', 'docs', 'mistakes', 'verification'];
 
 export const weeklyAudits = defineSource({
-  name: "weekly-audits",
-  on: schedule("0 6 * * 1", { timezone: "UTC" }),
+  name: 'weekly-audits',
+  on: schedule('0 6 * * 1', { timezone: 'UTC' }),
   file: ({ firedAt }) =>
     audits.map((name) => ({
       key: `audit/${name}/${firedAt.slice(0, 10)}`,
-      type: "audit",
+      type: 'audit',
       title: `Weekly ${name} audit`,
       fields: { skill: `audit-${name}` },
     })),
@@ -233,8 +233,8 @@ The messages:
 - **`answer`**, from the lead agent for the owner: the answer to triage's question.
 - **`designed`**, from the attended design session: the design's location and its acceptance lines.
   The session files the design's parts itself.
-- **`goAhead`**, from the owner or his lead agent, which sends one only on his word: the pull request as
-  `{ repo, number }`, the head, and `merge`, `changes` with findings, or `stop`.
+- **`goAhead`**, from the owner or his lead agent, which sends one only on his word: the pull
+  request as `{ repo, number }`, the head, and `merge`, `changes` with findings, or `stop`.
 
 ### The steering paths
 
@@ -252,9 +252,9 @@ export function isSteering(path: string): boolean;
 ```ts
 // deployment/src/policy/limits.ts
 export const limits = [
-  defineLimit({ name: "agent-sessions", max: 7, counts: { worker: [agentSession, atcSession] } }),
-  defineLimit({ name: "reviews", max: 4, counts: { step: review } }),
-  defineLimit({ name: "merges", max: 20, counts: { step: merge } }), // a merge waiting on CI holds no session
+  defineLimit({ name: 'agent-sessions', max: 7, counts: { worker: [agentSession, atcSession] } }),
+  defineLimit({ name: 'reviews', max: 4, counts: { step: review } }),
+  defineLimit({ name: 'merges', max: 20, counts: { step: merge } }), // a merge waiting on CI holds no session
 ];
 
 // urgent work first, then the oldest item, then the run wanted first
