@@ -109,11 +109,12 @@ token's grant holds the `spawn`, `read`, `kill` and `message` scopes. Each port 
 - `stop` answers `absent`, and `forget` answers `absent`, for `no_such_session`. When `forget`
   answers with a confirm token, because the forget would destroy the session's host, the worker
   sends the token back.
-- The session's GitHub credential is a repo-scoped grant: atc grants the impz broker's GitHub App
-  secret to the session's imp, filtered to the run's repo's git and REST paths. The grant refuses
-  `/graphql`, which `gh pr` and `gh issue` call, so the prompts tell agents to reach pull requests
-  through git and `gh api` on REST paths until the owner settles
-  [the GraphQL question](https://github.com/zgeoff/atc/blob/main/docs/design/imp-github-app.md#open-questions).
+- A recipe picks its GitHub role through the atc agent entry it names: triage's entry holds a read
+  role across every repo, and build's entry a build role on the run's repo. Each role is an impz
+  `github-app` secret with its own permissions, and the entry's auth profile chooses the run's repo
+  or every repo. Until impz mints installation tokens scoped by grant, the grant also allows
+  `/graphql`, so agents use `gh pr` and `gh issue`.
+- On a try, the worker puts the try's id in the session's environment as `BOXXY_TRY`.
 - The `recorded` bag holds `repo`, `startCommit`, `sessionId`, `turn` and `imp`.
 - `RanWith.inputs` names the prompt's content hash and the skills source at its pin.
 
@@ -201,7 +202,7 @@ export const noslopReviewBody = hostProcess(noslopReview, {
     input.fixes ? "--fixes-only" : "--full",
     "--json",
   ],
-  env: (tryTarget) => (tryTarget === null ? liveEnv : scratchEnv), // from the server install's configuration
+  env: () => noslopEnv, // from the server install's configuration
   // → { result: passed, changes-requested or failed; usage: noslop's model calls }
   outcome: async (folder, exit) => readNoslopResult(exit.stdout),
 });
@@ -218,10 +219,7 @@ export const noslopReviewBody = hostProcess(noslopReview, {
   and the sign-in of the model adapter that noslop's config names, such as `CODEX_HOME` for Codex.
   noslop reads the pull request and posts its review as its GitHub App, and posts nothing without
   the App's keys. It removes every `NOSLOP_GITHUB_` variable before it starts a model CLI or git.
-- On a draft, the server install gives the review the scratch repos as its try target, as it does
-  the merge. `env` then answers with the App installation on the scratch repos, which can't read a
-  pull request outside them, so noslop fails and the review ends `failed`. With no try target, boxxy
-  fails the review on a draft as `write refused on a draft`.
+- On a try, noslop reviews the try's draft pull request in the real repo, the same way.
 
 ### The changed-paths function
 
@@ -248,8 +246,8 @@ Both doors are [boxxy server middleware](https://github.com/zgeoff/boxxy/blob/ma
 - **`@zgeoff/boxxy-passkey`** opens `@boxxy/auth-oauth`'s OAuth door with the owner's passkey, so
   his assistant reaches boxxy's MCP tools from anywhere. A call through the door names the caller
   `owner`.
-- **`@zgeoff/boxxy-pepys`** is a fact sink that sends the record to pepys, and the pepys source
-  plug-in that stores it. The sink POSTs each batch to the boxxy path of pepys's ingest, with the
+- **`@zgeoff/boxxy-pepys`** is a boxxy plug-in whose sink sends the record to pepys, and the pepys
+  source plug-in that stores it. The sink POSTs each batch to the boxxy path of pepys's ingest, with the
   server's service token in the path's delivery-check header. The plug-in's `read` turns each fact
   into one pepys envelope:
 
@@ -274,9 +272,7 @@ Both doors are [boxxy server middleware](https://github.com/zgeoff/boxxy/blob/ma
 
 - The deployment imports only each plug-in's main entry. Every network call and credential lives in
   a `/server` entry.
-- The atc worker never starts a session on a target other than the recipe's, except on a draft:
-  there it starts the server install's try agent, whatever agent the recipe names, against the
-  try's scratch repo only.
+- The atc worker never starts a session on a target other than the recipe's, on a try as well.
 - The atc reporter never sends a report or fact about a try item: boxxy delivers none.
 - The changed-paths function's `listed` names the head it read, and the flow merges only that head.
 - The pepys sink acknowledges a batch only once pepys has stored it.
@@ -288,7 +284,8 @@ Both doors are [boxxy server middleware](https://github.com/zgeoff/boxxy/blob/ma
 - **Agent attempts run in atc, on imps,** where the owner runs his agents. A durable runtime such as
   pi-durable runs behind atc's agent port, so in boxxy it is the same atc worker with another atc
   agent.
-- **Each session's GitHub credential is a repo-scoped grant.**
+- **Each recipe picks its GitHub role through the atc agent entry it names.** Triage reads every
+  repo and writes nothing; a build writes to its run's repo.
 
 ## Designer's calls and assumptions
 
@@ -303,7 +300,12 @@ Both doors are [boxxy server middleware](https://github.com/zgeoff/boxxy/blob/ma
 ## Accepted risks
 
 - **A daemon restart loses each headless turn in flight.** It reaches the owner as attempts that
-  are returned as `lost` and run again, each shown in the record.
+  are returned and run again, each shown in the record.
+- **Until impz scopes GitHub tokens by grant, an agent reaches every repo the App is installed on.**
+  The grant allows `/graphql`, which names the repo in the request body, so no path filter scopes
+  it. Anything an agent does shows in GitHub under the App's name, and the owner puts it right by
+  narrowing or revoking the App's installation. The risk goes once each recipe's agent entry names
+  a scoped role.
 - **The outcome file can be written by a confused agent before its work is done.** It reaches the
   owner as a step whose outcome the next step disproves, such as a review of a head that wasn't
   pushed, which sends the item back.
@@ -325,5 +327,6 @@ Both doors are [boxxy server middleware](https://github.com/zgeoff/boxxy/blob/ma
 ## Out of scope
 
 - atc's headless sessions, its fleet contract and its restore: atc's design.
-- The broker's token minting: impz.
+- The broker's token minting: impz. Its installation tokens scoped by grant are the dependency
+  that retires the `/graphql` risk, and their contract isn't final.
 - How pepys stores and answers queries over the facts: pepys.

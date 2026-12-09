@@ -139,6 +139,8 @@ same recipe.
   `{{ findings }}`, and nothing else.
 - The prompt ends by naming the outcomes the agent may return. The agent returns one as structured
   output, which the step's schemas check.
+- When `BOXXY_TRY` is set, the agent pushes only branches under `try/<BOXXY_TRY>/`, and opens only
+  draft pull requests labelled `try`.
 
 ### Where each prompt goes
 

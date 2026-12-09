@@ -245,7 +245,7 @@ The messages:
 // deployment/src/policy/steering.ts: a plain module the flows import
 export function isSteering(path: string): boolean;
 // true for: every SKILL.md and skill reference, except the verify skill's own folder; every
-// README.md; AGENTS.md and CLAUDE.md anywhere; and every file under .github/workflows/
+// README.md; and AGENTS.md and CLAUDE.md anywhere
 ```
 
 `needsGoAhead` is true when any changed path is steering, or when `changed-paths` was truncated.
@@ -297,6 +297,10 @@ export const pools = [triage, design, build, review, changedPaths, merge, audit]
 - **The owner hears only through these reports and holds.** Everything else ends silently, as 90 in
   100 of his items should.
 - **The go-ahead reads git's changed paths** for what steers the system.
+- **The steering list is skills, readmes, `AGENTS.md` and `CLAUDE.md`.** A change to
+  `.github/workflows/` merges without a go-ahead: the owner asks for those changes himself.
+- **Triage's `needs-owner` sends a question and awaits the answer,** which reaches triage's next
+  run as input. The option turned down is a hold and a retry, which loses the answer.
 - **A rollout reports once,** with the flagged remainder, so the owner looks only at what the agents
   found unusual.
 
@@ -306,11 +310,8 @@ export const pools = [triage, design, build, review, changedPaths, merge, audit]
   store holds files nothing and binds the handle to that item, which resolves when it ends. Triage
   names the waited item's key and type, read from boxxy. The option turned down is a hold the owner
   releases, which would reach him for every dependency.
-- **Triage's `needs-owner` sends a question and awaits the answer,** which reaches triage's next
-  run as input. The option turned down is a hold and a retry, which loses the answer.
-- **The steering list covers skills, readmes, `.github/workflows/`, `AGENTS.md` and `CLAUDE.md`.**
-  It adds workflows and agent instructions to the skill and readme paths of `rules.yaml`'s sign-off
-  rules, because workflows and agent instructions steer the agents.
+- **The steering list adds `AGENTS.md` and `CLAUDE.md` to the skill and readme paths of
+  `rules.yaml`'s sign-off rules,** because agent instructions steer the agents as skills do.
 - **Audits run weekly at 06:00 UTC on Mondays.** The owner moves the cron with a one-line change.
 - **A `landed` report needs `tell: true` on the item.** The owner asks to hear when he files it.
 

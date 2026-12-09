@@ -102,7 +102,10 @@ is needed.
 
 ### Build order
 
-1. The workspace, the steps and their shared schemas, with no flow, checked by `boxxy check`.
+1. The workspace, the steps and their shared schemas, with no flow, checked by `boxxy check`. The
+   same change deletes `rules.yaml`, `scripts/dry-run-rules.ts`, `.github/rules-check/` with
+   `.github/workflows/rules-check.yml`, and `docs/pipeline.md`, rewrites the repo's README, and
+   keeps `prompts/` and `parts/`.
 2. The build flow for `bug`, with its triage, review, changed-paths, go-ahead and merge, carried
    from filed to merged on one real item on boxxy's built-in workers. Every agent recipe runs on
    `worker-agent-sdk`, the review runs `proc(noslopReview)` and the changed paths `fn(changedPaths)`
@@ -113,7 +116,7 @@ is needed.
    atc's headless sessions ship, the atc reporter, and the pepys sink. With the pepys sink in place,
    an agent answers what an item cost from pepys alone.
 4. Every other item type, and the rollout.
-5. The imp caller proof and the passkey door, as the server install moves to the rebuilt server.
+5. The imp caller proof and the passkey door, in the server install.
 
 The first build ends at step 5. The audit flow, its `audit` step and recipe, and the weekly audit
 schedule land in a later build, from the design in [the audit flow](./flows.md#the-audit-flow-and-the-schedules).
@@ -135,8 +138,10 @@ Until then the deployment declares no `audit` item type, step, recipe or pool, a
 
 ## Decisions
 
-- **The deployment repo holds the owner's coding engine and his tools' plug-ins,** published under
-  `@zgeoff`. boxxy's repo holds only parts with next to no opinions.
+- **The deployment repo, `zgeoff/hq`, holds the owner's coding engine and his tools' plug-ins,**
+  published as `@zgeoff/boxxy-<tool>`. boxxy's repo holds only parts with next to no opinions.
+- **The boxxy this repo's `rules.yaml` drove is gone.** Nothing runs it, so the deployment keeps
+  none of its data, runs nothing beside it, and needs no cutover.
 - **Policy, steps, flows and schedules change with a merge here,** with no server deploy. A
   plug-in's server code changes with a publish and a server deploy.
 - **An attended design happens outside boxxy.** The owner designs with an agent in conversation; the
@@ -181,6 +186,4 @@ Until then the deployment declares no `audit` item type, step, recipe or pool, a
 
 ## Open questions
 
-- **For the owner: the repo's and the packages' public names.** The repo keeps the name
-  `boxxy-rules` and the packages take `@zgeoff/boxxy-<tool>` until he names them; a rename moves
-  the server install's imports and nothing else.
+None.
