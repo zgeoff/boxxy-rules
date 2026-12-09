@@ -100,7 +100,7 @@ The other agent steps, each with its input and then its outcomes. Every outcome 
 - `review`, served by [the noslop review worker](./plugins.md#the-review-worker): takes the pull
   request, the head, the round and the earlier head, and ends `passed` (head), `changes-requested`
   (head, findings) or `failed` (reason).
-- `changed-paths`, served by [the changed-paths worker](./plugins.md#the-changed-paths-worker):
+- `changed-paths`, served by [the changed-paths function](./plugins.md#the-changed-paths-function):
   takes the pull request and the head, and ends `listed` (head, paths, truncated) or `failed`
   (reason). The flow trusts this list, never the builder's own account.
 - `merge`, `@boxxy/github`'s step: takes the pull request, the heads that must all be current, and
@@ -120,8 +120,8 @@ its atc agent, its model and effort, its prompt, and its skills from the pinned 
 | `build-<type>-v2`  | `build`         | atc             | opus, medium | 2        | 180 min |
 | `audit-v1`         | `audit`         | atc             | opus, medium | 2        | 90 min  |
 | `review-noslop-v1` | `review`        | noslop review   | none         | 2        | 45 min  |
-| `changed-paths-v1` | `changed-paths` | changed-paths   | none         | 2        | 5 min   |
-| `merge-squash-v1`  | `merge`         | `@boxxy/github` | none         | 2        | 240 min |
+| `changed-paths-v1` | `changed-paths` | `fn`            | none         | 2        | 5 min   |
+| `merge-squash-v1`  | `merge`         | `fn`            | none         | 2        | 240 min |
 
 `build-<type>-v2` is one recipe per item type that runs the `build` flow: bug, feature,
 designed-feature, improvement, chore, refactor, perf and hillclimb. Each is the shared build text

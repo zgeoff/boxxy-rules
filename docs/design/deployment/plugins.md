@@ -15,7 +15,7 @@ flowchart LR
   atcWorker -->|"fleet contract"| atc[atc daemon]
   atc --> imp[Claude Code in an imp]
   dispatch -->|"WorkerPort"| review[noslop review worker]
-  dispatch -->|"WorkerPort"| paths[changed-paths worker]
+  dispatch -->|"WorkerPort"| paths["fn: changed-paths"]
   outbox[boxxy outbox] -->|"ReporterPort"| atcReporter[atc reporter]
   atcReporter --> lead[the lead agent's session]
   outbox -->|"FactSink"| pepys[pepys sink]
@@ -153,9 +153,10 @@ credential: noslop runs with the scratch token, and a pull request outside the t
 the review `failed` before noslop runs. With no try target, boxxy fails the review on a draft as
 `write refused on a draft`.
 
-### The changed-paths worker
+### The changed-paths function
 
-`@zgeoff/boxxy-paths` serves the `changed-paths` step with a function worker: it asks GitHub for
+`@zgeoff/boxxy-paths` serves the `changed-paths` step with a function, which its recipe runs as
+`worker: fn(changedPaths)`: it asks GitHub for
 the paths the pull request changed at the requested head, with a read-only token from the server
 install's configuration. A renamed file lists both its old and its new path. It ends `listed` with
 the head it read, and `failed` when the pull request's head is no longer the requested one. It
@@ -184,7 +185,7 @@ which the same call returns.
   try's scratch repo only.
 - The atc reporter never sends a report or fact about a try item: boxxy delivers none.
 - The review worker passes only when noslop's result covers the pull request's current head.
-- The changed-paths worker's `listed` names the head it read, and the flow merges only that head.
+- The changed-paths function's `listed` names the head it read, and the flow merges only that head.
 - The pepys sink acknowledges a batch only once pepys has stored it.
 
 ## Decisions

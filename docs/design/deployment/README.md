@@ -17,7 +17,7 @@ Read this index for what the repo holds and how it is built, then the design doc
 - [Steps](./steps.md): the steps, their outcomes as published contracts, recipes and prompts.
 - [Flows](./flows.md): the item types, flows, reports, messages, schedules, limits and pools.
 - [Plug-ins](./plugins.md): the atc worker and reporter, the review worker, the changed-paths
-  worker, the doors and the pepys sink.
+  function, the doors and the pepys sink.
 
 ## Shape
 
@@ -52,7 +52,7 @@ deployment/            the deployment bundle: `boxxy build` builds it, and main 
 plugins/
   atc/                 @zgeoff/boxxy-atc: the atc worker and the atc reporter
   noslop/              @zgeoff/boxxy-noslop: the review worker
-  paths/               @zgeoff/boxxy-paths: the changed-paths function worker
+  paths/               @zgeoff/boxxy-paths: the changed-paths function
   imp-auth/            @zgeoff/boxxy-imp-auth: the imp caller proof
   passkey/             @zgeoff/boxxy-passkey: the passkey door
   pepys/               @zgeoff/boxxy-pepys: the pepys sink
