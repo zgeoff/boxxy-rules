@@ -233,8 +233,8 @@ The messages:
 - **`answer`**, from the lead agent for the owner: the answer to triage's question.
 - **`designed`**, from the attended design session: the design's location and its acceptance lines.
   The session files the design's parts itself.
-- **`goAhead`**, from the lead agent for the owner: the pull request as `{ repo, number }`, the
-  head, and `merge`, `changes` with findings, or `stop`.
+- **`goAhead`**, from the owner alone, with the owner's own token: the pull request as
+  `{ repo, number }`, the head, and `merge`, `changes` with findings, or `stop`.
 
 ### The steering paths
 
@@ -257,12 +257,12 @@ export const limits = [
   defineLimit({ name: 'merges', max: 20, counts: { step: merge } }), // a merge waiting on CI holds no session
 ];
 
-// urgent work first, then the oldest
+// urgent work first, then the oldest item, then the run wanted first
 export const pools = [triage, design, build, review, changedPaths, merge, audit].map((step) =>
   definePool({
     name: step.name,
     takes: { step },
-    order: (run) => [run.item.urgent ? 0 : 1, run.wantedAt],
+    order: (run) => [run.item.urgent ? 0 : 1, run.filedAt, run.wantedAt],
   }),
 );
 ```
@@ -280,6 +280,8 @@ export const pools = [triage, design, build, review, changedPaths, merge, audit]
 - The flow merges only a head that review passed, that `changed-paths` listed, and, when a path
   steers, that the owner's `goAhead` named. Each of those heads goes in the merge's `heads`.
 - A `goAhead` message for another pull request or head is skipped, never applied.
+- A `goAhead` message whose sender (`by`) is anyone but the owner is skipped, never applied. The lead
+  agent and every other agent hold their own tokens, so an agent can't give a go-ahead.
 - A `changes` answer sends the build back with the owner's findings, and a later head needs its own
   go-ahead.
 - Every `check` evidence the build cited goes in the merge's `checks`.
