@@ -37,13 +37,21 @@ Every item type also binds boxxy's `item.held` fact to the lead agent, so each h
 owner. Each binding uses [the atc reporter](./plugins.md#the-atc-reporter), whose settings name the
 lead agent's session.
 
+Each item type owns its items' fields. The item types that run the `build` flow share one schema,
+and the `build` flow's type names only the fields it reads, so `urgent`, which only the pools read,
+stays out of it.
+
 ```ts
 // deployment/src/flows/item-types.ts
 const toLead = { via: atcMessage, settings: { session: 'lead' } };
 
-export const bug = defineItemType({
-  name: 'bug',
-  flow: buildFlow,
+// repo, tell, designMode, body, acceptance, waitsFor, rollout, and urgent for the pools
+const buildFields = z.object({ /* … */ urgent: z.boolean().default(false) });
+
+export const bug = defineItemType({ name: 'bug', schema: buildFields });
+
+export const bugWork = bindItemType(bug, {
+  flow: buildFlow, // defineFlow<BuildNeed>(): the build fields without `urgent`
   recipes: {
     design: designV2,
     build: buildBugV2,
@@ -245,7 +253,7 @@ export const pools = [triage, design, build, review, changedPaths, merge, audit]
 );
 ```
 
-- Every flow's `item` schema has `urgent: z.boolean().default(false)`. The owner, or the lead agent
+- Every item type's schema has `urgent: z.boolean().default(false)`. The owner, or the lead agent
   for him, marks an item urgent by editing that field.
 
 ## Constraints
