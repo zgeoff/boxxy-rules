@@ -119,6 +119,7 @@ async run(item, { design, build, review, changedPaths, merge }, { items, reports
   }
 
   let findings: string[] = [];
+  let findingsFromReview = false; // true only when review's `changes-requested` sent the round back
   let earlierHead: string | null = null;
   // by pull request and head: a go-ahead is read once, and never reused for another pull request
   const goAheads = new Map<string, GoAhead>();
@@ -134,7 +135,8 @@ async run(item, { design, build, review, changedPaths, merge }, { items, reports
     }
 
     const [reviewed, changed] = await Promise.all([
-      review.start(`review/${round}`, { pullRequest, head, round, earlierHead }),
+      // `fixes`: the last review requested changes, so this one judges the fixes
+      review.start(`review/${round}`, { pullRequest, head, earlierHead, fixes: findingsFromReview }),
       changedPaths.start(`changed-paths/${pullRequest.repo}/${pullRequest.number}/${head}`,
         { pullRequest, head }),
     ]);

@@ -190,22 +190,26 @@ export const noslopReview = defineProcess({
 
 // @zgeoff/boxxy-noslop/server
 export const noslopReviewBody = hostProcess(noslopReview, {
-  // the plug-in's own script: one noslop review, as below
-  command: (input) => ["boxxy-noslop-review", input.pullRequest.repo, String(input.pullRequest.number), String(input.round)],
-  // from the server install's configuration
-  env: (input, { tryTarget }) => (tryTarget === null ? liveEnv : scratchEnv),
+  command: (input) => [
+    "noslop",
+    "review",
+    "--pr",
+    String(input.pullRequest.number),
+    "--repo",
+    input.pullRequest.repo,
+    input.fixes ? "--fixes-only" : "--full",
+    "--json",
+  ],
+  env: (tryTarget) => (tryTarget === null ? liveEnv : scratchEnv), // from the server install's configuration
   // → { result: passed, changes-requested or failed; usage: noslop's model calls }
-  outcome: async (input, context, folder, exit) => readNoslopResult(input, exit.stdout),
+  outcome: async (folder, exit) => readNoslopResult(exit.stdout),
 });
 ```
 
-- The script runs `noslop review --pr <number> --repo <repo> --json`, with `--full` on round 1 and
-  `--fixes-only` after it. When a `--fixes-only` result judges no fix, with no `fixChecks`, such as
-  after a CI repair or the owner's changes, the script runs one plain review in its place, as
-  today's review adapter does. It prints the last result, and nothing else, to stdout.
-- noslop refuses `--head` beside `--pr` and reviews the pull request's current head, so the script
-  passes no head. noslop's result names the head it reviewed, as `head`, and the review ends
-  `failed` when that head is not the input's.
+- noslop refuses `--head` beside `--pr` and reviews the pull request's current head, so the command
+  passes no head. With `--json`, noslop prints its review result, and nothing else, to stdout.
+- The review ends `passed` with the head noslop's result names. The flow merges with `heads` set to
+  the build's head, so the merge refuses a head that review didn't see as current.
 - `readNoslopResult` maps each of the result's model `calls` to one `ModelUsage`, with `cost: null`,
   because noslop prices no call.
 - The environment is the whole of noslop's environment: `PATH`; the App's keys as
@@ -273,7 +277,6 @@ Both doors are [boxxy server middleware](https://github.com/zgeoff/boxxy/blob/ma
   there it starts the server install's try agent, whatever agent the recipe names, against the
   try's scratch repo only.
 - The atc reporter never sends a report or fact about a try item: boxxy delivers none.
-- The review passes only when noslop's result covers the pull request's current head.
 - The changed-paths function's `listed` names the head it read, and the flow merges only that head.
 - The pepys sink acknowledges a batch only once pepys has stored it.
 
@@ -291,12 +294,8 @@ Both doors are [boxxy server middleware](https://github.com/zgeoff/boxxy/blob/ma
 - **Review is a process that posts through noslop itself,** because noslop posts its review
   already, and the worker only checks the head and parses. The option turned down is a review
   agent that runs one command and judges nothing, which costs a session for no judgement.
-- **The atc daemon reads skill folders from a checkout it shares with boxxy.** atc takes skills as
-  folder paths on the daemon's host, and stages them for the guest. The server install's
-  configuration names `skillsRoot`, a folder both hosts see at the same path, and the worker keeps
-  each pinned ref checked out under `<skillsRoot>/<ref>`. Before building, the builder checks that
-  the daemon reads a folder there; when it can't, the worker's start refuses with `other`, naming the
-  path.
+- **The atc daemon's host keeps the skills source checked out at each pinned ref, under
+  `skillsRoot`,** because atc takes skills as folder paths on the daemon's host.
 - **A fact about no item takes the entity `boxxy:version:<hash>`,** the deployment version it was
   decided under. pepys defines no boxxy entity yet, so the pepys plug-in defines these ids.
 

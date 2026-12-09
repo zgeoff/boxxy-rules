@@ -98,7 +98,7 @@ The other agent steps, each with its input and then its outcomes. Every outcome 
 ### The worker steps
 
 - `review`, served by [the noslop review process](./plugins.md#the-review-process): takes the pull
-  request, the head, the round and the earlier head, and ends `passed` (head), `changes-requested`
+  request, the head, the earlier head, and whether the last review requested changes, and ends `passed` (head), `changes-requested`
   (head, findings) or `failed` (reason).
 - `changed-paths`, served by [the changed-paths function](./plugins.md#the-changed-paths-function):
   takes the pull request and the head, and ends `listed` (head, paths, truncated) or `failed`
