@@ -190,6 +190,9 @@ A child that holds keeps the rollout waiting, and its hold reaches the owner lik
 
 ### The audit flow and the schedules
 
+The audit flow and its schedule land after the first build, as
+[the build order](./README.md#build-order) says.
+
 ```ts
 // deployment/src/policy/schedules.ts
 const audits = ['architecture', 'ci', 'cost', 'delivery', 'docs', 'mistakes', 'verification'];
@@ -325,4 +328,4 @@ export const pools = [triage, design, build, review, changedPaths, merge, audit]
 - How a report reaches the lead agent, and how the lead agent sends a message:
   [plug-ins](./plugins.md) and the lead agent's own skill.
 - A mechanical rollout that needs no agent, such as a file sync: another recipe for the child's
-  `build`, on a process worker, added when one is needed.
+  `build`, run as a process through `proc`, added when one is needed.

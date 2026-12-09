@@ -97,7 +97,7 @@ The other agent steps, each with its input and then its outcomes. Every outcome 
 
 ### The worker steps
 
-- `review`, served by [the noslop review worker](./plugins.md#the-review-worker): takes the pull
+- `review`, served by [the noslop review process](./plugins.md#the-review-process): takes the pull
   request, the head, the round and the earlier head, and ends `passed` (head), `changes-requested`
   (head, findings) or `failed` (reason).
 - `changed-paths`, served by [the changed-paths function](./plugins.md#the-changed-paths-function):
@@ -111,17 +111,17 @@ The other agent steps, each with its input and then its outcomes. Every outcome 
 Each agent recipe runs on [the atc worker](./plugins.md#the-atc-worker). A recipe's settings name
 its atc agent, its model and effort, its prompt, and its skills from the pinned skills source.
 
-| Recipe             | Step            | Worker          | Model        | Attempts | Timeout |
-| ------------------ | --------------- | --------------- | ------------ | -------- | ------- |
-| `triage-v2`        | `triage`        | atc             | opus, medium | 2        | 20 min  |
-| `design-v2`        | `design`        | atc             | opus, medium | 2        | 90 min  |
-| `plan-v2`          | `design`        | atc             | opus, medium | 2        | 90 min  |
-| `investigation-v2` | `design`        | atc             | opus, medium | 2        | 90 min  |
-| `build-<type>-v2`  | `build`         | atc             | opus, medium | 2        | 180 min |
-| `audit-v1`         | `audit`         | atc             | opus, medium | 2        | 90 min  |
-| `review-noslop-v1` | `review`        | noslop review   | none         | 2        | 45 min  |
-| `changed-paths-v1` | `changed-paths` | `fn`            | none         | 2        | 5 min   |
-| `merge-squash-v1`  | `merge`         | `fn`            | none         | 2        | 240 min |
+| Recipe             | Step            | Worker | Model        | Attempts | Timeout |
+| ------------------ | --------------- | ------ | ------------ | -------- | ------- |
+| `triage-v2`        | `triage`        | atc    | opus, medium | 2        | 20 min  |
+| `design-v2`        | `design`        | atc    | opus, medium | 2        | 90 min  |
+| `plan-v2`          | `design`        | atc    | opus, medium | 2        | 90 min  |
+| `investigation-v2` | `design`        | atc    | opus, medium | 2        | 90 min  |
+| `build-<type>-v2`  | `build`         | atc    | opus, medium | 2        | 180 min |
+| `audit-v1`         | `audit`         | atc    | opus, medium | 2        | 90 min  |
+| `review-noslop-v1` | `review`        | `proc` | none         | 2        | 45 min  |
+| `changed-paths-v1` | `changed-paths` | `fn`   | none         | 2        | 5 min   |
+| `merge-squash-v1`  | `merge`         | `fn`   | none         | 2        | 240 min |
 
 `build-<type>-v2` is one recipe per item type that runs a build flow, each in its own flow: bug, feature,
 designed-feature, improvement, chore, refactor, perf and hillclimb. Each is the shared build text
@@ -131,6 +131,39 @@ on the triage and audit recipes. Each agent recipe's skill list is the list `rul
 same recipe.
 
 ### The prompt contract
+
+- A prompt is a file in `prompts/` that an agent recipe's `prompt` setting names through
+  `deploymentFile()`. The version stores it by content hash.
+- The prompt's template reads the step's input fields by name, such as `{{ title }}` and
+  `{{ findings }}`, and nothing else.
+- The prompt ends by naming the outcomes the agent may return. The agent returns one as structured
+  output, which the step's schemas check.
+
+### Where each prompt goes
+
+Start each recipe's prompt from the prompt in `prompts/` that the table names, and make three
+changes in every one. Read the step's input fields in place of the old template variables; drop
+`item_ref` and `attempt_id`, which have no input field, and fold the old `outcome` line into `body`.
+End with the step's outcome as structured output in place of the close-out. Drop every
+`boxxy attempt close-out` and `boxxy attempt evidence` line.
+
+| Prompt                                      | Step and recipe              | What else changes                                                                                                    |
+| ------------------------------------------- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `triage-v1`                                 | `triage`, `triage-v2`        | Setting the kind becomes `accepted` with the item type; the design mode is an input field.                           |
+| `design-v1`                                 | `design`, `design-v2`        | `result.set.acceptance` becomes `designed`'s acceptance.                                                             |
+| `plan-v1`                                   | `design`, `plan-v2`          | The follow-ups become `designed`'s parts and follow-ups.                                                             |
+| `investigation-v1`                          | `design`, `investigation-v2` | The answers become `designed`'s text.                                                                                |
+| the six `build-<type>-v1` prompts           | `build`, `build-<type>-v2`   | `evidence`, `openItems` and `friction` are fields of `built`. `findings` arrive as an input field on a send-back.    |
+| `design-attended-v1` and `plan-attended-v1` | none                         | The owner runs them in his own session, outside boxxy. boxxy sends `designWanted` and awaits the `designed` message. |
+| `merge-v1`                                  | none                         | `@boxxy/github`'s `merge` step merges, and its recipe and the flow hold the merge rules.                             |
+| `review-run`                                | none                         | The noslop review process replaces it.                                                                               |
+| none                                        | `audit`, `audit-v1`          | A new prompt, after the first build. It loads the audit skill that the input names.                                  |
+
+`build-feature-v1` splits in two: `build-feature-v2` builds with no design, and
+`build-designed-feature-v2` builds from the `design` input field. `build-improvement-v2` starts
+from the feature playbook.
+
+### The rules every prompt follows
 
 Every prompt, every part and every skill a recipe loads agrees with these rules.
 
@@ -202,7 +235,7 @@ Every prompt, every part and every skill a recipe loads agrees with these rules.
 
 - **A typed outcome replaces the close-out.** The agent's structured output is checked by the step's
   schema, and the SDK re-prompts on a mismatch.
-- **Review runs the review tool as a command,** on a process worker. The review agent in
+- **Review runs the review tool as a command,** as a process through `proc`. The review agent in
   `rules.yaml` runs one command and judges nothing, which needs no session.
 - **The changed paths come from git,** through the deployment's own worker.
 
