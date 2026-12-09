@@ -123,7 +123,7 @@ its atc agent, its model and effort, its prompt, and its skills from the pinned 
 | `changed-paths-v1` | `changed-paths` | `fn`            | none         | 2        | 5 min   |
 | `merge-squash-v1`  | `merge`         | `fn`            | none         | 2        | 240 min |
 
-`build-<type>-v2` is one recipe per item type that runs the `build` flow: bug, feature,
+`build-<type>-v2` is one recipe per item type that runs a build flow, each in its own flow: bug, feature,
 designed-feature, improvement, chore, refactor, perf and hillclimb. Each is the shared build text
 with the playbook of its type, as `parts/assemble.py` builds them. `again` is `abandoned` on each
 recipe of a step that has that outcome, `failed` on the review and changed-paths recipes, and empty

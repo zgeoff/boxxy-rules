@@ -3,7 +3,7 @@
 Read this before you build a flow, an item type or the policy; build it in the
 [build order](./README.md#build-order). The flows put the [steps](./steps.md) in order: triage, an optional
 design, then rounds of build, review and merge until the work lands or needs the owner. The item
-types bind each flow to its recipes and its reporters, and the policy sets the limits, the pools and
+types route each item to a flow, each flow binds its own recipes and reporters, and the policy sets the limits, the pools and
 the schedules. Most items end silently: the owner hears of one only through a report this doc lists,
 or a hold.
 
@@ -25,43 +25,54 @@ flowchart LR
 ### The item types
 
 - `idea` runs the `idea` flow, and reports `question` when triage needs the owner.
-- `bug`, `improvement`, `chore`, `refactor`, `perf`, `hillclimb` and `designed-feature` run the
-  `build` flow, and report `designWanted`, `goAheadNeeded` and `landed`.
-- `feature` runs the `build` flow with a design first, and reports the same.
+- `bug`, `improvement`, `chore`, `refactor`, `perf`, `hillclimb` and `designed-feature` each run
+  their own build flow, `build-<type>`, and report `designWanted`, `goAheadNeeded` and `landed`.
+- `feature` runs `build-feature`, which designs first, and reports the same.
 - `design` and `investigation` run the `design-only` flow, and report `designWanted` and
   `followUps`.
 - `rollout` runs the `rollout` flow, and reports `summary`.
 - `audit` runs the `audit` flow, and reports `followUps`.
 
-Every item type also binds boxxy's `item.held` fact to the lead agent, so each hold reaches the
-owner. Each binding uses [the atc reporter](./plugins.md#the-atc-reporter), whose settings name the
-lead agent's session.
+Every flow also binds boxxy's `item.held` fact to the lead agent, so each hold reaches the owner.
+Each binding uses [the atc reporter](./plugins.md#the-atc-reporter), whose settings name the lead
+agent's session.
 
-Each item type owns its items' fields. The item types that run the `build` flow share one schema,
-and the `build` flow's type names only the fields it reads, so `urgent`, which only the pools read,
-stays out of it.
+Each item type owns its items' fields and routes each item to its flow. Each item type that runs the
+build flow gets its own build flow, because each has its own build recipe; one function makes them
+all, so they differ only in that recipe. A build flow's `input` names only the fields it reads, so
+`urgent`, which only the pools read, stays out of it.
 
 ```ts
-// deployment/src/flows/item-types.ts
+// deployment/src/flows/build-flows.ts
 const toLead = { via: atcMessage, settings: { session: 'lead' } };
 
-// repo, tell, designMode, body, acceptance, waitsFor, rollout, and urgent for the pools
-const buildFields = z.object({ /* … */ urgent: z.boolean().default(false) });
+// one build flow per item type, named `build-<type>`, with that type's build recipe
+export function makeBuildFlow(type: string, buildRecipe: Recipe<typeof build, AnyWorker>) {
+  return defineFlow({
+    name: `build-${type}`,
+    input: buildInput, // repo, tell, designMode, body, acceptance, waitsFor, rollout
+    steps: { design, build, review, changedPaths, merge },
+    recipes: {
+      design: designV2,
+      build: buildRecipe,
+      review: reviewNoslopV1,
+      changedPaths: changedPathsV1,
+      merge: mergeSquashV1,
+    },
+    reports: { designWanted, goAheadNeeded, landed },
+    receives: { designed, goAhead },
+    reporters: { designWanted: toLead, goAheadNeeded: toLead, landed: toLead },
+    facts: { 'item.held': [toLead] },
+    run: runBuild, // the outline below
+  });
+}
 
-export const bug = defineItemType({ name: 'bug', schema: buildFields });
+export const buildBugFlow = makeBuildFlow('bug', buildBugV2);
 
-export const bugWork = bindItemType(bug, {
-  flow: buildFlow, // defineFlow<BuildNeed>(): the build fields without `urgent`
-  recipes: {
-    design: designV2,
-    build: buildBugV2,
-    review: reviewNoslopV1,
-    changedPaths: changedPathsV1,
-    merge: mergeSquashV1,
-  },
-  reporters: { designWanted: toLead, goAheadNeeded: toLead, landed: toLead },
-  facts: { 'item.held': [toLead] },
-});
+// deployment/src/flows/item-types.ts
+const buildFields = buildInput.extend({ urgent: z.boolean().default(false) });
+
+export const bug = defineItemType({ name: 'bug', schema: buildFields, flow: buildBugFlow });
 ```
 
 ### The idea flow
@@ -253,7 +264,8 @@ export const pools = [triage, design, build, review, changedPaths, merge, audit]
 );
 ```
 
-- Every item type's schema has `urgent: z.boolean().default(false)`. The owner, or the lead agent
+- Every item type's schema has `urgent: z.boolean().default(false)`, which the pools read through
+  `run.item` and no flow's `input` declares. The owner, or the lead agent
   for him, marks an item urgent by editing that field.
 
 ## Constraints
