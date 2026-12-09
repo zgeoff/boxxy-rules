@@ -141,7 +141,8 @@ async run(item, { design, build, review, changedPaths, merge }, { items, reports
         { pullRequest, head }),
     ]);
     earlierHead = head;
-    // `changes-requested`: findings = reviewed.value.findings; continue (counted per cause)
+    // `changes-requested`: findings = reviewed.value.findings; findingsFromReview = true; continue
+    // (counted per cause). Every other send-back sets findingsFromReview = false.
 
     if (needsGoAhead(changed.value)) {
       const paths = changed.value.paths;
@@ -155,7 +156,7 @@ async run(item, { design, build, review, changedPaths, merge }, { items, reports
 
     const checks = cited(built);
     // keyed by round too: a repair round on an unchanged head starts a fresh merge
-    const merged = await merge.start(`merge/${head}/${round}`, { pullRequest, heads: [head], checks });
+    const merged = await merge.start(`merge/${head}/${round}`, { pullRequest, heads: [head, reviewed.value.head, changed.value.head], checks });
     // `merged`: report `landed` when the item asked to hear, then end('merged')
     // `repair`, `stale`: send back with the cause; anything else: hold with the outcome's name
   }

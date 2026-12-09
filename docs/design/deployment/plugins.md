@@ -95,11 +95,12 @@ token's grant holds the `spawn`, `read`, `kill` and `message` scopes. Each port 
 - A start maps atc's refusals to boxxy's start outcomes:
   - `target_unavailable`, `host_unavailable`, `broker_not_ready`, `github_unavailable` and
     `clone_failed` refuse with `host-unavailable`, so the attempt is returned and spends nothing.
-  - `daemon_unavailable`, `connection_lost`, `timeout`, `outcome_unknown` and
-    `idempotency_key_unknown` answer `unknown`. Dispatch reads the attempt, which has no session
-    yet, so `read` answers `gone`, and dispatch sends the start again under the same attempt id. atc
-    answers a resent spawn or submit with the turn the first one started, or starts it when the
-    first never arrived.
+  - `daemon_unavailable`, `connection_lost`, `timeout` and `outcome_unknown` answer `unknown`.
+    Dispatch reads the attempt, which has no session yet, so `read` answers `gone`, and dispatch
+    sends the start again under the same attempt id. atc answers the resend with the turn the first
+    send started.
+  - `idempotency_key_unknown` means atc started nothing under the key, so it refuses with
+    `host-unavailable`: the attempt is returned, and the next one starts under its own key.
   - Every other code refuses with `other`, so the attempt fails and the item goes on hold. These are
     faults in the agent entry, the target or the grant, such as `unknown_target`,
     `unsupported_operation`, `credential_missing` and the `auth_` codes, and a retry repeats them.
@@ -208,10 +209,10 @@ export const noslopReviewBody = hostProcess(noslopReview, {
 
 - noslop refuses `--head` beside `--pr` and reviews the pull request's current head, so the command
   passes no head. With `--json`, noslop prints its review result, and nothing else, to stdout.
-- The review ends `passed` with the head noslop's result names. The flow merges with `heads` set to
-  the build's head, so the merge refuses a head that review didn't see as current.
-- `readNoslopResult` maps each of the result's model `calls` to one `ModelUsage`, with `cost: null`,
-  because noslop prices no call.
+- The review ends `passed` with the head noslop's result names. The flow puts that head in the
+  merge's `heads` beside the build's, so the merge refuses a head that review didn't pass.
+- `readNoslopResult` sums the result's model `calls` into one `ModelUsage` per model, with
+  `cost: null`, because noslop prices no call.
 - The environment is the whole of noslop's environment: `PATH`; the App's keys as
   `NOSLOP_GITHUB_APP_ID`, `NOSLOP_GITHUB_APP_PRIVATE_KEY` and `NOSLOP_GITHUB_APP_INSTALLATION_ID`;
   and the sign-in of the model adapter that noslop's config names, such as `CODEX_HOME` for Codex.
