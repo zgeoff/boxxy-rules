@@ -39,10 +39,10 @@ lead agent's session.
 
 ```ts
 // deployment/src/flows/item-types.ts
-const toLead = { via: atcMessage, settings: { session: "lead" } };
+const toLead = { via: atcMessage, settings: { session: 'lead' } };
 
 export const bug = defineItemType({
-  name: "bug",
+  name: 'bug',
   flow: buildFlow,
   recipes: {
     design: designV2,
@@ -52,7 +52,7 @@ export const bug = defineItemType({
     merge: mergeSquashV1,
   },
   reporters: { designWanted: toLead, goAheadNeeded: toLead, landed: toLead },
-  facts: { "item.held": [toLead] },
+  facts: { 'item.held': [toLead] },
 });
 ```
 
@@ -75,7 +75,7 @@ items.file(type, `${item.key}/${type}`, {
   title: item.title,
   fields: { repo, tell, designMode, body, acceptance, waitsFor, rollout: null },
 });
-return end("accepted");
+return end('accepted');
 ```
 
 ### The build flow
@@ -173,15 +173,15 @@ A child that holds keeps the rollout waiting, and its hold reaches the owner lik
 
 ```ts
 // deployment/src/policy/schedules.ts
-const audits = ["architecture", "ci", "cost", "delivery", "docs", "mistakes", "verification"];
+const audits = ['architecture', 'ci', 'cost', 'delivery', 'docs', 'mistakes', 'verification'];
 
 export const weeklyAudits = defineSource({
-  name: "weekly-audits",
-  on: schedule("0 6 * * 1", { timezone: "UTC" }),
+  name: 'weekly-audits',
+  on: schedule('0 6 * * 1', { timezone: 'UTC' }),
   file: ({ firedAt }) =>
     audits.map((name) => ({
       key: `audit/${name}/${firedAt.slice(0, 10)}`,
-      type: "audit",
+      type: 'audit',
       title: `Weekly ${name} audit`,
       fields: { skill: `audit-${name}` },
     })),
@@ -230,9 +230,9 @@ export function isSteering(path: string): boolean;
 ```ts
 // deployment/src/policy/limits.ts
 export const limits = [
-  defineLimit({ name: "agent-sessions", max: 7, counts: { worker: [agentSession, atcSession] } }),
-  defineLimit({ name: "reviews", max: 4, counts: { step: review } }),
-  defineLimit({ name: "merges", max: 20, counts: { step: merge } }), // a merge waiting on CI holds no session
+  defineLimit({ name: 'agent-sessions', max: 7, counts: { worker: [agentSession, atcSession] } }),
+  defineLimit({ name: 'reviews', max: 4, counts: { step: review } }),
+  defineLimit({ name: 'merges', max: 20, counts: { step: merge } }), // a merge waiting on CI holds no session
 ];
 
 // urgent work first, then the oldest
