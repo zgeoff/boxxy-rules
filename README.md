@@ -12,6 +12,7 @@ commit, the old rules stay live, and `boxxy runner status` says why.
 - [`prompts/`](./prompts): one prompt per recipe, from triage through build, review and merge.
 - [`parts/`](./parts): the shared build text and one playbook per kind of work. Run
   `python3 parts/assemble.py` to rebuild `prompts/build-*.md` from them.
-- [`docs/pipeline.md`](./docs/pipeline.md): the contract every prompt and rule has to agree with.
+- [`docs/design/deployment/`](./docs/design/deployment/README.md): the design of this repo as a
+  deployment of the rebuilt boxxy, with the contract every prompt and part keeps to.
 - [`scripts/dry-run-rules.ts`](./scripts/dry-run-rules.ts): shows where each open item would move
   under a changed `rules.yaml`, and writes nothing.
