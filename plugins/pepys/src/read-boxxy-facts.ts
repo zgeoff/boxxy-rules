@@ -89,7 +89,8 @@ function buildPendingFact(payload: unknown, sourceName: string): Result<PendingF
 }
 
 // An attempt's fact is about the attempt, any other item's fact about the item, and a fact about
-// no item about the deployment version it was decided under.
+// no item about the deployment version it was decided under. Boxxy gives an empty version to a
+// call it refused before any version was live, and pepys takes no empty ID, so that one is `none`.
 function buildFactEntity(fact: Fact): ReturnType<typeof buildEntityID> {
   if ('attempt' in fact) {
     return buildEntityID({ source: 'boxxy', kind: 'attempt', id: fact.attempt.attemptId });
@@ -99,5 +100,5 @@ function buildFactEntity(fact: Fact): ReturnType<typeof buildEntityID> {
     return buildEntityID({ source: 'boxxy', kind: 'item', id: fact.item });
   }
 
-  return buildEntityID({ source: 'boxxy', kind: 'version', id: fact.version });
+  return buildEntityID({ source: 'boxxy', kind: 'version', id: fact.version || 'none' });
 }

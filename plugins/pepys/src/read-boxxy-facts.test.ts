@@ -65,6 +65,12 @@ test.each([
     'boxxy:version:v-7f3a',
   ],
   [
+    'a refused call about no item, before any version was live',
+    buildMockCallRefused({ item: null, version: '' }),
+    'facts.boxxy.item',
+    'boxxy:version:none',
+  ],
+  [
     'a version',
     buildMockVersionLoaded({ version: 'v-7f3a' }),
     'facts.boxxy.version',

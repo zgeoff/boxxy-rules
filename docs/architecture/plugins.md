@@ -164,9 +164,9 @@ An attempt's fact is about the attempt, any other fact about an item is about th
 about no item is about the deployment version it was decided under. Each fact type goes to one
 stream: the attempt facts and `decision.recorded` to `facts.boxxy.attempt`, the deployment version's
 facts to `facts.boxxy.version`, and every other type to `facts.boxxy.item`. A `call.refused` fact
-about no item keeps the item stream and takes its version as its entity. A boxxy release that adds a
-fact type needs a release of this plug-in, because until then pepys refuses every batch that holds
-the new type.
+about no item keeps the item stream and takes its version as its entity, or `boxxy:version:none`
+when boxxy refused it before any version was live. A boxxy release that adds a fact type needs a
+release of this plug-in, because until then pepys refuses every batch that holds the new type.
 
 The sink answers by ingest's answer, and only `stored` moves the sink's cursor:
 
