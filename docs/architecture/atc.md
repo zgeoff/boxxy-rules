@@ -47,8 +47,6 @@ Each port call is one of atc's fleet calls, through the gateway:
   records the sha atc checked out as `startCommit`. atc's `ref` takes a branch by name and resolves
   no default, so the worker reads each repo's default branch from GitHub once, with the read-only
   token in its configuration.
-- boxxy's dispatch at the pinned 0.9.8 sends no `rerun`, so every start takes the default branch. A
-  rerun starts from its `startCommit` once hq pins a boxxy release whose dispatch sends it.
 - An item has one atc session for each chain of attempts that continue each other. A start with
   `continues` submits a turn to the session of the attempt it continues. An attempt is one turn: the
   worker names the attempt's session `<atc session>#<turn>`, and `read` reads that turn alone, even
