@@ -52,7 +52,9 @@ const sendTimeoutMs = 30_000;
 async function sendAtcMessage(fleet: Fleet, message: AtcMessage): Promise<SendResult> {
   const aborter = new AbortController();
 
-  const timer = setTimeout(() => aborter.abort(new Error('no answer in 30 s')), sendTimeoutMs);
+  const timer = setTimeout(() => {
+    aborter.abort(new Error('no answer in 30 s'));
+  }, sendTimeoutMs);
 
   try {
     await fleet.session.message(message, { signal: aborter.signal });
