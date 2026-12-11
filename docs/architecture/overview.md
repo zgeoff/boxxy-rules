@@ -23,7 +23,8 @@ version's contracts, and keeps the live version when the check fails.
 The `deployment` package is the bundle the server builds. `deployment/deployment.ts` is the file
 `boxxy build` starts from, and it re-exports the declaration in `src/index.ts`. The deployment
 imports only `@boxxy/kit`, zod, and the main entries of `@boxxy/github`, `@boxxy/worker-agent-sdk`,
-`@boxxy/reporter-jsonl` and this repo's plug-ins. The server's check refuses a bundle that imports a
+`@boxxy/reporter-jsonl` and the main entries of this repo's plug-ins. The two doors have no main
+entry, so the deployment imports neither. The server's check refuses a bundle that imports a
 `/server` entry. Read [Steps](./steps.md) for the steps it declares and the rules their contracts
 keep, and [Flows](./flows.md) for the item types, flows, recipes, limits and pools.
 
@@ -39,9 +40,9 @@ rules ran, and no recipe reads them.
 ## Plug-ins and releases
 
 Put each plug-in for the owner's own tools in `plugins/<tool>/`, under the npm name
-`@zgeoff/boxxy-<tool>`. Read [Plug-ins](./plugins.md) for `@zgeoff/boxxy-noslop` and
-`@zgeoff/boxxy-paths`. The owner publishes each plug-in's first version by hand. Once the
-`RELEASE_ENABLED` repo variable is `true`, the main run packs each public plug-in with no
+`@zgeoff/boxxy-<tool>`. Read [Plug-ins](./plugins.md) for `@zgeoff/boxxy-noslop`,
+`@zgeoff/boxxy-paths` and the two doors. The owner publishes each plug-in's first version by hand.
+Once the `RELEASE_ENABLED` repo variable is `true`, the main run packs each public plug-in with no
 credential, release-please opens and merges a release pull request, and the publish job sends each
 version npm lacks through trusted publishing, from the tarballs the run tested. Add each new plug-in
 to `release-please-config.json` and `.release-please-manifest.json` before its first automated

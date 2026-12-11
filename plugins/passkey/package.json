@@ -1,0 +1,37 @@
+{
+  "name": "@zgeoff/boxxy-passkey",
+  "version": "0.0.0",
+  "description": "boxxy server middleware that names the owner for a call through the passkey OAuth door",
+  "homepage": "https://github.com/zgeoff/hq/tree/main/plugins/passkey#readme",
+  "bugs": "https://github.com/zgeoff/hq/issues",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zgeoff/hq.git",
+    "directory": "plugins/passkey"
+  },
+  "files": [
+    "src",
+    "!src/**/*.test.ts"
+  ],
+  "type": "module",
+  "exports": {
+    "./server": "./src/server/index.ts"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "typecheck": "tsrs --fast --noEmit"
+  },
+  "dependencies": {
+    "@boxxy/auth-oauth": "catalog:"
+  },
+  "devDependencies": {
+    "@zgeoff/testing": "catalog:",
+    "zod": "catalog:"
+  },
+  "engines": {
+    "bun": ">=1.3"
+  }
+}

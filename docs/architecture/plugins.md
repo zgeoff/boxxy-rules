@@ -5,10 +5,12 @@ hq's plug-ins serve two of the steps that need no agent, and `@boxxy/github` ser
 and `@zgeoff/boxxy-paths` serves `changed-paths` with a function that asks GitHub which paths the
 pull request changed. Each plug-in that serves a step declares that step, the way `@boxxy/github`
 declares `merge`, so the step's schemas live in the plug-in. List each plug-in in the deployment.
-Keep those schemas to the contract rules in [Steps](./steps.md). Each plug-in has two entries. The
-main entry declares the step, the process or function, and the plug-in, and does no I/O, so the
-deployment's bundle can import it. The `/server` entry holds every command, network call and
-credential, and only the owner's server install imports it.
+Keep those schemas to the contract rules in [Steps](./steps.md). `@zgeoff/boxxy-noslop`,
+`@zgeoff/boxxy-paths` and `@zgeoff/boxxy-atc` each have two entries. The main entry declares the
+step, the process or function, and the plug-in, and does no I/O, so the deployment's bundle can
+import it. The `/server` entry holds every command, network call and credential, and only the
+owner's server install imports it. Two more plug-ins, with a `/server` entry only, are
+[the doors](#the-doors), which name the caller of each server call.
 
 `@zgeoff/boxxy-atc` serves no step. Its reporter, `atc-message`, sends boxxy's reports to an atc
 session, such as the lead agent's, as atc messages. The server install doesn't add it yet, so its
@@ -24,6 +26,8 @@ flowchart LR
   noslopServer -->|"noslop review --report github --json"| noslop
   pathsServer -->|"REST, read-only token"| github[GitHub]
   atcServer -->|"session.message, message scope"| gateway[atc's gateway]
+  install --> impAuth["@zgeoff/boxxy-imp-auth/server"]
+  install --> passkey["@zgeoff/boxxy-passkey/server"]
 ```
 
 Read [Overview](./overview.md) for how a plug-in reaches npm and the server.
@@ -128,6 +132,51 @@ with the other process bodies. Add `paths({ token })` to the install's plug-ins 
 `@boxxy/github`'s server plug-in. Give it a token that reads the pull requests and the contents of
 every repo a flow names, and writes nothing. Add `atc({ url, token })` with atc's gateway URL and a
 bearer token whose atc grant holds the `message` scope.
+
+## The doors
+
+`@zgeoff/boxxy-imp-auth` names an agent in an imp, and `@zgeoff/boxxy-passkey` names the owner. Each
+is
+[boxxy server middleware](https://github.com/zgeoff/boxxy/blob/main/docs/design/boxxy/plugins.md#middleware),
+and has only a `/server` entry, because a deployment ships no middleware. Each leaves a call whose
+caller is already set as it is, so a call made through `call.boxxy` keeps its caller.
+
+### The imp door
+
+Store a secret for boxxy in impz with `--identity`, and grant it to each imp that calls boxxy. The
+`--hosts` name of the secret is the host the agent in the imp sends to, such as
+`boxxy.imp.internal`. The broker then adds the imp's identity token to each call as the
+`imp-identity` header, with that name as the token's audience, and drops any copy the guest sends.
+On a secret without `--identity`, the broker adds no header, and the middleware names no imp.
+
+The middleware checks the token with `verifyImpIdentity` from `@impz/client/identity`. It checks
+against the trust document of each impd that the configuration pins, with the configuration's
+`audience` as the audience. Set `audience` to the secret's `--hosts` name, never to the upstream
+that the broker forwards to.
+
+- When the token verifies, the middleware names the caller that the configuration gives the imp,
+  such as `lead-agent`. The configuration lists each imp by its issuer and its id, never by its
+  name, because impz frees a name when it destroys the imp.
+- The middleware refuses a call whose token fails, such as an expired token, a token addressed to
+  another host, or one that an impd the configuration doesn't pin signed.
+- It passes on a call with no header, and a call from an imp that the configuration doesn't list.
+
+`makeImpAuthMiddleware` throws at start on a configuration that maps an imp to `owner`, lists an imp
+by its name, or pins no trust document. Only the passkey door names the owner.
+
+### The passkey door
+
+`@boxxy/auth-oauth` serves the door: the OAuth routes, the owner's passkey sign-in and MCP. The door
+hands each `/mcp` request to the `serveMCP` handler that the server install gives it, so the owner's
+assistant reaches only the tools that handler serves. The middleware checks a call's bearer token
+with the door's `auth.verify`:
+
+- A token from a grant the owner approved with his passkey names the caller `owner`. The middleware
+  refuses the call when the grant holds no scope for the call's effect, so a read-only grant never
+  writes.
+- A service client signs in with its secret and no passkey, so its call passes on, as does a call
+  with a token the door never issued. Put `door.middleware` after the passkey middleware, and it
+  names a service client `service:<name>`.
 
 ## Tests
 
