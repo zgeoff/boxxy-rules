@@ -1,10 +1,11 @@
 import { expect, expectTypeOf, test } from 'bun:test';
 import type { Fact } from '@boxxy/model';
 import { parseFactEnvelope } from '@pepys/kit';
-import { boxxyFamilies } from './boxxy-families.ts';
+import type { boxxyFamilies } from './boxxy-families.ts';
 import { readBoxxyFacts } from './read-boxxy-facts.ts';
 import { buildMockAttemptSettled } from './test-utils/build-mock-attempt-settled.ts';
 import { buildMockCallRefused } from './test-utils/build-mock-call-refused.ts';
+import { buildMockFactOfEachType } from './test-utils/build-mock-fact-of-each-type.ts';
 import { buildMockItemFiled } from './test-utils/build-mock-item-filed.ts';
 import { buildMockVersionLoaded } from './test-utils/build-mock-version-loaded.ts';
 
@@ -116,32 +117,41 @@ test('it gives a resent fact the ID it had the first time', () => {
   expect(second).toStrictEqual(first);
 });
 
-test('it puts each boxxy fact type on the stream of its entity', () => {
-  const streams = Object.fromEntries(
-    Object.values(boxxyFamilies).flatMap((family) =>
-      Object.keys(family.types).map((type) => [type, family.stream]),
-    ),
-  );
+test.each([
+  ['item.filed', 'facts.boxxy.item', 'boxxy:item:kettle-41'],
+  ['item.edited', 'facts.boxxy.item', 'boxxy:item:kettle-41'],
+  ['item.held', 'facts.boxxy.item', 'boxxy:item:kettle-41'],
+  ['item.ended', 'facts.boxxy.item', 'boxxy:item:kettle-41'],
+  ['run.wanted', 'facts.boxxy.item', 'boxxy:item:kettle-41'],
+  ['run.cancelled', 'facts.boxxy.item', 'boxxy:item:kettle-41'],
+  ['run.retried', 'facts.boxxy.item', 'boxxy:item:kettle-41'],
+  ['report.sent', 'facts.boxxy.item', 'boxxy:item:kettle-41'],
+  ['message.received', 'facts.boxxy.item', 'boxxy:item:kettle-41'],
+  ['call.refused', 'facts.boxxy.item', 'boxxy:item:kettle-41'],
+  ['attempt.claimed', 'facts.boxxy.attempt', 'boxxy:attempt:att-0193'],
+  ['attempt.started', 'facts.boxxy.attempt', 'boxxy:attempt:att-0193'],
+  ['attempt.returned', 'facts.boxxy.attempt', 'boxxy:attempt:att-0193'],
+  ['attempt.settled', 'facts.boxxy.attempt', 'boxxy:attempt:att-0193'],
+  ['decision.recorded', 'facts.boxxy.attempt', 'boxxy:attempt:att-0193'],
+  ['version.loaded', 'facts.boxxy.version', 'boxxy:version:v-7f3a'],
+  ['draft.put', 'facts.boxxy.version', 'boxxy:version:v-7f3a'],
+  ['draft.expired', 'facts.boxxy.version', 'boxxy:version:v-7f3a'],
+] as const)('it maps a %s fact to %s, about %s', (type, stream, entity) => {
+  const ctx = setupTest();
+  const fact = buildMockFactOfEachType()[type];
+  const received: unknown = ctx.readFacts(JSON.stringify([fact]));
 
-  expect(streams).toStrictEqual({
-    'boxxy.attempt.claimed': 'facts.boxxy.attempt',
-    'boxxy.attempt.started': 'facts.boxxy.attempt',
-    'boxxy.attempt.returned': 'facts.boxxy.attempt',
-    'boxxy.attempt.settled': 'facts.boxxy.attempt',
-    'boxxy.decision.recorded': 'facts.boxxy.attempt',
-    'boxxy.item.filed': 'facts.boxxy.item',
-    'boxxy.item.edited': 'facts.boxxy.item',
-    'boxxy.item.held': 'facts.boxxy.item',
-    'boxxy.item.ended': 'facts.boxxy.item',
-    'boxxy.run.wanted': 'facts.boxxy.item',
-    'boxxy.run.cancelled': 'facts.boxxy.item',
-    'boxxy.run.retried': 'facts.boxxy.item',
-    'boxxy.report.sent': 'facts.boxxy.item',
-    'boxxy.message.received': 'facts.boxxy.item',
-    'boxxy.call.refused': 'facts.boxxy.item',
-    'boxxy.version.loaded': 'facts.boxxy.version',
-    'boxxy.draft.put': 'facts.boxxy.version',
-    'boxxy.draft.expired': 'facts.boxxy.version',
+  expect(received).toStrictEqual({
+    kind: 'batch',
+    batch: {
+      facts: [
+        {
+          stream,
+          fact: expect.objectContaining({ type: `boxxy.${type}`, entity, payload: fact }),
+          blobs: [],
+        },
+      ],
+    },
   });
 });
 
