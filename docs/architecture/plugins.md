@@ -11,7 +11,8 @@ import it. The `/server` entry holds every command, network call and credential,
 owner's server install imports it.
 
 `@zgeoff/boxxy-atc` serves no step. Its reporter, `atc-message`, sends boxxy's reports to an atc
-session, such as the lead agent's, as atc messages.
+session, such as the lead agent's, as atc messages. The server install doesn't add it yet, so the
+diagram draws that edge dashed.
 
 ```mermaid
 flowchart LR
@@ -19,7 +20,7 @@ flowchart LR
   deployment --> pathsMain["@zgeoff/boxxy-paths"]
   install[server install] --> noslopServer["@zgeoff/boxxy-noslop/server"]
   install --> pathsServer["@zgeoff/boxxy-paths/server"]
-  install --> atcServer["@zgeoff/boxxy-atc/server"]
+  install -.-> atcServer["@zgeoff/boxxy-atc/server"]
   noslopServer -->|"noslop review --report github --json"| noslop
   pathsServer -->|"REST, read-only token"| github[GitHub]
   atcServer -->|"session.message, message scope"| gateway[atc's gateway]
@@ -108,8 +109,11 @@ gateway's answer:
 | no answer in the time limit, or a 5xx that names no atc code, such as a proxy's 503 | `retry`              |
 | `no_such_session`, a refused token, a grant without the scope, any other code       | `refused`            |
 
-atc names the effect of an interrupted message in `outcome_unknown`, and the retry reason carries
-it, so the owner can check whether the message was posted.
+When atc names the effect of an interrupted message in `outcome_unknown`, the retry reason carries
+it, so the owner can check whether the message was posted. atc doesn't always name it, and then the
+reason names only the code. atc forgets an idempotency key after a while, so a delivery that boxxy
+resends after atc has forgotten its key can post a second copy of the message. The session that
+receives it sees the same report twice.
 
 A `refused` answer stops the reporter's stream until the server starts again, so the owner names a
 live session, or fixes the token, and restarts the server. boxxy delivers no report or fact about a
