@@ -15,7 +15,10 @@ minimumReleaseAgeExcludes = [
   "@boxxy/github",
   "@boxxy/kit",
   "@boxxy/model",
+  "@boxxy/prompt-template",
   "@boxxy/versions",
+  "@boxxy/worker-agent-sdk",
+  "@boxxy/worker-process",
   "@zgeoff/bun-test-extended",
   "@zgeoff/chex",
   "@zgeoff/commitlint-config",
@@ -31,4 +34,4 @@ minimumReleaseAgeExcludes = [
 ]
 
 [test]
-preload = ["@zgeoff/bun-test-extended", "@zgeoff/testing/preload"]
+preload = ["@zgeoff/bun-test-extended", "@zgeoff/testing/preload", "./mocks/network.ts"]

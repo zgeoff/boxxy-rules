@@ -7,6 +7,9 @@
     },
     "deployment": {
       "entry": ["deployment.ts", "src/**/*.test.ts"]
+    },
+    "plugins/*": {
+      "entry": ["src/**/*.test.ts"]
     }
   }
 }

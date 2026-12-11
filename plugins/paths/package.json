@@ -1,0 +1,48 @@
+{
+  "name": "@zgeoff/boxxy-paths",
+  "version": "0.0.0",
+  "description": "A boxxy plug-in that serves the changed-paths step by asking GitHub for the paths a pull request changed",
+  "homepage": "https://github.com/zgeoff/hq/tree/main/plugins/paths#readme",
+  "bugs": "https://github.com/zgeoff/hq/issues",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zgeoff/hq.git",
+    "directory": "plugins/paths"
+  },
+  "files": [
+    "src",
+    "!src/**/*.test.ts"
+  ],
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./server": "./src/server/index.ts",
+    "./test-utils/*": "./src/test-utils/*.ts"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "typecheck": "tsrs --fast --noEmit"
+  },
+  "dependencies": {
+    "@boxxy/github": "catalog:",
+    "@boxxy/kit": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "msw": "catalog:"
+  },
+  "peerDependencies": {
+    "msw": "catalog:"
+  },
+  "peerDependenciesMeta": {
+    "msw": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "bun": ">=1.3"
+  }
+}

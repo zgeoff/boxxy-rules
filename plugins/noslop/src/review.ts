@@ -1,9 +1,9 @@
+import { merge } from '@boxxy/github';
 import { defineStep } from '@boxxy/kit';
 import { z } from 'zod';
-import { pullRequest } from './pull-request.ts';
 
 const input = z.object({
-  pullRequest,
+  pullRequest: merge.input.shape.pullRequest,
   head: z.string(),
   earlierHead: z.string().nullable(),
   fixes: z.boolean(),
