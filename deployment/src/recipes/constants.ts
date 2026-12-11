@@ -1,5 +1,10 @@
-// The agent entry in the server install's configuration that every agent recipe runs as.
-export const agent = 'boxxy';
+// The atc agent entries the agent recipes run as. Triage's entry holds a GitHub role that reads every
+// repo; the entry of every recipe that writes holds a role that builds on the run's repo.
+export const readAgent = 'boxxy-read';
+export const buildAgent = 'boxxy-build';
+
+// the atc target each agent session runs on, which gives each session an imp of its own
+export const target = 'imp';
 export const opus = 'claude-opus-5-5';
 export const readTools = ['Read', 'Glob', 'Grep', 'Bash', 'Skill', 'Agent'] as const;
 export const writeTools = [...readTools, 'Edit', 'Write', 'WebFetch', 'WebSearch'] as const;

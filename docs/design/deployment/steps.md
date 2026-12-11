@@ -3,7 +3,7 @@
 Read this before you build a step, a recipe or a prompt. The deployment's steps are the published
 contracts of the owner's coding engine: what each step takes, and the outcomes it can end with. A
 recipe is one way to run a step, and an agent recipe names its prompt. [Flows](./flows.md) decides
-which step runs when; [plug-ins](./plugins.md) owns the workers that run them.
+which step runs when; [plug-ins](../../architecture/plugins.md) owns the workers that run them.
 
 ## Shape
 
@@ -82,9 +82,7 @@ These steps are built. `review` comes with `@zgeoff/boxxy-noslop`, `changed-path
 
 ### The recipes
 
-Each agent recipe runs on [the atc worker](./plugins.md#the-atc-worker), and on `worker-agent-sdk`
-until step 3 of the [build order](./README.md#build-order). A recipe's settings name its agent, its
-model and effort, its prompt, and its skills from the pinned skills source.
+Each agent recipe runs on [the atc worker](../../architecture/atc.md#the-atc-worker). A recipe's settings name its atc agent entry and target, its model and effort, its prompt, and its skills from the pinned skills source.
 
 | Recipe             | Step            | Worker | Model        | Attempts | Timeout |
 | ------------------ | --------------- | ------ | ------------ | -------- | ------- |
@@ -114,8 +112,8 @@ recipe the same skill list as its recipe in
   `{{ findings }}`, and nothing else.
 - The prompt ends by naming the outcomes the agent may return. The agent returns one as structured
   output, which the step's schemas check.
-- When `BOXXY_TRY` is set, the agent pushes only branches under `try/<BOXXY_TRY>/`, and opens only
-  draft pull requests labelled `try`.
+- The prompt says nothing about tries. On a try, the worker adds the try's branch rule after the
+  rendered prompt.
 
 ### Where each prompt goes
 
@@ -243,4 +241,4 @@ Every prompt, every part and every skill a recipe loads agrees with these rules.
 ## Out of scope
 
 - The order of steps, the send-back budgets and the go-ahead: [flows](./flows.md).
-- How each worker runs a step: [plug-ins](./plugins.md).
+- How each worker runs a step: [plug-ins](../../architecture/plugins.md).

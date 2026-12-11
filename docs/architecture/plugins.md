@@ -6,26 +6,31 @@ and `@zgeoff/boxxy-paths` serves `changed-paths` with a function that asks GitHu
 pull request changed. Each plug-in that serves a step declares that step, the way `@boxxy/github`
 declares `merge`, so the step's schemas live in the plug-in. List each plug-in that serves a step in
 the deployment. Keep those schemas to the contract rules in [Steps](./steps.md).
+
 `@zgeoff/boxxy-noslop`, `@zgeoff/boxxy-paths` and `@zgeoff/boxxy-atc` each have two entries. The
 main entry declares the step, the process or function, and the plug-in, and does no I/O, so the
 deployment's bundle can import it. The `/server` entry holds every command, network call and
 credential, and only the owner's server install imports it. Two more plug-ins, with a `/server`
 entry only, are [the doors](#the-doors), which name the caller of each server call.
 
-`@zgeoff/boxxy-atc` serves no step. Its reporter, `atc-message`, sends boxxy's reports to an atc
-session, such as the lead agent's, as atc messages. The server install doesn't add it yet, so its
-edge in the diagram is dashed.
+`@zgeoff/boxxy-atc` serves no step. Its worker, `atc-session`, runs each agent attempt as a headless
+Claude Code session that atc hosts on an imp, and every agent recipe runs on it. Its reporter,
+`atc-message`, sends boxxy's reports to an atc session, such as the lead agent's, as atc messages.
+The owner's server install doesn't add the plug-in yet, so its edge in the diagram is dashed, and no
+agent recipe runs until it does. Read [The atc plug-in](./atc.md).
 
 ```mermaid
 flowchart LR
   deployment --> noslopMain["@zgeoff/boxxy-noslop"]
   deployment --> pathsMain["@zgeoff/boxxy-paths"]
+  deployment --> atcMain["@zgeoff/boxxy-atc"]
   install[server install] --> noslopServer["@zgeoff/boxxy-noslop/server"]
   install --> pathsServer["@zgeoff/boxxy-paths/server"]
   install -.-> atcServer["@zgeoff/boxxy-atc/server"]
   noslopServer -->|"noslop review --report github --json"| noslop
   pathsServer -->|"REST, read-only token"| github[GitHub]
-  atcServer -->|"session.message, message scope"| gateway[atc's gateway]
+  atcServer -->|"spawn, submit, get, kill, forget, message"| gateway[atc's gateway]
+  gateway --> imp[Claude Code in an imp]
   install --> impAuth["@zgeoff/boxxy-imp-auth/server"]
   install --> passkey["@zgeoff/boxxy-passkey/server"]
 ```
@@ -77,6 +82,10 @@ into one usage entry per provider and model, with no cost, because noslop prices
 counts an input token read from the cache apart from its input count, and boxxy counts it inside, so
 the reader adds the two.
 
+noslop can post its review of a head newer than the build's before the flow refuses that result. The
+review is of real code on the pull request, so it reaches the owner as one extra review comment, and
+the next round reviews the head again.
+
 ## The changed-paths function
 
 The function reads the pull request, and ends `failed` at once when its head is not the requested
@@ -88,54 +97,20 @@ Both outcomes report the pull request as touched, as `github:pull_request:<id>` 
 id. Put the listed head in the merge's `heads`, so the merge refuses a head pushed after the
 function listed.
 
-## The atc reporter
+## The atc plug-in
 
-In a flow, bind a report, or the `item.held` and `item.ended` facts of the flow's items, to
-`atcMessage` with the settings `{ session }`. Set `session` to the qualified ID of the atc session
-that receives each message, in the `<daemon>.<incarnation>.<local-id>` form that atc's
-`session.list` returns. The reporter renders each delivery as one plain-text message:
-
-- For a report, the message holds the item, its type and the report's name, then each field of its
-  value on its own line. When the value's `reply` is a string, the message ends with the
-  `boxxy item send` command that answers it, in place of the `reply` line.
-- For an `item.held` fact, the message holds the item and the hold's reason, then the commands that
-  retry, edit and close the item. `boxxy run retry` retries only the run whose attempts the hold
-  used up, so a hold that names no run gets no retry command.
-- For an `item.ended` fact, the message holds the item, the reason, and the value the item ended
-  with, when there is one.
-
-The reporter sends the message with the fleet's `session.message` through atc's gateway, with
-`idempotencyKey` set to `boxxy-report-<sequence>-<session>`. atc holds each key once per grant,
-whichever session the message is for, so the reporter puts the session in the key. A delivery resent
-while atc holds its key then posts one message, and a fact bound to two sessions posts one to each.
-The reporter stops waiting for an answer after a time limit, because the server runs its reporters
-one after another. It answers boxxy by the gateway's answer:
-
-| The gateway's answer                                                                | The reporter answers |
-| ----------------------------------------------------------------------------------- | -------------------- |
-| the message is sent                                                                 | `delivered`          |
-| `daemon_unavailable`, `connection_lost` or `timeout`                                | `retry`              |
-| no answer in the time limit, or a 5xx that names no atc code, such as a proxy's 503 | `retry`              |
-| `no_such_session`, a refused token, a grant without the scope, any other code       | `refused`            |
-
-On `outcome_unknown`, the reporter sends again under a new key made from the delivery's key, because
-atc never clears an unknown key. A report may then reach the lead agent twice, and a report is never
-lost. When the second send also answers `outcome_unknown`, the reporter answers `retry`, and boxxy's
-resend takes the same path. The reporter answers any other result of the second send by the table.
-atc keeps the key of a sent message for a day, so a delivery that boxxy resends after that can also
-post a second copy of the message.
-
-A `refused` answer stops the reporter's stream until the server starts again. To start the stream
-again, name a live session or fix the token, then restart the server. boxxy delivers no report or
-fact about a try item, so a try never reaches the session.
+Read [The atc plug-in](./atc.md) for the atc worker, which runs every agent attempt, and the atc
+reporter, which sends boxxy's reports to an atc session.
 
 ## The server install
 
 Pass the review body from `buildNoslopReviewBody({ env })` to the process worker's `workerProcess`,
 with the other process bodies. Add `paths({ token })` to the install's plug-ins the way you add
 `@boxxy/github`'s server plug-in. Give it a token that reads the pull requests and the contents of
-every repo a flow names, and writes nothing. Add `atc({ url, token })` with atc's gateway URL and a
-bearer token whose atc grant holds the `message` scope.
+every repo a flow names, and writes nothing. Add `atc({ url, token, skillsRoot, githubToken })`. Set
+`url` to atc's gateway URL and `token` to a bearer token whose atc grant holds the `spawn`, `read`,
+`kill` and `message` scopes. Set `skillsRoot` to the skills checkouts' folder on the atc daemon's
+host, and `githubToken` to a read-only token for the metadata of every repo a flow names.
 
 ## The doors
 
@@ -258,12 +233,17 @@ is the test process's one mock network, from the bun test preload, with the fake
 `@zgeoff/boxxy-paths/test-utils/github-handlers` exports. In each test, seed the pull requests that
 the fake answers with.
 
-The atc reporter's tests run the real gateway client against a stand-in gateway that
-`@zgeoff/boxxy-atc/test-utils/atc-gateway-handlers` exports. The stand-in serves `session.message`
-through atc's own fleet contract. Like atc, it posts one message per grant and idempotency key,
-answers `idempotency_conflict` for a key resent with another session or text, and answers
-`no_such_session` for a session ID that isn't qualified. In each test, seed the grant and the
-sessions it answers for.
+The atc plug-in's tests run the real gateway client against a stand-in gateway that
+`@zgeoff/boxxy-atc/test-utils/atc-gateway-handlers` exports. The stand-in serves the headless
+session calls and `session.message` through atc's own fleet contract. Like atc, it holds each keyed
+spawn, submit and message once per grant and key, answers a resend with the first send's answer, and
+answers `idempotency_conflict` for a key resent with another payload. In each test, seed the grant,
+the repos and the sessions it answers for, end a headless turn with `endAtcTurn`, and make a call
+fail with `refuseAtcCall`. The fake GitHub answers the worker's read of a repo's default branch,
+from the repos a test seeds with `seedRepo`.
+
+The bug flow's tests run triage and the build on the atc worker against the stand-in, with each
+start request built from the flow's evaluation as dispatch builds it.
 
 The pepys plug-in's tests run pepys's real ingest routes over a fact log in memory, with
 `createIngestStandIn`, and its cost query reads only what ingest stored, through pepys's test store.

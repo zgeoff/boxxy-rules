@@ -1,7 +1,166 @@
 import { expect, test } from 'bun:test';
-import { buildHistory, evaluate } from '@boxxy/testing';
+import { join } from 'node:path';
+import { claimNext, collectWantedRuns, runAttemptTick } from '@boxxy/dispatch';
+import type { UnplacedRun } from '@boxxy/dispatch';
+import { buildMockStoredEvaluation } from '@boxxy/dispatch/test-utils/build-mock-stored-evaluation';
+import type { AnyFlow, AnyRecipe, ItemBase } from '@boxxy/kit';
+import { createSQLiteStore, openStoreDatabase } from '@boxxy/store-sqlite';
+import { buildHistory, evaluate, loadHistory } from '@boxxy/testing';
+import { atc } from '@zgeoff/boxxy-atc/server';
+import {
+  atcGatewayURL,
+  endAtcTurn,
+  seedAtcGrant,
+  seedAtcRepo,
+  spawnRequests,
+} from '@zgeoff/boxxy-atc/test-utils/atc-gateway-handlers';
+import { buildMockTurnUsage } from '@zgeoff/boxxy-atc/test-utils/build-mock-turn-usage';
+import { seedRepo } from '@zgeoff/boxxy-paths/test-utils/github-handlers';
+import { registerTestCleanup } from '@zgeoff/testing';
+import { createTempDir } from '@zgeoff/testing/fs';
+import invariant from 'tiny-invariant';
+import deployment from '../index.ts';
+import { buildBugV2 } from '../recipes/build-bug-v2.ts';
+import { triageV2 } from '../recipes/triage-v2.ts';
 import { loadHistoryWithSenders } from '../test-utils/load-history-with-senders.ts';
+import { readAtcStartRequest } from '../test-utils/read-atc-start-request.ts';
 import { buildBugFlow } from './build-bug-flow.ts';
+import { ideaFlow } from './idea-flow.ts';
+
+// A run an evaluation wants, as dispatch claims and starts it on the atc worker.
+interface DispatchedRun {
+  readonly recipe: AnyRecipe;
+  readonly intents: Awaited<ReturnType<typeof evaluate>>['intents'];
+  readonly key: string;
+  readonly item: ItemBase & { readonly fields: Readonly<Record<string, unknown>> };
+}
+
+async function setupTest() {
+  const sqlite = await openStoreDatabase(join(createTempDir('dispatch-store').path, 'store.db'));
+
+  registerTestCleanup(() => {
+    sqlite.close();
+  });
+
+  const store = createSQLiteStore(sqlite);
+
+  const worker = atc({
+    url: atcGatewayURL,
+    token: 'boxxy-token',
+    skillsRoot: '/srv/skills',
+    githubToken: 'github-token',
+  }).hosts['atc-session'];
+
+  const readAttempt = async (attemptId: string) => {
+    const attempt = await store.withTransaction((transaction) =>
+      transaction.readAttempt(attemptId),
+    );
+
+    invariant(attempt, `the store has no attempt ${attemptId}`);
+
+    return attempt;
+  };
+
+  return {
+    readAttempt,
+
+    // stores the item's evaluation, which wants the run, as the refresh loop does
+    want: (run: DispatchedRun, now: number) =>
+      store.withTransaction(async (transaction) => {
+        await transaction.addChange(run.item.key);
+
+        const changes = await transaction.readChanges(run.item.key);
+
+        invariant(changes !== null, `the item ${run.item.key} has no change count`);
+
+        const wanted: UnplacedRun[] = collectWantedRuns({
+          item: run.item,
+          runsOn: 'live',
+          intents: run.intents,
+          recipes: [{ name: run.recipe.name, worker: 'atc-session' }],
+          ranWith: {
+            [run.recipe.name]: {
+              recipeHash: 'recipe-hash',
+              worker: 'atc-session',
+              function: null,
+              inputs: {},
+            },
+          },
+          wantedTimes: [],
+          now,
+        });
+
+        await transaction.writeEvaluation({
+          item: run.item.key,
+          changes,
+          evaluation: buildMockStoredEvaluation(),
+          wanted: wanted.map((each) =>
+            Object.assign(each, { pool: 'all', sortKey: [each.wantedAt] }),
+          ),
+        });
+      }),
+
+    claim: async (now: number) => {
+      const claimed = await claimNext({
+        store,
+        policy: { limits: [], pools: [{ name: 'all' }] },
+        now,
+        readWorkerPlugin: () => ({ plugin: 'boxxy-atc', settings: {} }),
+      });
+
+      invariant(claimed.kind === 'claimed', 'the claim took no run');
+
+      return claimed.attemptId;
+    },
+
+    tick: async (run: DispatchedRun, attemptId: string, now: number) =>
+      runAttemptTick({
+        store,
+        worker,
+        attempt: await readAttempt(attemptId),
+        timeoutMinutes: run.recipe.timeoutMinutes,
+        now,
+        plugin: 'boxxy-atc',
+        pluginSettings: { 'boxxy-atc': deployment.settings?.['boxxy-atc'] ?? null },
+        readStartRequest: (attempt) =>
+          readAtcStartRequest({
+            attemptId: attempt.attemptId,
+            recipe: run.recipe,
+            intents: run.intents,
+            key: run.key,
+            item: { key: run.item.key, title: run.item.title, repo: 'example/notes' },
+          }),
+        parseOutcome: (_attempt, outcome, value) => {
+          const schema = run.recipe.step.outcomes[outcome];
+
+          invariant(schema, `the step has no outcome ${outcome}`);
+
+          const parsed = schema.safeParse(value);
+
+          const result = parsed.success
+            ? { ok: true as const, value: parsed.data }
+            : { ok: false as const, failure: parsed.error.issues.map((issue) => issue.message) };
+
+          return Promise.resolve(result);
+        },
+      }),
+
+    // the flow's history as dispatch stored it for the item
+    readHistory: async <K extends AnyFlow>(flow: K, item: ItemBase) => {
+      const entries = await store.withTransaction((transaction) =>
+        transaction.readHistory(item.key),
+      );
+
+      const path = join(createTempDir('flow-history').path, 'history.json');
+
+      await Bun.write(path, JSON.stringify({ item, entries }));
+
+      const loaded = await loadHistory(flow, path);
+
+      return loaded.history;
+    },
+  };
+}
 
 test('it carries a bug from filed to merged, and reports it landed when the item asked to hear', async () => {
   const item = {
@@ -1218,5 +1377,237 @@ test('it ends a rollout child flagged, before review, when its builder names som
         note: 'This repo pins an older store on purpose.',
       },
     },
+  });
+});
+
+test("it runs a bug's triage on the atc worker through dispatch, and files the bug from the agent's outcome", async () => {
+  const ctx = await setupTest();
+
+  seedAtcGrant({ token: 'boxxy-token', scopes: ['spawn', 'read', 'kill', 'message'] });
+  seedRepo({ repo: 'example/notes', defaultBranch: 'main' });
+
+  seedAtcRepo({
+    url: 'https://github.com/example/notes.git',
+    branches: { main: '3333333333333333333333333333333333333333' },
+  });
+
+  const idea = {
+    key: 'idea/empty-titles',
+    type: 'idea',
+    title: 'Refuse empty note titles',
+    body: 'Saving a note with an empty title stores it with no title.',
+    fields: { repo: 'example/notes', tell: false, designMode: 'agent' },
+  };
+
+  const accepted = {
+    type: 'bug' as const,
+    designMode: 'agent' as const,
+    body: 'Saving a note with an empty title stores it with no title.',
+    acceptance: ['A note with an empty title is refused with a message that says why.'],
+    waitsFor: [],
+    friction: [],
+  };
+
+  const triaging = await evaluate({ flow: ideaFlow, item: idea, history: buildHistory(ideaFlow) });
+
+  const run = { recipe: triageV2, intents: triaging.intents, key: 'triage/1', item: idea };
+
+  await ctx.want(run, 1000);
+
+  const attemptId = await ctx.claim(1000);
+
+  await ctx.tick(run, attemptId, 2000);
+
+  endAtcTurn(attemptId, {
+    kind: 'result',
+    result: 'Accepted as a bug.',
+    output: { result: { outcome: 'accepted', value: accepted } },
+    usage: buildMockTurnUsage(),
+  });
+
+  await ctx.tick(run, attemptId, 3000);
+
+  const filed = await evaluate({
+    flow: ideaFlow,
+    item: idea,
+    history: await ctx.readHistory(ideaFlow, idea),
+  });
+
+  expect({ spawns: spawnRequests, intents: filed.intents }).toStrictEqual({
+    spawns: [
+      expect.objectContaining({
+        agent: 'boxxy-read',
+        target: 'imp',
+        workspace: { kind: 'git', url: 'https://github.com/example/notes.git', ref: 'main' },
+        idempotencyKey: attemptId,
+      }),
+    ],
+    intents: [expect.objectContaining({ kind: 'file', key: 'idea/empty-titles/bug' })],
+  });
+});
+
+test("it runs a bug's build on the atc worker through dispatch, and wants the review of the pull request the agent's outcome names", async () => {
+  const ctx = await setupTest();
+
+  seedAtcGrant({ token: 'boxxy-token', scopes: ['spawn', 'read', 'kill', 'message'] });
+  seedRepo({ repo: 'example/notes', defaultBranch: 'master' });
+
+  seedAtcRepo({
+    url: 'https://github.com/example/notes.git',
+    branches: { master: '3333333333333333333333333333333333333333' },
+  });
+
+  const bug = {
+    key: 'idea/empty-titles/bug',
+    type: 'bug',
+    title: 'Refuse empty note titles',
+    body: '',
+    fields: {
+      repo: 'example/notes',
+      tell: false,
+      designMode: 'agent',
+      body: 'Saving a note with an empty title stores it with no title.',
+      acceptance: ['A note with an empty title is refused with a message that says why.'],
+      waitsFor: [],
+      rollout: null,
+    },
+  };
+
+  const built = {
+    pullRequest: { repo: 'example/notes', number: 12 },
+    head: 'aaa1111',
+    evidence: [],
+    openItems: [],
+    unusual: null,
+    friction: [],
+  };
+
+  const building = await evaluate({
+    flow: buildBugFlow,
+    item: bug,
+    history: buildHistory(buildBugFlow),
+  });
+
+  const run = { recipe: buildBugV2, intents: building.intents, key: 'build/1', item: bug };
+
+  await ctx.want(run, 1000);
+
+  const attemptId = await ctx.claim(1000);
+
+  await ctx.tick(run, attemptId, 2000);
+
+  endAtcTurn(attemptId, {
+    kind: 'result',
+    result: 'Opened the pull request.',
+    output: { result: { outcome: 'built', value: built } },
+    usage: buildMockTurnUsage(),
+  });
+
+  await ctx.tick(run, attemptId, 3000);
+
+  const reviewing = await evaluate({
+    flow: buildBugFlow,
+    item: bug,
+    history: await ctx.readHistory(buildBugFlow, bug),
+  });
+
+  expect({ spawns: spawnRequests, intents: reviewing.intents }).toStrictEqual({
+    spawns: [
+      expect.objectContaining({
+        agent: 'boxxy-build',
+        target: 'imp',
+        workspace: { kind: 'git', url: 'https://github.com/example/notes.git', ref: 'master' },
+        idempotencyKey: attemptId,
+      }),
+    ],
+    intents: [
+      expect.objectContaining({
+        kind: 'start',
+        key: 'review/1',
+        state: 'wanted',
+        input: expect.objectContaining({
+          head: 'aaa1111',
+          pullRequest: { repo: 'example/notes', number: 12 },
+        }),
+      }),
+      expect.objectContaining({
+        kind: 'start',
+        key: 'changed-paths/example/notes/12/aaa1111',
+        state: 'wanted',
+      }),
+    ],
+  });
+});
+
+test("it returns a build attempt that atc ends at the account's usage limit, and dispatch starts the build again in a fresh session", async () => {
+  const ctx = await setupTest();
+
+  seedAtcGrant({ token: 'boxxy-token', scopes: ['spawn', 'read', 'kill', 'message'] });
+  seedRepo({ repo: 'example/notes', defaultBranch: 'main' });
+
+  seedAtcRepo({
+    url: 'https://github.com/example/notes.git',
+    branches: { main: '3333333333333333333333333333333333333333' },
+  });
+
+  const bug = {
+    key: 'idea/empty-titles/bug',
+    type: 'bug',
+    title: 'Refuse empty note titles',
+    body: '',
+    fields: {
+      repo: 'example/notes',
+      tell: false,
+      designMode: 'agent',
+      body: 'Saving a note with an empty title stores it with no title.',
+      acceptance: ['A note with an empty title is refused with a message that says why.'],
+      waitsFor: [],
+      rollout: null,
+    },
+  };
+
+  const building = await evaluate({
+    flow: buildBugFlow,
+    item: bug,
+    history: buildHistory(buildBugFlow),
+  });
+
+  const run = { recipe: buildBugV2, intents: building.intents, key: 'build/1', item: bug };
+
+  await ctx.want(run, 1000);
+
+  const first = await ctx.claim(1000);
+
+  await ctx.tick(run, first, 2000);
+
+  endAtcTurn(first, {
+    kind: 'failed',
+    reason: 'usage_limit',
+    detail: "You've hit your usage limit.",
+    usage: null,
+  });
+
+  const returned = await ctx.tick(run, first, 3000);
+
+  const rebuilding = await evaluate({
+    flow: buildBugFlow,
+    item: bug,
+    history: await ctx.readHistory(buildBugFlow, bug),
+  });
+
+  await ctx.want({ ...run, intents: rebuilding.intents }, 4000);
+
+  const second = await ctx.claim(3000 + 60 * 60_000);
+
+  await ctx.tick(run, second, 3000 + 61 * 60_000);
+
+  expect({ returned, again: await ctx.readAttempt(second) }).toStrictEqual({
+    returned: 'returned',
+    again: expect.objectContaining({
+      key: 'build/1',
+      attempt: 2,
+      state: 'running',
+      session: 'stand-in.5e1f00d2.s2#1',
+    }),
   });
 });
