@@ -55,7 +55,7 @@
     },
     "plugins/atc": {
       "name": "@zgeoff/boxxy-atc",
-      "version": "0.0.0",
+      "version": "1.0.0",
       "dependencies": {
         "@atcx/client": "catalog:",
         "@boxxy/kit": "catalog:",
@@ -84,7 +84,7 @@
     },
     "plugins/imp-auth": {
       "name": "@zgeoff/boxxy-imp-auth",
-      "version": "0.0.0",
+      "version": "1.0.0",
       "dependencies": {
         "@impz/client": "catalog:",
         "@zgeoff/std": "catalog:",
@@ -97,7 +97,7 @@
     },
     "plugins/noslop": {
       "name": "@zgeoff/boxxy-noslop",
-      "version": "0.0.0",
+      "version": "1.0.0",
       "dependencies": {
         "@boxxy/github": "catalog:",
         "@boxxy/kit": "catalog:",
@@ -107,7 +107,7 @@
     },
     "plugins/passkey": {
       "name": "@zgeoff/boxxy-passkey",
-      "version": "0.0.0",
+      "version": "1.0.0",
       "dependencies": {
         "@boxxy/auth-oauth": "catalog:",
       },
@@ -118,7 +118,7 @@
     },
     "plugins/paths": {
       "name": "@zgeoff/boxxy-paths",
-      "version": "0.0.0",
+      "version": "1.0.0",
       "dependencies": {
         "@boxxy/github": "catalog:",
         "@boxxy/kit": "catalog:",
@@ -137,7 +137,7 @@
     },
     "plugins/pepys": {
       "name": "@zgeoff/boxxy-pepys",
-      "version": "0.0.0",
+      "version": "1.0.0",
       "dependencies": {
         "@boxxy/kit": "catalog:",
         "@boxxy/model": "catalog:",
