@@ -13,11 +13,15 @@
   "dependencies": {
     "@boxxy/github": "catalog:",
     "@boxxy/kit": "catalog:",
+    "@boxxy/reporter-jsonl": "catalog:",
+    "@boxxy/worker-agent-sdk": "catalog:",
     "@zgeoff/boxxy-noslop": "workspace:*",
     "@zgeoff/boxxy-paths": "workspace:*",
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@boxxy/cli": "catalog:"
+    "@boxxy/cli": "catalog:",
+    "@boxxy/testing": "catalog:",
+    "@zgeoff/testing": "catalog:"
   }
 }

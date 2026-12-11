@@ -29,12 +29,12 @@ hq is one Bun workspace.
 
 ```text
 deployment/      the deployment that boxxy builds from main
-  src/           the steps and their shared schemas, and the deployment's declaration
+  src/           the steps, recipes, flows, item types and policy, and the deployment's declaration
+  prompts/       one prompt per agent recipe; the -v1 prompts are the text boxxy's old rules ran
+  parts/         the shared build text and one playbook per item type, assembled into prompts
 plugins/         one package per plug-in, each published as @zgeoff/boxxy-<tool>
 mocks/           the test process's one mock network
 docs/            the architecture docs, and the design of the parts still to build
-prompts/         one prompt per agent recipe, as boxxy's old rules ran them
-parts/           the shared build text and one playbook per item type, assembled into prompts
 scripts/         the knip runner and the CI step scripts
 ```
 
@@ -60,4 +60,4 @@ scripts/         the knip runner and the CI step scripts
 
 ## Prompts and parts
 
-Read every prompt and every part in full before you change any of them. A change in one place often breaks another. Keep each prompt and part to [the prompt contract](docs/design/deployment/steps.md#the-prompt-contract). Edit a build prompt through its parts, then run `python3 parts/assemble.py` to rebuild `prompts/build-*.md`.
+Read every prompt and every part in full before you change any of them. A change in one place often breaks another. Keep each prompt and part to [the prompt contract](docs/design/deployment/steps.md#the-prompt-contract). Edit a build prompt through its parts, then run `python3 deployment/parts/assemble.py` to rebuild `deployment/prompts/build-*.md`.
