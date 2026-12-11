@@ -22,29 +22,8 @@ flowchart LR
 
 ### Shared schemas
 
-```ts
-// deployment/src/steps/schemas.ts
-// the shape `@boxxy/github`'s `merge` takes, used by every step, report and message
-export const pullRequest = z.object({ repo: z.string(), number: z.number().int() });
-
-// work the agent found and did not do; the flow files each as an `idea`
-export const openItem = z.object({
-  title: z.string(),
-  body: z.string(),
-  repo: z.string().nullable(), // the repo its fix belongs in, when not the item's own
-});
-
-// one per criterion: the proof the builder chose
-export const evidence = z.object({
-  criterion: z.string(),
-  kind: z.enum(['test', 'live-check', 'check']),
-  ref: z.string(), // a test's file and name, a command and its output, or a CI check's name
-  commit: z.string(),
-});
-
-// on every outcome an agent sends: what slowed it down, and the change that would fix it
-export const friction = z.array(z.object({ target: z.string(), change: z.string() }));
-```
+These schemas are built, beside the steps in the deployment. Read
+[the shapes steps share](../../architecture/steps.md#the-shapes-steps-share) for what each one holds.
 
 ### The agent steps
 
@@ -97,14 +76,9 @@ The other agent steps, each with its input and then its outcomes. Every outcome 
 
 ### The worker steps
 
-- `review`, served by [the noslop review process](./plugins.md#the-review-process): takes the pull
-  request, the head, the earlier head, and whether the last review requested changes, and ends `passed` (head), `changes-requested`
-  (head, findings) or `failed` (reason).
-- `changed-paths`, served by [the changed-paths function](./plugins.md#the-changed-paths-function):
-  takes the pull request and the head, and ends `listed` (head, paths, truncated) or `failed`
-  (reason). The flow trusts this list, never the builder's own account.
-- `merge`, `@boxxy/github`'s step: takes the pull request, the heads that must all be current, and
-  the checks required beside the base branch's own.
+These steps are built. The schemas of `review` and `changed-paths` live in the deployment, and
+`merge` comes with `@boxxy/github`. Read
+[who serves each step](../../architecture/steps.md#who-serves-each-step) for all three.
 
 ### The recipes
 
@@ -128,8 +102,8 @@ model and effort, its prompt, and its skills from the pinned skills source.
 designed-feature, improvement, chore, refactor, perf and hillclimb. Each is the shared build text
 with the playbook of its type, as `parts/assemble.py` builds them. `again` is `abandoned` on each
 recipe of a step that has that outcome, `failed` on the review and changed-paths recipes, and empty
-on the triage and audit recipes. Each agent recipe's skill list is the list `rules.yaml` gives the
-same recipe.
+on the triage and audit recipes. Give each agent recipe the same skill list as its recipe in
+[the last `rules.yaml`](https://github.com/zgeoff/hq/blob/d6656b7d01308a4990cf9da304cac0c3408719e4/rules.yaml).
 
 ### The prompt contract
 
@@ -239,7 +213,7 @@ Every prompt, every part and every skill a recipe loads agrees with these rules.
 - **A typed outcome replaces the close-out.** The agent's structured output is checked by the step's
   schema, and the SDK re-prompts on a mismatch.
 - **Review runs the review tool as a command,** as a process through `proc`. The review agent in
-  `rules.yaml` runs one command and judges nothing, which needs no session.
+  `rules.yaml` ran one command and judged nothing, and a command needs no session.
 - **The changed paths come from git,** through the deployment's own worker.
 
 ## Designer's calls and assumptions
@@ -256,13 +230,13 @@ Every prompt, every part and every skill a recipe loads agrees with these rules.
 
 ## Accepted risks
 
-- **A prompt and a skill can drift apart.** It reaches the owner as agents that misread a rule; the
-  repo's skill-link check and the transcripts show it, and the next change to either fixes it.
+- **A prompt and a skill can drift apart.** The owner sees the drift as agents that misread a
+  rule. Find it in the transcripts, and fix it in the next change to the prompt or the skill.
 
 ## Builder decides
 
 - The exact fields of each outcome beyond those named, taken from the close-out schemas of the
-  prompts `rules.yaml` runs.
+  prompts `rules.yaml` ran.
 - How `parts/` assembles into prompts, and the template syntax that reads a run's input.
 
 ## Out of scope

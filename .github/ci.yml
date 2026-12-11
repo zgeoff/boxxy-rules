@@ -1,0 +1,9 @@
+# The package scripts that every pull request and every main run must pass, beside the shared checks.
+scripts:
+  - deadcode
+  - format:check
+  - lint:full
+  - typecheck
+  - test
+  - boxxy:build
+  - boxxy:check

@@ -1,0 +1,37 @@
+import { defineStep } from '@boxxy/kit';
+import { z } from 'zod';
+import { evidence } from './evidence.ts';
+import { friction } from './friction.ts';
+import { openItem } from './open-item.ts';
+import { pullRequest } from './pull-request.ts';
+
+const lines = z.array(z.string());
+
+const input = z.object({
+  repo: z.string(),
+  title: z.string(),
+  body: z.string(),
+  acceptance: lines,
+  design: z.string().nullable(),
+  findings: lines,
+  notes: lines,
+});
+
+const built = z.object({
+  pullRequest,
+  head: z.string(),
+  evidence: z.array(evidence),
+  openItems: z.array(openItem),
+  unusual: z.string().nullable(),
+  friction,
+});
+
+const blocked = z.object({
+  cause: z.enum(['refused-action', 'missing-evidence', 'wrong-decision', 'missing-input']),
+  reason: z.string(),
+  friction,
+});
+
+const abandoned = z.object({ reason: z.string(), friction });
+
+export const build = defineStep({ name: 'build', input, outcomes: { built, blocked, abandoned } });

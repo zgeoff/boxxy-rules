@@ -1,8 +1,0 @@
-{
-  "name": "rules-check",
-  "private": true,
-  "type": "module",
-  "dependencies": {
-    "@boxxy/server": "0.3.12"
-  }
-}

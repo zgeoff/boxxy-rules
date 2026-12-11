@@ -1,0 +1,81 @@
+{
+  "name": "hq",
+  "private": true,
+  "description": "The owner's deployment of boxxy, and the plug-ins for his own tools",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zgeoff/hq.git"
+  },
+  "workspaces": {
+    "packages": [
+      "deployment",
+      "plugins/*"
+    ],
+    "catalog": {
+      "@boxxy/cli": "0.9.4",
+      "@boxxy/github": "0.9.4",
+      "@boxxy/kit": "0.9.4",
+      "@commitlint/cli": "21.2.4",
+      "@stylistic/eslint-plugin": "5.10.0",
+      "@tsconfig/strictest": "2.0.9",
+      "@types/bun": "1.4.5",
+      "@zgeoff/bun-test-extended": "0.2.4",
+      "@zgeoff/chex": "0.10.0",
+      "@zgeoff/commitlint-config": "0.1.2",
+      "@zgeoff/diet": "0.3.10",
+      "@zgeoff/format-codemod": "0.4.0",
+      "@zgeoff/oxfmt-config": "0.1.2",
+      "@zgeoff/oxlint-config": "0.16.7",
+      "@zgeoff/rig": "0.3.17",
+      "@zgeoff/testing": "0.5.5",
+      "knip": "6.44.2",
+      "lefthook": "2.2.2",
+      "oxfmt": "0.77.0",
+      "oxlint": "1.92.0",
+      "tsrs": "0.25.0-ts7.1.0-beta",
+      "typescript": "7.0.2",
+      "zod": "4.6.7"
+    }
+  },
+  "type": "module",
+  "scripts": {
+    "prepare": "lefthook install --force || true",
+    "audit": "bun audit",
+    "deadcode": "bash scripts/run-knip.sh",
+    "format": "oxfmt . && format-codemod --quiet .",
+    "format:check": "oxfmt --check . && format-codemod --check --quiet .",
+    "lint": "oxlint",
+    "lint:full": "TSRS_FAST=1 oxlint --type-aware --type-check --report-unused-disable-directives-severity error",
+    "typecheck": "bun run --filter '*' typecheck && tsrs --fast -p .",
+    "test": "rig unit",
+    "test:related": "rig related",
+    "check:docs": "chex prose length links readmes skill",
+    "boxxy:build": "bun run --filter deployment boxxy:build",
+    "boxxy:check": "bun run --filter deployment boxxy:check",
+    "ci:pack-packages": "bun scripts/release/pack-packages.ts"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "catalog:",
+    "@stylistic/eslint-plugin": "catalog:",
+    "@tsconfig/strictest": "catalog:",
+    "@types/bun": "catalog:",
+    "@zgeoff/bun-test-extended": "catalog:",
+    "@zgeoff/chex": "catalog:",
+    "@zgeoff/commitlint-config": "catalog:",
+    "@zgeoff/diet": "catalog:",
+    "@zgeoff/format-codemod": "catalog:",
+    "@zgeoff/oxfmt-config": "catalog:",
+    "@zgeoff/oxlint-config": "catalog:",
+    "@zgeoff/rig": "catalog:",
+    "@zgeoff/testing": "catalog:",
+    "knip": "catalog:",
+    "lefthook": "catalog:",
+    "oxfmt": "catalog:",
+    "oxlint": "catalog:",
+    "tsrs": "catalog:",
+    "typescript": "catalog:",
+    "zod": "catalog:"
+  },
+  "packageManager": "bun@1.4.5"
+}
