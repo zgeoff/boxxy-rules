@@ -4,8 +4,8 @@ hq is the owner's deployment of [boxxy](https://github.com/zgeoff/boxxy): the st
 recipes, flows and policy, that his boxxy server runs. The deployment is code written with boxxy's
 kit, and the server builds it from `main`, so a merge to `main` changes what boxxy runs with no
 server deploy. CI builds and checks the deployment on every pull request, so a change that fails to
-build or holds a faulty declaration never reaches `main`. Today the deployment declares its steps
-and nothing that runs them: no recipe, no flow and no item type.
+build or holds a faulty declaration can't merge. Today the deployment declares its steps and nothing
+that runs them: no recipe, no flow and no item type.
 [The deployment design](../design/deployment/README.md) holds the parts still to build.
 
 ## The path a change takes
@@ -13,7 +13,8 @@ and nothing that runs them: no recipe, no flow and no item type.
 A pull request runs the shared checks and the package scripts that `.github/ci.yml` lists. Among
 them, `boxxy:build` bundles the deployment as the server would, and `boxxy:check` checks its
 declarations with no live version to compare against. The main run repeats the same checks on the
-merged tree. The server builds and checks `main` again when it loads a new version, against the live
+merged tree. CI can't see the live version, so a change that narrows a live contract can still reach
+`main`. The server builds and checks `main` again when it loads a new version, against the live
 version's contracts, and keeps the live version when the check fails.
 
 ## The deployment
