@@ -108,13 +108,32 @@ export function createAtcSessionHost(fleet: Fleet, config: AtcSessionConfig): Wo
     const answer = spawned.value;
 
     invariant(answer.turn !== undefined, 'a headless spawn answers the turn it started');
-    invariant(answer.session.workspace !== undefined, 'a git workspace spawn answers its commit');
+
+    if (answer.session.workspace === undefined) {
+      return stopUncommitted(answer.session.id);
+    }
 
     return {
       session: answer.session.id,
       turn: answer.turn,
       startCommit: answer.session.workspace.sha,
       imp: answer.session.host?.name ?? null,
+    };
+  };
+
+  // A session with no commit gives a rerun nothing to reproduce, so the worker stops it and fails
+  // the attempt. A stop that fails answers `unknown`, so dispatch's resend stops it again.
+  const stopUncommitted = async (session: string): Promise<StartOutcome> => {
+    const killed = await sendFleetCall(() => fleet.session.kill({ session }));
+
+    if (!killed.ok) {
+      return { kind: 'unknown', reason: `the worker could not stop ${session}` };
+    }
+
+    return {
+      kind: 'refused',
+      cause: 'other',
+      reason: `atc started the session ${session} with no checked-out commit`,
     };
   };
 
@@ -141,11 +160,20 @@ export function createAtcSessionHost(fleet: Fleet, config: AtcSessionConfig): Wo
 
     const got = await sendFleetCall(() => fleet.session.get({ session, turn }));
 
+    // The turn has started, so the start answers `unknown`, and dispatch's resend under the same
+    // key reads it again.
     if (!got.ok) {
-      return pickStartRefusal(got.error);
+      const code = parseGatewayError(got.error)?.code ?? 'nothing';
+
+      return {
+        kind: 'unknown',
+        reason: `atc started turn ${turn} of ${session}, and answered ${code} to its read`,
+      };
     }
 
-    invariant(got.value.session.workspace !== undefined, 'a git workspace session has its commit');
+    if (got.value.session.workspace === undefined) {
+      return stopUncommitted(session);
+    }
 
     return {
       session,
@@ -171,12 +199,10 @@ export function createAtcSessionHost(fleet: Fleet, config: AtcSessionConfig): Wo
       invariant(template !== undefined, "the version holds each file a recipe's settings name");
 
       const prompt = renderAtcPrompt(template, request);
-      const continued = request.continues?.session ?? null;
+      const continued = readHostedSession(request.continues?.session ?? null);
 
       const submitted =
-        continued === null
-          ? null
-          : await submitTurn(request, prompt, parseHostedSession(continued).session);
+        continued === null ? null : await submitTurn(request, prompt, continued.session);
 
       const spawned =
         submitted === null ? await spawnTurn(request, prompt, { settings, skills, repo }) : null;
@@ -316,6 +342,16 @@ function pickSettingsRefusal(
   }
 
   return null;
+}
+
+const hostedSessionPattern = /^[^#]+#[1-9]\d*$/u;
+
+// A continue of a session another worker named, such as an SDK session from before a recipe moved
+// to this worker, has no atc session to submit to, so the start spawns a fresh one.
+function readHostedSession(
+  hosted: string | null,
+): { readonly session: string; readonly turn: number } | null {
+  return hosted !== null && hostedSessionPattern.test(hosted) ? parseHostedSession(hosted) : null;
 }
 
 // The worker names an attempt's session `<atc session>#<turn>`. atc's session IDs hold no `#`.

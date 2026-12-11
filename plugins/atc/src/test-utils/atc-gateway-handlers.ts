@@ -123,6 +123,12 @@ const spawn = fleet.session.spawn.handler((call) => {
 
   sessions.set(id, session);
 
+  if (hideNextWorkspace) {
+    hiddenWorkspaces.add(id);
+
+    hideNextWorkspace = false;
+  }
+
   keyedAnswers.set(`${call.context.grant.token} session.spawn ${input.idempotencyKey}`, {
     payload,
     session: id,
@@ -142,6 +148,8 @@ const spawn = fleet.session.spawn.handler((call) => {
     workspace: input.workspace,
     idempotencyKey: input.idempotencyKey,
   });
+
+  takeLostReply(call, 'session.spawn');
 
   return { session: describeSession(session), turn: 1 };
 });
@@ -180,6 +188,8 @@ const submit = fleet.session.submit.handler((call) => {
       turn: number,
     });
   }
+
+  takeLostReply(call, 'session.submit');
 
   return { turn: number };
 });
@@ -334,6 +344,17 @@ export function refuseAtcCall(procedure: Procedure, code: FleetErrorCode): void 
   refusals.set(procedure, [...(refusals.get(procedure) ?? []), code]);
 }
 
+// Makes the next call to the procedure take effect, then answer the atc code in place of its reply,
+// as when the reply is lost on the way back.
+export function loseAtcReply(procedure: Procedure, code: FleetErrorCode): void {
+  lostReplies.set(procedure, [...(lostReplies.get(procedure) ?? []), code]);
+}
+
+// Makes the next spawn start a session that atc describes with no workspace.
+export function hideAtcWorkspace(): void {
+  hideNextWorkspace = true;
+}
+
 // Ends the turn that the spawn or the submit under the key started.
 export function endAtcTurn(idempotencyKey: string, end: TurnEnd): void {
   const turn = [...sessions.values()]
@@ -358,7 +379,10 @@ export function resetAtcGateway(): void {
   repos.clear();
   keyedAnswers.clear();
   refusals.clear();
+  lostReplies.clear();
+  hiddenWorkspaces.clear();
 
+  hideNextWorkspace = false;
   sentMessages.length = 0;
   spawnRequests.length = 0;
 }
@@ -375,6 +399,14 @@ type Procedure =
 
 // the codes the next call to each procedure answers, in order
 const refusals = new Map<Procedure, FleetErrorCode[]>();
+
+// the codes the next call to each procedure answers once it takes effect, in order
+const lostReplies = new Map<Procedure, FleetErrorCode[]>();
+
+// the sessions atc describes with no workspace
+const hiddenWorkspaces = new Set<string>();
+
+let hideNextWorkspace = false;
 
 interface ErrorOptions {
   readonly message: string;
@@ -431,7 +463,7 @@ function describeSession(session: FakeSession) {
     alive: session.alive,
     canEject: false,
     locator: { daemon, incarnation, targetID: session.target },
-    ...(session.workspace === null
+    ...(session.workspace === null || hiddenWorkspaces.has(session.id)
       ? {}
       : { workspace: { ...session.workspace, materializedAt: session.createdAt } }),
     lifecycle: {
@@ -499,4 +531,12 @@ function resolveWorkspace(call: Call, workspace: GitWorkspace): FakeWorkspace {
   }
 
   return { repoURL: workspace.url, sha, ref: workspace.ref };
+}
+
+function takeLostReply(call: Call, procedure: Procedure): void {
+  const code = lostReplies.get(procedure)?.shift();
+
+  if (code !== undefined) {
+    throw call.errors[code]({ message: `${code} happened` });
+  }
 }

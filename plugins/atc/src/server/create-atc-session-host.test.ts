@@ -5,6 +5,8 @@ import { seedRepo } from '@zgeoff/boxxy-paths/test-utils/github-handlers';
 import {
   atcGatewayURL,
   endAtcTurn,
+  hideAtcWorkspace,
+  loseAtcReply,
   refuseAtcCall,
   removeAtcSession,
   seedAtcGrant,
@@ -178,6 +180,57 @@ test('it answers unknown on outcome_unknown, and the attempt reads gone so dispa
   });
 });
 
+test('it answers unknown when atc starts the session and the reply is lost, and the resend answers the session the first send started', async () => {
+  const ctx = setupTest();
+
+  seedAtcGrant({ token: 'worker-token', scopes: ['spawn', 'read'] });
+  seedRepo({ repo: 'acme/notes', defaultBranch: 'main' });
+
+  seedAtcRepo({
+    url: 'https://github.com/acme/notes.git',
+    branches: { main: '1111111111111111111111111111111111111111' },
+  });
+
+  loseAtcReply('session.spawn', 'connection_lost');
+
+  const first = await ctx.start(buildMockStartRequest());
+  const reading = await ctx.read('att-triage-1', null);
+  const second = await ctx.start(buildMockStartRequest());
+
+  expect({ first, reading, second, spawns: spawnRequests.length }).toStrictEqual({
+    first: { kind: 'unknown', reason: 'atc answered connection_lost' },
+    reading: { kind: 'gone' },
+    second: expect.objectContaining({ kind: 'started', session: 'stand-in.5e1f00d2.s1#1' }),
+    spawns: 1,
+  });
+});
+
+test('it stops a session that atc started with no checked-out commit, and refuses the start', async () => {
+  const ctx = setupTest();
+
+  seedAtcGrant({ token: 'worker-token', scopes: ['spawn', 'read', 'kill'] });
+  seedRepo({ repo: 'acme/notes', defaultBranch: 'main' });
+
+  seedAtcRepo({
+    url: 'https://github.com/acme/notes.git',
+    branches: { main: '1111111111111111111111111111111111111111' },
+  });
+
+  hideAtcWorkspace();
+
+  const outcome = await ctx.start(buildMockStartRequest());
+  const reading = await ctx.read('att-triage-1', 'stand-in.5e1f00d2.s1#1');
+
+  expect({ outcome, reading }).toStrictEqual({
+    outcome: {
+      kind: 'refused',
+      cause: 'other',
+      reason: 'atc started the session stand-in.5e1f00d2.s1 with no checked-out commit',
+    },
+    reading: { kind: 'failed', reason: 'the attempt was stopped', usage: { kind: 'unavailable' } },
+  });
+});
+
 test.each<[Parameters<typeof refuseAtcCall>[1], StartOutcome]>([
   [
     'target_unavailable',
@@ -312,6 +365,109 @@ test('it submits a continue as the next turn of the session it continues', async
   });
 
   expect(spawnRequests).toHaveLength(1);
+});
+
+test('it answers unknown when a submit reaches atc and the reply is lost, and the resend answers the turn the first send started', async () => {
+  const ctx = setupTest();
+
+  seedAtcGrant({ token: 'worker-token', scopes: ['spawn', 'read'] });
+  seedRepo({ repo: 'acme/notes', defaultBranch: 'main' });
+
+  seedAtcRepo({
+    url: 'https://github.com/acme/notes.git',
+    branches: { main: '1111111111111111111111111111111111111111' },
+  });
+
+  await ctx.start(buildMockStartRequest());
+
+  endAtcTurn('att-triage-1', {
+    kind: 'result',
+    result: '',
+    output: {},
+    usage: buildMockTurnUsage(),
+  });
+
+  loseAtcReply('session.submit', 'timeout');
+
+  const continuing = buildMockStartRequest({
+    attemptId: 'att-triage-2',
+    continues: { attemptId: 'att-triage-1', session: 'stand-in.5e1f00d2.s1#1' },
+  });
+
+  const first = await ctx.start(continuing);
+  const second = await ctx.start(continuing);
+
+  expect({ first, second }).toStrictEqual({
+    first: { kind: 'unknown', reason: 'atc answered timeout' },
+    second: expect.objectContaining({ kind: 'started', session: 'stand-in.5e1f00d2.s1#2' }),
+  });
+});
+
+test('it answers unknown when a submit started a turn and atc refuses the read of its commit', async () => {
+  const ctx = setupTest();
+
+  seedAtcGrant({ token: 'worker-token', scopes: ['spawn', 'read'] });
+  seedRepo({ repo: 'acme/notes', defaultBranch: 'main' });
+
+  seedAtcRepo({
+    url: 'https://github.com/acme/notes.git',
+    branches: { main: '1111111111111111111111111111111111111111' },
+  });
+
+  await ctx.start(buildMockStartRequest());
+
+  endAtcTurn('att-triage-1', {
+    kind: 'result',
+    result: '',
+    output: {},
+    usage: buildMockTurnUsage(),
+  });
+
+  refuseAtcCall('session.get', 'unknown_target');
+
+  const outcome = await ctx.start(
+    buildMockStartRequest({
+      attemptId: 'att-triage-2',
+      continues: { attemptId: 'att-triage-1', session: 'stand-in.5e1f00d2.s1#1' },
+    }),
+  );
+
+  expect(outcome).toStrictEqual({
+    kind: 'unknown',
+    reason: 'atc started turn 2 of stand-in.5e1f00d2.s1, and answered unknown_target to its read',
+  });
+});
+
+test('it spawns a fresh session when the session a continue names is not one the worker named', async () => {
+  const ctx = setupTest();
+
+  seedAtcGrant({ token: 'worker-token', scopes: ['spawn', 'read'] });
+  seedRepo({ repo: 'acme/notes', defaultBranch: 'main' });
+
+  seedAtcRepo({
+    url: 'https://github.com/acme/notes.git',
+    branches: { main: '1111111111111111111111111111111111111111' },
+  });
+
+  const outcome = await ctx.start(
+    buildMockStartRequest({
+      attemptId: 'att-triage-2',
+      continues: { attemptId: 'att-triage-1', session: '0b6f1d1e-3c55-4a8e-9a43-2f5d7c1e9b20' },
+    }),
+  );
+
+  expect(outcome).toStrictEqual({
+    kind: 'started',
+    session: 'stand-in.5e1f00d2.s1#1',
+    recorded: {
+      repo: 'acme/notes',
+      startCommit: '1111111111111111111111111111111111111111',
+      sessionId: 'stand-in.5e1f00d2.s1',
+      turn: '1',
+      imp: 'imp-1',
+      fresh: 'true',
+    },
+  });
 });
 
 test.each<['no_such_session' | 'session_dead']>([['no_such_session'], ['session_dead']])(

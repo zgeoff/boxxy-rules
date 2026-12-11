@@ -140,7 +140,9 @@ Each port call is one of atc's fleet calls, through the gateway:
   worker names the attempt's session `<atc session>#<turn>`, and `read` reads that turn alone, also
   after a later submit or a server restart.
 - A submit to a session that is gone, `no_such_session` or `session_dead`, spawns a fresh session
-  under the same key instead, from the run's input, and sets `fresh: 'true'` in `recorded`.
+  under the same key instead, from the run's input, and sets `fresh: 'true'` in `recorded`. So does
+  a continue of a session the worker didn't name, such as an SDK session from before a recipe moved
+  to the worker.
 - On a try, the worker adds a line after the rendered prompt: "This run is on the try <id>. Push
   only to branches under try/<id>/, and open each pull request as a draft labelled try." The same
   line goes in boxxy's SDK worker. The session runs on the recipe's target, on a try as well.
@@ -182,10 +184,13 @@ A start answers atc's refusals this way:
 
 After `unknown`, dispatch reads the attempt, which has no session yet, so `read` answers `gone`, and
 dispatch sends the start again under the same attempt id. atc answers the resend with the session
-and turn that the first send started. A GitHub read of the default branch that fails answers
-`host-unavailable` too. `stop` and `forget` answer `absent` for `no_such_session`. When `forget`
-answers with a confirm token, because the forget would destroy the session's imp, the worker sends
-the token back.
+and turn that the first send started. When a submit starts a turn and atc refuses the read that
+follows it, the start answers `unknown` too, and the resend reads the same turn. When atc starts a
+session and reports no checked-out commit, the worker stops the session and refuses with `other`,
+because a rerun of it would reproduce nothing. A GitHub read of the default branch that fails
+answers `host-unavailable` too. `stop` and `forget` answer `absent` for `no_such_session`. When
+`forget` answers with a confirm token, because the forget would destroy the session's imp, the
+worker sends the token back.
 
 A recipe picks its GitHub role through the atc agent entry it names. The deployment names two
 entries and one target:
