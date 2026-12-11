@@ -8,7 +8,7 @@ const outcomeUnknownSchema = z.object({ code: z.literal('outcome_unknown') });
 
 // Sends a delivery to the session as one atc message, keyed by sequence and session. atc never clears
 // a key it answered `outcome_unknown`, so the reporter sends again under a new key: the session may
-// get the message twice, and never misses it. Read docs/architecture/plugins.md#the-atc-reporter.
+// get the message twice, and never misses it. Read docs/architecture/atc.md#the-atc-reporter.
 export async function writeAtcMessage(
   fleet: Fleet,
   delivery: Delivery,

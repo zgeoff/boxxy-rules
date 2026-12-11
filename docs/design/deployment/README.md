@@ -179,7 +179,7 @@ Until then the deployment declares no `audit` item type, step, recipe or pool, a
 
 - boxxy's core, its workers and `@boxxy/github`: boxxy's repo.
 - atc's headless sessions, its typed fleet contract and the imp it runs in: atc's own docs. Read
-  [the atc worker](../../architecture/plugins.md#the-atc-worker) for the calls the worker makes.
+  [the atc worker](../../architecture/atc.md#the-atc-worker) for the calls the worker makes.
 - The owner's server install and its secrets: his cloud repo.
 - A tool that decides on reports for the owner, and a visual view of the system.
 - The audit flow and its weekly schedule, in the first build: a later build adds them.

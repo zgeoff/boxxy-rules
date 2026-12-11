@@ -82,7 +82,7 @@ These steps are built. `review` comes with `@zgeoff/boxxy-noslop`, `changed-path
 
 ### The recipes
 
-Each agent recipe runs on [the atc worker](../../architecture/plugins.md#the-atc-worker). A recipe's settings name its atc agent entry and target, its model and effort, its prompt, and its skills from the pinned skills source.
+Each agent recipe runs on [the atc worker](../../architecture/atc.md#the-atc-worker). A recipe's settings name its atc agent entry and target, its model and effort, its prompt, and its skills from the pinned skills source.
 
 | Recipe             | Step            | Worker | Model        | Attempts | Timeout |
 | ------------------ | --------------- | ------ | ------------ | -------- | ------- |

@@ -34,7 +34,7 @@ flowchart LR
 - `audit` runs the `audit` flow, and reports `followUps`.
 
 Every flow also binds boxxy's `item.held` fact to the lead agent, so each hold reaches the owner.
-Each binding uses [the atc reporter](../../architecture/plugins.md#the-atc-reporter), whose settings name the lead
+Each binding uses [the atc reporter](../../architecture/atc.md#the-atc-reporter), whose settings name the lead
 agent's session. Until that reporter is built, each binding uses `@boxxy/reporter-jsonl`, as set out
 in [the build order](./README.md#build-order).
 
