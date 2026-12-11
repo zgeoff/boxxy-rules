@@ -1,10 +1,10 @@
 import { merge } from '@boxxy/github';
 import { defineFlow, end, hold } from '@boxxy/kit';
-import type { AnyWorker, FlowItem, FlowTools, Recipe } from '@boxxy/kit';
+import type { AnyWorker, FlowItem, FlowTools, Recipe, StepHandle } from '@boxxy/kit';
 import { review } from '@zgeoff/boxxy-noslop';
 import { changedPathsStep } from '@zgeoff/boxxy-paths';
 import { z } from 'zod';
-import { goAheadSenders, noslopCheck } from '../policy/constants.ts';
+import { noslopCheck } from '../policy/constants.ts';
 import { isSteering } from '../policy/is-steering.ts';
 import { changedPathsV1 } from '../recipes/changed-paths-v1.ts';
 import { designV2 } from '../recipes/design-v2.ts';
@@ -16,18 +16,13 @@ import type { evidence } from '../steps/evidence.ts';
 import type { openItem } from '../steps/open-item.ts';
 import { pullRequest } from '../steps/pull-request.ts';
 import { buildInput } from './build-input.ts';
-import { toJsonl } from './constants.ts';
+import { designWantedReport, designedMessage, toJsonl } from './constants.ts';
+import { readSteeringMessage } from './read-steering-message.ts';
 
 const lines = z.array(z.string());
 
 const reports = {
-  designWanted: z.object({
-    title: z.string(),
-    repo: z.string(),
-    body: z.string(),
-    acceptance: lines,
-    reply: z.literal('designed'),
-  }),
+  designWanted: designWantedReport,
   goAheadNeeded: z.object({
     pullRequest,
     head: z.string(),
@@ -49,7 +44,7 @@ const goAhead = z.object({
 type GoAhead = z.output<typeof goAhead>;
 
 const receives = {
-  designed: z.object({ location: z.string(), acceptance: lines }),
+  designed: designedMessage,
   goAhead,
 };
 
@@ -59,7 +54,15 @@ const roundsMax = 1 + sendBackCauses.length * sendBackBudget;
 
 type SendBackCause = (typeof sendBackCauses)[number];
 
-// One build flow per item type, named `build-<type>`, which differ only in the build recipe.
+// the design the build reads, as its text or its location, and the acceptance lines that replace
+// the item's
+interface Designed {
+  readonly design: string;
+  readonly acceptance: readonly string[];
+}
+
+// One build flow per item type, named `build-<type>`, which differ only in the build recipe. A
+// `feature` runs the design step first, unless its design is attended.
 export function makeBuildFlow(type: string, buildRecipe: Recipe<typeof build, AnyWorker>) {
   return defineFlow({
     name: `build-${type}`,
@@ -81,8 +84,24 @@ export function makeBuildFlow(type: string, buildRecipe: Recipe<typeof build, An
         await tools.items.file(waited.type, waited.key, waited.filing);
       }
 
-      const designed =
-        item.fields.designMode === 'attended' ? await readAttendedDesign(item, tools) : null;
+      let designed: Designed | null = null;
+
+      if (item.fields.designMode === 'attended') {
+        designed = await readAttendedDesign(item, tools);
+      } else if (type === 'feature') {
+        const ran = await runDesign(item, steps.design, tools);
+
+        if (ran.kind === 'held') {
+          return hold(ran.reason);
+        }
+
+        designed = ran.designed;
+      }
+
+      const notes =
+        item.fields.rollout === null
+          ? []
+          : [`This item is one repo of the rollout ${item.fields.rollout}.`];
 
       const sendBacks = new Map<SendBackCause, number>();
       const goAheads = new Map<string, GoAhead>();
@@ -106,10 +125,10 @@ export function makeBuildFlow(type: string, buildRecipe: Recipe<typeof build, An
             repo: item.fields.repo,
             title: item.title,
             body: item.fields.body,
-            acceptance: designed?.acceptance ?? item.fields.acceptance,
-            design: designed?.location ?? null,
+            acceptance: [...(designed?.acceptance ?? item.fields.acceptance)],
+            design: designed?.design ?? null,
             findings,
-            notes: [],
+            notes,
           },
           { continues: round > 1 ? `build/${round - 1}` : null },
         );
@@ -165,14 +184,17 @@ export function makeBuildFlow(type: string, buildRecipe: Recipe<typeof build, An
           tools.reports.goAheadNeeded.send(`go-ahead/${at}`, {
             pullRequest: builtPullRequest,
             head,
-            paths: changed.value.paths,
+            paths: changed.value.paths.filter(isSteering),
             reply: 'goAhead',
           });
 
           let answer = goAheads.get(at);
 
           if (answer === undefined) {
-            answer = await readGoAhead(tools, builtPullRequest, head);
+            answer = await readSteeringMessage(
+              () => tools.messages.next('goAhead'),
+              (value) => isSameHead(value, builtPullRequest, head),
+            );
 
             goAheads.set(at, answer);
           }
@@ -241,7 +263,7 @@ type BuildItem = FlowItem<z.output<typeof buildInput>>;
 
 type BuildTools = FlowTools<typeof reports, typeof receives>;
 
-async function readAttendedDesign(item: BuildItem, tools: BuildTools) {
+async function readAttendedDesign(item: BuildItem, tools: BuildTools): Promise<Designed> {
   tools.reports.designWanted.send('design-wanted', {
     title: item.title,
     repo: item.fields.repo,
@@ -250,9 +272,114 @@ async function readAttendedDesign(item: BuildItem, tools: BuildTools) {
     reply: 'designed',
   });
 
-  const received = await tools.messages.next('designed');
+  const received = await readSteeringMessage(() => tools.messages.next('designed'));
 
-  return received.value;
+  return { design: received.location, acceptance: received.acceptance };
+}
+
+type DesignRan =
+  | { readonly kind: 'designed'; readonly designed: Designed }
+  | { readonly kind: 'held'; readonly reason: string };
+
+// the item type that builds a part a design files, from the design in the part's body
+const partType = 'designed-feature';
+
+// Runs the design step, files its parts ready to build and its follow-ups as ideas, and waits for
+// each part the item itself waits on.
+async function runDesign(
+  item: BuildItem,
+  designStep: StepHandle<typeof design>,
+  tools: BuildTools,
+): Promise<DesignRan> {
+  const ran = await designStep.start('design', {
+    repo: item.fields.repo,
+    title: item.title,
+    body: item.fields.body,
+    acceptance: item.fields.acceptance,
+  });
+
+  if (ran.outcome !== 'designed') {
+    return { kind: 'held', reason: `design ${ran.outcome}` };
+  }
+
+  const waitedParts = [];
+
+  for (const part of collectPartFilings(item, ran.value.parts)) {
+    const filed = tools.items.file(partType, part.key, part.filing);
+
+    if (part.blocksItem) {
+      waitedParts.push(filed);
+    }
+  }
+
+  for (const [index, found] of ran.value.followUps.entries()) {
+    void tools.items.file('idea', `${item.key}/design/follow-up-${index + 1}`, {
+      title: found.title,
+      body: found.body,
+      fields: { repo: found.repo ?? item.fields.repo },
+    });
+  }
+
+  await Promise.all(waitedParts);
+
+  return {
+    kind: 'designed',
+    designed: { design: ran.value.location ?? ran.value.text, acceptance: ran.value.acceptance },
+  };
+}
+
+// the name a design's part links give the item the design is for
+const designedItem = 'item';
+
+type Part = z.output<typeof design.outcomes.designed>['parts'][number];
+
+interface PartFiling {
+  readonly key: string;
+  readonly filing: { readonly title: string; readonly fields: Record<string, unknown> };
+  readonly blocksItem: boolean;
+}
+
+// Each part as a filing keyed from the item's key, waiting on each part or item its links say it
+// waits on. The design step's schema refuses links that make a loop.
+function collectPartFilings(item: BuildItem, parts: readonly Part[]): PartFiling[] {
+  const byKey = new Map(parts.map((part) => [part.key, part]));
+
+  const keyOf = (name: string): string =>
+    name === designedItem ? item.key : `${item.key}/part/${name}`;
+
+  const buildFiling = (part: Part): PartFiling['filing'] => {
+    const waitedNames = new Set([
+      ...part.blockedBy,
+      ...parts.filter((other) => other.blocks.includes(part.key)).map((other) => other.key),
+    ]);
+
+    const waitsFor = [...waitedNames].map((name) => {
+      const waitedPart = byKey.get(name);
+
+      return waitedPart === undefined
+        ? { type: item.type, key: item.key, filing: { title: item.title, fields: item.fields } }
+        : { type: partType, key: keyOf(name), filing: buildFiling(waitedPart) };
+    });
+
+    return {
+      title: part.title,
+      fields: {
+        repo: item.fields.repo,
+        tell: item.fields.tell,
+        designMode: 'agent',
+        body: part.body,
+        acceptance: part.acceptance,
+        waitsFor,
+        rollout: null,
+      },
+    };
+  };
+
+  return parts.map((part) => ({
+    key: keyOf(part.key),
+    filing: buildFiling(part),
+    blocksItem: part.blocks.includes(designedItem),
+  }));
 }
 
 // Files each open item as an idea, in the repo its fix belongs in, without waiting on it.
@@ -272,18 +399,6 @@ function fileOpenItems(
 }
 
 type PullRequest = z.output<typeof pullRequest>;
-
-// The next go-ahead for this pull request and head, from the owner or his lead agent. Every other
-// go-ahead is skipped, never applied.
-async function readGoAhead(tools: BuildTools, target: PullRequest, head: string) {
-  for (;;) {
-    const received = await tools.messages.next('goAhead');
-
-    if (goAheadSenders.includes(received.by) && isSameHead(received.value, target, head)) {
-      return received.value;
-    }
-  }
-}
 
 function isSameHead(answer: GoAhead, target: PullRequest, head: string): boolean {
   return (

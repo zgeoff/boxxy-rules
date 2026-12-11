@@ -1,0 +1,495 @@
+import { expect, test } from 'bun:test';
+import { buildHistory, evaluate } from '@boxxy/testing';
+import { buildFeatureFlow } from './build-feature-flow.ts';
+
+test('it designs a feature first, and starts no build until the design ends', async () => {
+  const item = {
+    key: 'idea/note-tags/feature',
+    type: 'feature',
+    title: 'Tag notes',
+    body: '',
+    fields: {
+      repo: 'example/notes',
+      tell: false,
+      designMode: 'agent',
+      body: 'Let a person tag a note and list the notes with a tag.',
+      acceptance: [],
+      waitsFor: [],
+      rollout: null,
+    },
+  };
+
+  const evaluation = await evaluate({
+    flow: buildFeatureFlow,
+    item,
+    history: buildHistory(buildFeatureFlow),
+  });
+
+  expect(evaluation.intents).toStrictEqual([
+    {
+      kind: 'start',
+      key: 'design',
+      step: 'design',
+      recipe: 'design-v2',
+      state: 'wanted',
+      input: {
+        repo: 'example/notes',
+        title: 'Tag notes',
+        body: 'Let a person tag a note and list the notes with a tag.',
+        acceptance: [],
+      },
+      continues: null,
+      fields: {},
+    },
+  ]);
+});
+
+test("it builds a feature from its design's text and acceptance, and files its follow-ups as ideas", async () => {
+  const item = {
+    key: 'idea/note-tags/feature',
+    type: 'feature',
+    title: 'Tag notes',
+    body: '',
+    fields: {
+      repo: 'example/notes',
+      tell: false,
+      designMode: 'agent',
+      body: 'Let a person tag a note and list the notes with a tag.',
+      acceptance: [],
+      waitsFor: [],
+      rollout: null,
+    },
+  };
+
+  const history = buildHistory(buildFeatureFlow).done('design', 'design', 'designed', {
+    text: '# Note tags\n\nStore tags in their own table.',
+    location: null,
+    acceptance: ['A person can list the notes with a tag.'],
+    risks: [],
+    parts: [],
+    followUps: [{ title: 'Tag colours', body: 'Let a tag have a colour.', repo: 'example/web' }],
+    friction: [],
+  });
+
+  const evaluation = await evaluate({ flow: buildFeatureFlow, item, history });
+
+  expect(evaluation.intents).toStrictEqual([
+    {
+      kind: 'start',
+      key: 'build/1',
+      step: 'build',
+      recipe: 'build-feature-v2',
+      state: 'wanted',
+      input: {
+        repo: 'example/notes',
+        title: 'Tag notes',
+        body: 'Let a person tag a note and list the notes with a tag.',
+        acceptance: ['A person can list the notes with a tag.'],
+        design: '# Note tags\n\nStore tags in their own table.',
+        findings: [],
+        notes: [],
+      },
+      continues: null,
+      fields: {},
+    },
+    {
+      kind: 'file',
+      key: 'idea/note-tags/feature/design/follow-up-1',
+      filing: {
+        key: 'idea/note-tags/feature/design/follow-up-1',
+        type: 'idea',
+        title: 'Tag colours',
+        body: 'Let a tag have a colour.',
+        fields: { repo: 'example/web' },
+      },
+    },
+  ]);
+});
+
+test('it files each part of the design ready to build, and waits for each part the feature waits on', async () => {
+  const item = {
+    key: 'idea/note-tags/feature',
+    type: 'feature',
+    title: 'Tag notes',
+    body: '',
+    fields: {
+      repo: 'example/notes',
+      tell: false,
+      designMode: 'agent',
+      body: 'Let a person tag a note and list the notes with a tag.',
+      acceptance: [],
+      waitsFor: [],
+      rollout: null,
+    },
+  };
+
+  const history = buildHistory(buildFeatureFlow).done('design', 'design', 'designed', {
+    text: '# Note tags\n\nStore tags in their own table.',
+    location: null,
+    acceptance: ['A person can list the notes with a tag.'],
+    risks: [],
+    parts: [
+      {
+        key: 'tag-table',
+        title: 'Add the tag table',
+        body: '## Design\n\nOne row per note and tag.',
+        acceptance: ['The store keeps a note with its tags.'],
+        blocks: ['item', 'tag-search'],
+        blockedBy: [],
+      },
+      {
+        key: 'tag-search',
+        title: 'Search by tag',
+        body: '## Design\n\nThe search box reads `tag:`.',
+        acceptance: ['A search for tag:work lists the work notes.'],
+        blocks: [],
+        blockedBy: [],
+      },
+    ],
+    followUps: [],
+    friction: [],
+  });
+
+  const evaluation = await evaluate({ flow: buildFeatureFlow, item, history });
+
+  expect(evaluation.intents).toStrictEqual([
+    {
+      kind: 'file',
+      key: 'idea/note-tags/feature/part/tag-table',
+      filing: {
+        key: 'idea/note-tags/feature/part/tag-table',
+        type: 'designed-feature',
+        title: 'Add the tag table',
+        fields: {
+          repo: 'example/notes',
+          tell: false,
+          designMode: 'agent',
+          body: '## Design\n\nOne row per note and tag.',
+          acceptance: ['The store keeps a note with its tags.'],
+          waitsFor: [],
+          rollout: null,
+        },
+      },
+    },
+    {
+      kind: 'file',
+      key: 'idea/note-tags/feature/part/tag-search',
+      filing: {
+        key: 'idea/note-tags/feature/part/tag-search',
+        type: 'designed-feature',
+        title: 'Search by tag',
+        fields: {
+          repo: 'example/notes',
+          tell: false,
+          designMode: 'agent',
+          body: '## Design\n\nThe search box reads `tag:`.',
+          acceptance: ['A search for tag:work lists the work notes.'],
+          waitsFor: [
+            {
+              type: 'designed-feature',
+              key: 'idea/note-tags/feature/part/tag-table',
+              filing: {
+                title: 'Add the tag table',
+                fields: {
+                  repo: 'example/notes',
+                  tell: false,
+                  designMode: 'agent',
+                  body: '## Design\n\nOne row per note and tag.',
+                  acceptance: ['The store keeps a note with its tags.'],
+                  waitsFor: [],
+                  rollout: null,
+                },
+              },
+            },
+          ],
+          rollout: null,
+        },
+      },
+    },
+  ]);
+});
+
+test('it builds the feature once each part it waits on has ended', async () => {
+  const item = {
+    key: 'idea/note-tags/feature',
+    type: 'feature',
+    title: 'Tag notes',
+    body: '',
+    fields: {
+      repo: 'example/notes',
+      tell: false,
+      designMode: 'agent',
+      body: 'Let a person tag a note and list the notes with a tag.',
+      acceptance: [],
+      waitsFor: [],
+      rollout: null,
+    },
+  };
+
+  const history = buildHistory(buildFeatureFlow)
+    .done('design', 'design', 'designed', {
+      text: '# Note tags\n\nStore tags in their own table.',
+      location: null,
+      acceptance: ['A person can list the notes with a tag.'],
+      risks: [],
+      parts: [
+        {
+          key: 'tag-table',
+          title: 'Add the tag table',
+          body: '## Design\n\nOne row per note and tag.',
+          acceptance: ['The store keeps a note with its tags.'],
+          blocks: ['item'],
+          blockedBy: [],
+        },
+      ],
+      followUps: [],
+      friction: [],
+    })
+    .filedItemEnded('idea/note-tags/feature/part/tag-table', 'merged');
+
+  const evaluation = await evaluate({ flow: buildFeatureFlow, item, history });
+
+  expect(evaluation.intents.filter((intent) => intent.kind === 'start')).toStrictEqual([
+    {
+      kind: 'start',
+      key: 'build/1',
+      step: 'build',
+      recipe: 'build-feature-v2',
+      state: 'wanted',
+      input: {
+        repo: 'example/notes',
+        title: 'Tag notes',
+        body: 'Let a person tag a note and list the notes with a tag.',
+        acceptance: ['A person can list the notes with a tag.'],
+        design: '# Note tags\n\nStore tags in their own table.',
+        findings: [],
+        notes: [],
+      },
+      continues: null,
+      fields: {},
+    },
+  ]);
+});
+
+test('it holds a feature whose design ends blocked', async () => {
+  const item = {
+    key: 'idea/note-tags/feature',
+    type: 'feature',
+    title: 'Tag notes',
+    body: '',
+    fields: {
+      repo: 'example/notes',
+      tell: false,
+      designMode: 'agent',
+      body: 'Let a person tag a note and list the notes with a tag.',
+      acceptance: [],
+      waitsFor: [],
+      rollout: null,
+    },
+  };
+
+  const history = buildHistory(buildFeatureFlow).done('design', 'design', 'blocked', {
+    reason: 'The owner has to pick where tags live.',
+    friction: [],
+  });
+
+  const evaluation = await evaluate({ flow: buildFeatureFlow, item, history });
+
+  expect(evaluation.verdict).toStrictEqual({ kind: 'hold', reason: 'design blocked', key: null });
+});
+
+test('it carries a feature from its design to merged', async () => {
+  const item = {
+    key: 'idea/note-tags/feature',
+    type: 'feature',
+    title: 'Tag notes',
+    body: '',
+    fields: {
+      repo: 'example/notes',
+      tell: false,
+      designMode: 'agent',
+      body: 'Let a person tag a note and list the notes with a tag.',
+      acceptance: [],
+      waitsFor: [],
+      rollout: null,
+    },
+  };
+
+  const history = buildHistory(buildFeatureFlow)
+    .done('design', 'design', 'designed', {
+      text: '# Note tags\n\nStore tags in their own table.',
+      location: null,
+      acceptance: ['A person can list the notes with a tag.'],
+      risks: [],
+      parts: [],
+      followUps: [],
+      friction: [],
+    })
+    .done('build', 'build/1', 'built', {
+      pullRequest: { repo: 'example/notes', number: 20 },
+      head: 'ccc3333',
+      evidence: [],
+      openItems: [],
+      unusual: null,
+      friction: [],
+    })
+    .done('review', 'review/1', 'passed', { head: 'ccc3333' })
+    .done('changedPaths', 'changed-paths/example/notes/20/ccc3333', 'listed', {
+      head: 'ccc3333',
+      paths: ['src/tags.ts'],
+      truncated: false,
+    })
+    .done('merge', 'merge/ccc3333/1', 'merged', { commit: 'a1b2c3d' });
+
+  const evaluation = await evaluate({ flow: buildFeatureFlow, item, history });
+
+  expect({ intents: evaluation.intents, verdict: evaluation.verdict }).toStrictEqual({
+    intents: [],
+    verdict: { kind: 'end', reason: 'merged' },
+  });
+});
+
+test('it files a part that waits on the feature with a filing that binds to the feature', async () => {
+  const item = {
+    key: 'idea/note-tags/feature',
+    type: 'feature',
+    title: 'Tag notes',
+    body: '',
+    fields: {
+      repo: 'example/notes',
+      tell: false,
+      designMode: 'agent',
+      body: 'Let a person tag a note and list the notes with a tag.',
+      acceptance: [],
+      waitsFor: [],
+      rollout: null,
+    },
+  };
+
+  const history = buildHistory(buildFeatureFlow).done('design', 'design', 'designed', {
+    text: '# Note tags\n\nStore tags in their own table.',
+    location: null,
+    acceptance: ['A person can list the notes with a tag.'],
+    risks: [],
+    parts: [
+      {
+        key: 'tag-colours',
+        title: 'Colour the tags',
+        body: '## Design\n\nEach tag keeps a colour.',
+        acceptance: ['A tag shows its colour.'],
+        blocks: [],
+        blockedBy: ['item'],
+      },
+    ],
+    followUps: [],
+    friction: [],
+  });
+
+  const evaluation = await evaluate({ flow: buildFeatureFlow, item, history });
+
+  expect(evaluation.intents.filter((intent) => intent.kind === 'file')).toStrictEqual([
+    {
+      kind: 'file',
+      key: 'idea/note-tags/feature/part/tag-colours',
+      filing: {
+        key: 'idea/note-tags/feature/part/tag-colours',
+        type: 'designed-feature',
+        title: 'Colour the tags',
+        fields: {
+          repo: 'example/notes',
+          tell: false,
+          designMode: 'agent',
+          body: '## Design\n\nEach tag keeps a colour.',
+          acceptance: ['A tag shows its colour.'],
+          waitsFor: [
+            {
+              type: 'feature',
+              key: 'idea/note-tags/feature',
+              filing: {
+                title: 'Tag notes',
+                fields: {
+                  repo: 'example/notes',
+                  tell: false,
+                  designMode: 'agent',
+                  body: 'Let a person tag a note and list the notes with a tag.',
+                  acceptance: [],
+                  waitsFor: [],
+                  rollout: null,
+                },
+              },
+            },
+          ],
+          rollout: null,
+        },
+      },
+    },
+  ]);
+});
+
+test("it builds a feature keyed like a build step once its part with the round's number ends", async () => {
+  const item = {
+    key: 'build',
+    type: 'feature',
+    title: 'Tag notes',
+    body: '',
+    fields: {
+      repo: 'example/notes',
+      tell: false,
+      designMode: 'agent',
+      body: 'Let a person tag a note.',
+      acceptance: [],
+      waitsFor: [],
+      rollout: null,
+    },
+  };
+
+  const history = buildHistory(buildFeatureFlow)
+    .done('design', 'design', 'designed', {
+      text: '# Note tags',
+      location: null,
+      acceptance: ['A person can tag a note.'],
+      risks: [],
+      parts: [
+        {
+          key: '1',
+          title: 'Add the tag table',
+          body: '## Design\n\nOne row per note and tag.',
+          acceptance: ['The store keeps a note with its tags.'],
+          blocks: ['item'],
+          blockedBy: [],
+        },
+      ],
+      followUps: [],
+      friction: [],
+    })
+    .filedItemEnded('build/part/1', 'merged');
+
+  const evaluation = await evaluate({ flow: buildFeatureFlow, item, history });
+
+  expect({
+    faults: evaluation.faults,
+    starts: evaluation.intents.filter((intent) => intent.kind === 'start'),
+  }).toStrictEqual({
+    faults: [],
+    starts: [
+      {
+        kind: 'start',
+        key: 'build/1',
+        step: 'build',
+        recipe: 'build-feature-v2',
+        state: 'wanted',
+        input: {
+          repo: 'example/notes',
+          title: 'Tag notes',
+          body: 'Let a person tag a note.',
+          acceptance: ['A person can tag a note.'],
+          design: '# Note tags',
+          findings: [],
+          notes: [],
+        },
+        continues: null,
+        fields: {},
+      },
+    ],
+  });
+});

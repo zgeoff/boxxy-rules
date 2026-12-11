@@ -5,9 +5,9 @@ and policy that his boxxy server runs. The deployment is code written with boxxy
 server builds it from `main`, so a merge to `main` changes what boxxy runs with no server deploy. CI
 builds and checks the deployment on every pull request, so a change that fails to build or that
 `boxxy check` faults can't merge. A change that narrows a live contract can still merge; read the
-next section for why. The deployment declares its steps, the recipes that run them, the `idea` and
-`bug` item types with their flows, and the limits and pools.
-[The deployment design](../design/deployment/README.md) holds the parts still to build.
+next section for why. The deployment declares its steps, the recipes that run them, the item types
+with their flows, and the limits and pools. [The deployment design](../design/deployment/README.md)
+holds the parts still to build.
 
 ## The path a change takes
 

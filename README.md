@@ -14,9 +14,11 @@
 his coding agents.
 
 boxxy's server builds the deployment from `main`, so a merge here changes what boxxy runs, with no
-server deploy. The deployment is TypeScript written with boxxy's kit. It triages an idea, then
-builds, reviews and merges a bug, on boxxy's built-in workers. Read
-[the deployment design](./docs/design/deployment/README.md) for the parts still to build.
+server deploy. The deployment is TypeScript written with boxxy's kit. It triages an idea into an
+item of work. It builds, reviews and merges each change, after a design when the change needs one. A
+design or an investigation item ends with its design and builds nothing. The deployment runs on
+boxxy's built-in workers. Read [the deployment design](./docs/design/deployment/README.md) for the
+parts still to build.
 
 ## Packages
 

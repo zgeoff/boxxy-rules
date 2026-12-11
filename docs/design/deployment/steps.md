@@ -96,13 +96,14 @@ model and effort, its prompt, and its skills from the pinned skills source.
 | `audit-v1`         | `audit`         | atc    | opus, medium | 2        | 90 min  |
 | `review-noslop-v1` | `review`        | `proc` | none         | 2        | 45 min  |
 | `changed-paths-v1` | `changed-paths` | `fn`   | none         | 2        | 5 min   |
-| `merge-squash-v1`  | `merge`         | `fn`   | none         | 2        | 240 min |
+| `merge-squash-v1`  | `merge`         | `fn`   | none         | 2        | 30 min  |
 
 `build-<type>-v2` is one recipe per item type that runs a build flow, each in its own flow: bug, feature,
 designed-feature, improvement, chore, refactor, perf and hillclimb. Each is the shared build text
-with the playbook of its type, as `parts/assemble.py` builds them. `again` is `abandoned` on each
-recipe of a step that has that outcome, `failed` on the review and changed-paths recipes, and empty
-on the triage and audit recipes. Give each agent recipe the same skill list as its recipe in
+with the playbook of its type, as `parts/assemble.py` builds them; `improvement` shares the
+feature's playbook. `again` is `abandoned` on each recipe of a step that has that outcome, `failed`
+on the review and changed-paths recipes, and empty on the triage and audit recipes. Give each agent
+recipe the same skill list as its recipe in
 [the last `rules.yaml`](https://github.com/zgeoff/hq/blob/d6656b7d01308a4990cf9da304cac0c3408719e4/rules.yaml).
 
 ### The prompt contract
@@ -136,9 +137,9 @@ End with the step's outcome as structured output in place of the close-out. Drop
 | `review-run`                                | none                         | The noslop review process replaces it.                                                                               |
 | none                                        | `audit`, `audit-v1`          | A new prompt, after the first build. It loads the audit skill that the input names.                                  |
 
-`build-feature-v1` splits in two: `build-feature-v2` builds with no design, and
-`build-designed-feature-v2` builds from the `design` input field. `build-improvement-v2` starts
-from the feature playbook.
+`build-feature-v1` splits in two: `build-feature-v2` builds a feature from the design its flow's
+`design` step returned, and `build-designed-feature-v2` builds one part of a design, from the
+`## Design` section of the part's body. `build-improvement-v2` starts from the feature playbook.
 
 ### The rules every prompt follows
 

@@ -164,65 +164,68 @@ test('it merges the heads that review passed and changed-paths listed, with each
 });
 
 test.each([
-  ['a steering path changed', ['src/save-note.ts', 'README.md'], false],
-  ['changed-paths cut the list short', ['src/save-note.ts'], true],
-])('it reports and waits for a go-ahead when %s', async (_case, paths, truncated) => {
-  const item = {
-    key: 'idea/empty-titles/bug',
-    type: 'bug',
-    title: 'Refuse empty note titles',
-    body: '',
-    fields: {
-      repo: 'example/notes',
-      tell: false,
-      designMode: 'agent',
-      body: 'Saving a note with an empty title stores it with no title.',
-      acceptance: ['A note with an empty title is refused with a message that says why.'],
-      waitsFor: [],
-      rollout: null,
-    },
-  };
-
-  const history = buildHistory(buildBugFlow)
-    .done('build', 'build/1', 'built', {
-      pullRequest: { repo: 'example/notes', number: 12 },
-      head: 'aaa1111',
-      evidence: [],
-      openItems: [],
-      unusual: null,
-      friction: [],
-    })
-    .done('review', 'review/1', 'passed', { head: 'aaa1111' })
-    .done('changedPaths', 'changed-paths/example/notes/12/aaa1111', 'listed', {
-      head: 'aaa1111',
-      paths,
-      truncated,
-    });
-
-  const evaluation = await evaluate({ flow: buildBugFlow, item, history });
-
-  expect({
-    intents: evaluation.intents,
-    verdict: evaluation.verdict,
-    awaits: evaluation.awaits,
-  }).toStrictEqual({
-    intents: [
-      {
-        kind: 'report',
-        key: 'go-ahead/example/notes/12/aaa1111',
-        report: 'goAheadNeeded',
-        value: {
-          pullRequest: { repo: 'example/notes', number: 12 },
-          head: 'aaa1111',
-          paths,
-          reply: 'goAhead',
-        },
+  ['a steering path changed', ['src/save-note.ts', 'README.md'], false, ['README.md']],
+  ['changed-paths cut the list short', ['src/save-note.ts'], true, []],
+])(
+  'it reports only the steering paths and waits for a go-ahead when %s',
+  async (_case, paths, truncated, steeringPaths) => {
+    const item = {
+      key: 'idea/empty-titles/bug',
+      type: 'bug',
+      title: 'Refuse empty note titles',
+      body: '',
+      fields: {
+        repo: 'example/notes',
+        tell: false,
+        designMode: 'agent',
+        body: 'Saving a note with an empty title stores it with no title.',
+        acceptance: ['A note with an empty title is refused with a message that says why.'],
+        waitsFor: [],
+        rollout: null,
       },
-    ],
-    verdict: { kind: 'waiting' },
-    awaits: ['goAhead'],
-  });
-});
+    };
+
+    const history = buildHistory(buildBugFlow)
+      .done('build', 'build/1', 'built', {
+        pullRequest: { repo: 'example/notes', number: 12 },
+        head: 'aaa1111',
+        evidence: [],
+        openItems: [],
+        unusual: null,
+        friction: [],
+      })
+      .done('review', 'review/1', 'passed', { head: 'aaa1111' })
+      .done('changedPaths', 'changed-paths/example/notes/12/aaa1111', 'listed', {
+        head: 'aaa1111',
+        paths,
+        truncated,
+      });
+
+    const evaluation = await evaluate({ flow: buildBugFlow, item, history });
+
+    expect({
+      intents: evaluation.intents,
+      verdict: evaluation.verdict,
+      awaits: evaluation.awaits,
+    }).toStrictEqual({
+      intents: [
+        {
+          kind: 'report',
+          key: 'go-ahead/example/notes/12/aaa1111',
+          report: 'goAheadNeeded',
+          value: {
+            pullRequest: { repo: 'example/notes', number: 12 },
+            head: 'aaa1111',
+            paths: steeringPaths,
+            reply: 'goAhead',
+          },
+        },
+      ],
+      verdict: { kind: 'waiting' },
+      awaits: ['goAhead'],
+    });
+  },
+);
 
 test('it goes on to the merge after the owner gives the go-ahead', async () => {
   const item = {
@@ -717,10 +720,16 @@ test('it builds from the attended design once the design arrives', async () => {
     },
   };
 
-  const history = buildHistory(buildBugFlow).message('designed', {
-    location: 'docs/design/titles.md',
-    acceptance: ['A note with an empty title is refused with a message that says why.'],
-  });
+  const history = await loadHistoryWithSenders(buildBugFlow, item, [
+    {
+      name: 'designed',
+      value: {
+        location: 'docs/design/titles.md',
+        acceptance: ['A note with an empty title is refused with a message that says why.'],
+      },
+      by: 'owner',
+    },
+  ]);
 
   const evaluation = await evaluate({ flow: buildBugFlow, item, history });
 
@@ -742,6 +751,43 @@ test('it builds from the attended design once the design arrives', async () => {
     continues: null,
     fields: {},
   });
+});
+
+test('it skips a design from a caller that is neither the owner nor his lead agent', async () => {
+  const item = {
+    key: 'idea/empty-titles/bug',
+    type: 'bug',
+    title: 'Refuse empty note titles',
+    body: '',
+    fields: {
+      repo: 'example/notes',
+      tell: false,
+      designMode: 'attended',
+      body: 'Saving a note with an empty title stores it with no title.',
+      acceptance: [],
+      waitsFor: [],
+      rollout: null,
+    },
+  };
+
+  const history = await loadHistoryWithSenders(buildBugFlow, item, [
+    {
+      name: 'designed',
+      value: {
+        location: 'docs/design/titles.md',
+        acceptance: ['A note with an empty title is kept as it is.'],
+      },
+      by: 'builder',
+    },
+  ]);
+
+  const evaluation = await evaluate({ flow: buildBugFlow, item, history });
+
+  expect({
+    starts: evaluation.intents.filter((intent) => intent.kind === 'start'),
+    verdict: evaluation.verdict,
+    awaits: evaluation.awaits,
+  }).toStrictEqual({ starts: [], verdict: { kind: 'waiting' }, awaits: ['designed'] });
 });
 
 test('it files each item the bug waits for and builds nothing until it ends', async () => {
