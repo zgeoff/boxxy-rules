@@ -41,35 +41,110 @@ test.each<[string, z.ZodType, unknown]>([
   expect(schema.parse(sample)).toStrictEqual(sample);
 });
 
-test.each<[string, z.ZodType, unknown]>([
-  [
-    'designed with a part whose key starts with a hyphen',
-    design.outcomes.designed,
-    {
+interface LinkedParts {
+  readonly scaffold: Record<string, unknown>;
+  readonly alerts: Record<string, unknown>;
+}
+
+function setupTest() {
+  const linked: LinkedParts = {
+    scaffold: {
+      key: 'scaffold',
+      title: 'Add the alerts scaffold',
+      body: 'The scaffold both the item and the alerts part build on.',
+      acceptance: [],
+      blocks: ['item', 'alerts'],
+      blockedBy: [],
+    },
+    alerts: {
+      key: 'alerts',
+      title: 'Send an alert for an empty title',
+      body: 'An alert goes out when a note is refused.',
+      acceptance: [],
+      blocks: [],
+      blockedBy: ['scaffold'],
+    },
+  };
+
+  return {
+    buildDesigned: (edit: (parts: LinkedParts) => readonly unknown[]) => ({
       text: '# Refuse empty titles',
       location: null,
       acceptance: [],
       risks: [],
-      parts: [
-        {
-          key: '-hint',
-          title: 'Show the title rule',
-          body: 'The editor says a title is required.',
-          acceptance: [],
-          blocks: [],
-          blockedBy: [],
-        },
-      ],
+      parts: edit(linked),
       followUps: [],
       friction: [],
-    },
+    }),
+  };
+}
+
+test('it parses parts that link to each other and to the item with no loop', () => {
+  const ctx = setupTest();
+  const sample = ctx.buildDesigned((linked) => [linked.scaffold, linked.alerts]);
+
+  expect(design.outcomes.designed.safeParse(sample)).toStrictEqual({
+    success: true,
+    data: sample,
+  });
+});
+
+test.each<[string, (parts: LinkedParts) => readonly unknown[], readonly (string | number)[]]>([
+  [
+    'a part whose key starts with a hyphen',
+    (linked) => [linked.scaffold, { ...linked.alerts, key: '-alerts' }],
+    ['parts', 1, 'key'],
   ],
-  ['blocked with no reason', design.outcomes.blocked, { friction: [] }],
+  [
+    'a part whose key is the one that names the item',
+    (linked) => [linked.scaffold, { ...linked.alerts, key: 'item' }],
+    ['parts', 1, 'key'],
+  ],
+  [
+    'two parts that share a key',
+    (linked) => [linked.scaffold, { ...linked.alerts, key: 'scaffold' }],
+    ['parts', 1, 'key'],
+  ],
+  [
+    'a part that waits on a key no part has',
+    (linked) => [linked.scaffold, { ...linked.alerts, blockedBy: ['scaffold', 'store'] }],
+    ['parts', 1, 'blockedBy', 1],
+  ],
+  [
+    'a part that blocks a key no part has',
+    (linked) => [{ ...linked.scaffold, blocks: ['item', 'alert'] }, linked.alerts],
+    ['parts', 0, 'blocks', 1],
+  ],
+  [
+    'two parts that wait on each other',
+    (linked) => [{ ...linked.scaffold, blockedBy: ['alerts'] }, linked.alerts],
+    ['parts'],
+  ],
+  [
+    'a part that both blocks and waits on the item',
+    (linked) => [{ ...linked.scaffold, blockedBy: ['item'] }, linked.alerts],
+    ['parts'],
+  ],
+  [
+    'a part that waits on itself',
+    (linked) => [linked.scaffold, { ...linked.alerts, blockedBy: ['scaffold', 'alerts'] }],
+    ['parts'],
+  ],
+])('it refuses designed with %s', (_case, edit, path) => {
+  const ctx = setupTest();
+  const result = design.outcomes.designed.safeParse(ctx.buildDesigned(edit));
+
+  expect(result.error?.issues).toPartiallyContain({ path });
+});
+
+test.each<[string, z.ZodType, unknown, readonly string[]]>([
+  ['blocked with no reason', design.outcomes.blocked, { friction: [] }, ['reason']],
   [
     'abandoned with a reason that is not text',
     design.outcomes.abandoned,
     { reason: 3, friction: [] },
+    ['reason'],
   ],
-])('it refuses %s', (_case, schema, value) => {
-  expect(schema.safeParse(value).success).toBeFalse();
+])('it refuses %s', (_case, schema, value, path) => {
+  expect(schema.safeParse(value).error?.issues).toPartiallyContain({ path });
 });

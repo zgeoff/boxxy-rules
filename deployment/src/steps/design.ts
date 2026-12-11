@@ -12,8 +12,6 @@ const input = z.object({
   acceptance: lines,
 });
 
-// One part of a split feature, filed ready to build. `blocks` and `blockedBy` name the other parts
-// by key, and this item as `item`.
 const part = z.object({
   key: z.string().regex(/^[a-z0-9][a-z0-9-]*$/u),
   title: z.string(),
@@ -23,15 +21,18 @@ const part = z.object({
   blockedBy: lines,
 });
 
-// `text` is the design, the plan or the answers, as markdown. `location` is where the design was
-// committed, when it was. `risks` are the risks the design accepts. `followUps` are suggested
-// items, none of which the flow files.
+const parts = z.array(part).superRefine((list, ctx) => {
+  for (const issue of collectPartIssues(list)) {
+    ctx.addIssue({ code: 'custom', path: [...issue.path], message: issue.message });
+  }
+});
+
 const designed = z.object({
   text: z.string(),
   location: z.string().nullable(),
   acceptance: lines,
   risks: lines,
-  parts: z.array(part),
+  parts,
   followUps: z.array(openItem),
   friction,
 });
@@ -39,9 +40,117 @@ const designed = z.object({
 const blocked = z.object({ reason: z.string(), friction });
 const abandoned = z.object({ reason: z.string(), friction });
 
-// The design, the plan and the investigation recipes all run this step.
 export const design = defineStep({
   name: 'design',
   input,
   outcomes: { designed, blocked, abandoned },
 });
+
+interface PartIssue {
+  readonly path: readonly (string | number)[];
+  readonly message: string;
+}
+
+const designedItem = 'item';
+
+type Part = z.infer<typeof part>;
+
+function collectPartIssues(list: readonly Part[]): PartIssue[] {
+  const issues: PartIssue[] = [];
+
+  const keys = new Set<string>();
+
+  for (const [index, { key }] of list.entries()) {
+    if (key === designedItem) {
+      issues.push({ path: [index, 'key'], message: `"${designedItem}" names the item itself` });
+    } else if (keys.has(key)) {
+      issues.push({ path: [index, 'key'], message: `another part has the key "${key}"` });
+    }
+
+    keys.add(key);
+  }
+
+  for (const [index, entry] of list.entries()) {
+    for (const field of ['blocks', 'blockedBy'] as const) {
+      for (const [linkIndex, name] of entry[field].entries()) {
+        if (name !== designedItem && !keys.has(name)) {
+          issues.push({
+            path: [index, field, linkIndex],
+            message: `no part has the key "${name}"`,
+          });
+        }
+      }
+    }
+  }
+
+  const loop = findLoop(collectWaits(list));
+
+  if (loop !== null) {
+    issues.push({ path: [], message: `the links make a loop: ${loop.join(' -> ')}` });
+  }
+
+  return issues;
+}
+
+function findLoop(waits: ReadonlyMap<string, readonly string[]>): string[] | null {
+  const settled = new Set<string>();
+
+  const trail: string[] = [];
+
+  const visit = (key: string): string[] | null => {
+    const start = trail.indexOf(key);
+
+    if (start !== -1) {
+      return [...trail.slice(start), key];
+    }
+
+    if (settled.has(key)) {
+      return null;
+    }
+
+    trail.push(key);
+
+    for (const next of waits.get(key) ?? []) {
+      const loop = visit(next);
+
+      if (loop !== null) {
+        return loop;
+      }
+    }
+
+    trail.pop();
+    settled.add(key);
+
+    return null;
+  };
+
+  for (const key of waits.keys()) {
+    const loop = visit(key);
+
+    if (loop !== null) {
+      return loop;
+    }
+  }
+
+  return null;
+}
+
+function collectWaits(list: readonly Part[]): Map<string, string[]> {
+  const waits = new Map<string, string[]>();
+
+  const addWait = (first: string, then: string): void => {
+    waits.set(first, [...(waits.get(first) ?? []), then]);
+  };
+
+  for (const entry of list) {
+    for (const name of entry.blocks) {
+      addWait(entry.key, name);
+    }
+
+    for (const name of entry.blockedBy) {
+      addWait(name, entry.key);
+    }
+  }
+
+  return waits;
+}
