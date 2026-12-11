@@ -34,7 +34,7 @@ flowchart LR
 - `audit` runs the `audit` flow, and reports `followUps`.
 
 Every flow also binds boxxy's `item.held` fact to the lead agent, so each hold reaches the owner.
-Each binding uses [the atc reporter](./plugins.md#the-atc-reporter), whose settings name the lead
+Each binding uses [the atc reporter](../../architecture/plugins.md#the-atc-reporter), whose settings name the lead
 agent's session. Until that reporter is built, each binding uses `@boxxy/reporter-jsonl`, as set out
 in [the build order](./README.md#build-order).
 
@@ -155,7 +155,7 @@ The steering paths are built. Read [the go-ahead](../../architecture/flows.md#th
 ```ts
 // deployment/src/policy/limits.ts
 export const limits = [
-  defineLimit({ name: 'agent-sessions', max: 7, counts: { worker: [agentSession, atcSession] } }),
+  defineLimit({ name: 'agent-sessions', max: 7, counts: { worker: atcSession } }),
   defineLimit({ name: 'reviews', max: 4, counts: { step: review } }),
   defineLimit({ name: 'merges', max: 20, counts: { step: merge } }), // a merge waiting on CI holds no session
 ];
@@ -231,6 +231,6 @@ export const pools = [triage, design, build, review, changedPaths, merge, audit]
 
 - The steps' contracts and prompts: [steps](./steps.md).
 - How a report reaches the lead agent, and how the lead agent sends a message:
-  [plug-ins](./plugins.md) and the lead agent's own skill.
+  [plug-ins](../../architecture/plugins.md) and the lead agent's own skill.
 - A mechanical rollout that needs no agent, such as a file sync: another recipe for the child's
   `build`, run as a process through `proc`, added when one is needed.

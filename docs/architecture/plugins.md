@@ -12,20 +12,23 @@ deployment's bundle can import it. The `/server` entry holds every command, netw
 credential, and only the owner's server install imports it. Two more plug-ins, with a `/server`
 entry only, are [the doors](#the-doors), which name the caller of each server call.
 
-`@zgeoff/boxxy-atc` serves no step. Its reporter, `atc-message`, sends boxxy's reports to an atc
-session, such as the lead agent's, as atc messages. The server install doesn't add it yet, so its
-edge in the diagram is dashed.
+`@zgeoff/boxxy-atc` serves no step. Its worker, `atc-session`, runs each agent attempt as a headless
+Claude Code session that atc hosts on an imp, and every agent recipe runs on it. Its reporter,
+`atc-message`, sends boxxy's reports to an atc session, such as the lead agent's, as atc messages.
+The server install doesn't add the plug-in yet, so its edge in the diagram is dashed.
 
 ```mermaid
 flowchart LR
   deployment --> noslopMain["@zgeoff/boxxy-noslop"]
   deployment --> pathsMain["@zgeoff/boxxy-paths"]
+  deployment --> atcMain["@zgeoff/boxxy-atc"]
   install[server install] --> noslopServer["@zgeoff/boxxy-noslop/server"]
   install --> pathsServer["@zgeoff/boxxy-paths/server"]
   install -.-> atcServer["@zgeoff/boxxy-atc/server"]
   noslopServer -->|"noslop review --report github --json"| noslop
   pathsServer -->|"REST, read-only token"| github[GitHub]
-  atcServer -->|"session.message, message scope"| gateway[atc's gateway]
+  atcServer -->|"spawn, submit, get, kill, forget, message"| gateway[atc's gateway]
+  gateway --> imp[Claude Code in an imp]
   install --> impAuth["@zgeoff/boxxy-imp-auth/server"]
   install --> passkey["@zgeoff/boxxy-passkey/server"]
 ```
@@ -77,6 +80,10 @@ into one usage entry per provider and model, with no cost, because noslop prices
 counts an input token read from the cache apart from its input count, and boxxy counts it inside, so
 the reader adds the two.
 
+noslop can post its review of a head newer than the build's before the flow refuses that result. The
+review is of real code on the pull request, so it reaches the owner as one extra review comment, and
+the next round reviews the head again.
+
 ## The changed-paths function
 
 The function reads the pull request, and ends `failed` at once when its head is not the requested
@@ -87,6 +94,118 @@ counts more changed files than the comparison lists, because a comparison lists 
 Both outcomes report the pull request as touched, as `github:pull_request:<id>` with GitHub's own
 id. Put the listed head in the merge's `heads`, so the merge refuses a head pushed after the
 function listed.
+
+## The atc worker
+
+The worker joins boxxy to atc: boxxy sees an attempt and its outcome, and atc owns the session, its
+turns and its machine. A durable runtime, such as pi-durable, runs behind atc's agent port, so in
+boxxy it is the same worker with another atc agent entry. A recipe on the worker sets these:
+
+| Setting  | What it names                                                                   |
+| -------- | ------------------------------------------------------------------------------- |
+| `agent`  | an atc agent entry, which holds the harness, its credential and its GitHub role |
+| `target` | the atc target the session runs on, such as an imp target                       |
+| `model`  | the model, which atc checks against what the agent entry allows                 |
+| `effort` | `low`, `medium`, `high` or `max`                                                |
+| `prompt` | a prompt file in the deployment; its template reads the run's input             |
+| `skills` | skill names from the pinned skills source                                       |
+| `tools`  | the agent's whole built-in tool inventory                                       |
+
+Set the skills source once, in the deployment's settings for the plug-in:
+`{ 'boxxy-atc': { skills: { source, ref } } }`, with `ref` a full commit hash. The worker passes
+each recipe skill to atc as the folder `<skillsRoot>/<ref>/skills/<name>`, so keep the source
+checked out at each pinned commit under `skillsRoot` on the atc daemon's host. boxxy's dispatch
+writes the prompt's content hash and the plug-in's settings into each attempt's `RanWith.inputs`, so
+the record names the prompt and the skills pin each attempt ran with.
+
+Each port call is one of atc's fleet calls, through the gateway:
+
+| Port call              | Fleet call                                                                          |
+| ---------------------- | ----------------------------------------------------------------------------------- |
+| `start`                | `session.spawn` with `mode: 'headless'` and `idempotencyKey` set to the attempt id  |
+| `start` with continues | `session.submit` to the earlier attempt's session, keyed by the new attempt's id    |
+| `read`                 | `session.get` for the attempt's session, at the attempt's own turn                  |
+| `stop`                 | `session.kill`, which the fleet always sends stop-only, so the session stays listed |
+| `forget`               | `session.forget` with `stop: true`                                                  |
+
+- The spawn passes the recipe's `agent`, `target`, `model`, `effort`, `skills` and `tools`, the
+  prompt rendered from the run's input, and the request's `outcomes`, unchanged, as `outputSchema`.
+- The spawn passes `workspace: { kind: 'git', url, ref }` at the repo's default branch on a fresh
+  start, and `{ kind: 'git', url, sha }` at the recorded `startCommit` on a rerun; the worker
+  records the sha atc checked out as `startCommit`. atc's `ref` takes a branch by name and resolves
+  no default, so the worker reads each repo's default branch from GitHub once, with the read-only
+  token in its configuration.
+- An item has one atc session for each chain of attempts that continue each other. A start with
+  `continues` submits a turn to the session of the attempt it continues. An attempt is one turn: the
+  worker names the attempt's session `<atc session>#<turn>`, and `read` reads that turn alone, also
+  after a later submit or a server restart.
+- A submit to a session that is gone, `no_such_session` or `session_dead`, spawns a fresh session
+  under the same key instead, from the run's input, and sets `fresh: 'true'` in `recorded`.
+- On a try, the worker adds a line after the rendered prompt: "This run is on the try <id>. Push
+  only to branches under try/<id>/, and open each pull request as a draft labelled try." The same
+  line goes in boxxy's SDK worker. The session runs on the recipe's target, on a try as well.
+- The `recorded` bag holds `repo`, `startCommit`, `sessionId`, `turn` and `imp`, the name of the
+  session's imp.
+- The worker refuses a start with `other`, before it calls atc, when the run names no repo, or the
+  recipe names skills and the deployment names no skills source.
+
+`read` answers by the turn's state and its end. It reads with `session.get`, on dispatch's schedule,
+and subscribes to no event:
+
+| The turn                                     | `read` answers                                                    |
+| -------------------------------------------- | ----------------------------------------------------------------- |
+| queued or running                            | `going`, with the session's last activity and usage `unavailable` |
+| ended `result`                               | `done`, with `output.result`'s outcome and value, and the usage   |
+| ended `result` with no `output.result`       | `failed`                                                          |
+| ended `failed` with `agent_error`            | `failed`, with the detail and the usage when the end carries one  |
+| ended `failed` with `usage_limit`            | `usage-limit`, so dispatch returns the attempt                    |
+| ended `failed` with `no_result`              | `failed`, as `agent_error`                                        |
+| ended `failed` with `stopped`                | `failed`; only boxxy's own `stop` ends a turn this way            |
+| ended `failed` with `process_lost`           | `gone`, so dispatch returns the attempt as `lost`                 |
+| the session isn't listed (`no_such_session`) | `gone`                                                            |
+| the attempt has no session yet               | `gone`, so dispatch sends the start again under the same key      |
+
+`read` maps the turn's usage by model to boxxy's usage. atc answers each turn's own usage, so the
+worker subtracts nothing. atc counts cache reads and writes apart from the input tokens, and boxxy
+counts them inside, so the worker adds the two. `costUsd` is the harness's list price, and the
+worker passes it as one. `read` reports no `touched`: an agent's outcome names a pull request by
+repo and number, never by GitHub's own id.
+
+A start answers atc's refusals this way:
+
+| atc answers                                                                                                   | The start answers                                                 |
+| ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `target_unavailable`, `host_unavailable`, `broker_not_ready`, `github_unavailable`, `clone_failed`            | `host-unavailable`, so the attempt is returned and spends nothing |
+| `idempotency_key_unknown`, because atc started nothing under the key                                          | `host-unavailable`, and the next attempt starts under its own key |
+| `daemon_unavailable`, `connection_lost`, `timeout`, `outcome_unknown`, a 5xx that names no code, or no answer | `unknown`                                                         |
+| any other code, such as `unknown_target`, `unsupported_operation`, `credential_missing` or an `auth_` code    | `other`, so the attempt fails and the item goes on hold           |
+
+After `unknown`, dispatch reads the attempt, which has no session yet, so `read` answers `gone`, and
+dispatch sends the start again under the same attempt id. atc answers the resend with the session
+and turn that the first send started. A GitHub read of the default branch that fails answers
+`host-unavailable` too. `stop` and `forget` answer `absent` for `no_such_session`. When `forget`
+answers with a confirm token, because the forget would destroy the session's imp, the worker sends
+the token back.
+
+A recipe picks its GitHub role through the atc agent entry it names. The deployment names two
+entries and one target:
+
+| Entry or target | Recipes                                                           | What the atc daemon's config holds for it                                                       |
+| --------------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `boxxy-read`    | triage                                                            | a Claude Code entry whose `github-app` auth profile holds a read role, with `repos: 'all'`      |
+| `boxxy-build`   | each build recipe, and the design, plan and investigation recipes | a Claude Code entry whose `github-app` auth profile holds a build role, with `repos: 'session'` |
+| `imp`           | every agent recipe                                                | an imp target                                                                                   |
+
+Each role is an impz `github-app` secret with its own permissions. A `session` profile scopes its
+grant to the run's repo. Until impz mints installation tokens scoped by grant, the grant also allows
+`/graphql`, so an agent can use `gh pr` and `gh issue` on any repo the App's installation covers.
+Anything an agent does shows in GitHub under the App's name, and the owner puts it right by
+narrowing or revoking the installation. The risk goes once impz scopes its tokens by grant.
+
+A daemon restart loses each headless turn in flight. The attempt reads `gone` or `lost`, dispatch
+returns it, and it runs again, each shown in the record. A stopped turn's tokens count on the
+session's next turn, which is the next attempt of the same item, so the item's cost stays right and
+only the split between its attempts shifts.
 
 ## The atc reporter
 
@@ -134,8 +253,10 @@ fact about a try item, so a try never reaches the session.
 Pass the review body from `buildNoslopReviewBody({ env })` to the process worker's `workerProcess`,
 with the other process bodies. Add `paths({ token })` to the install's plug-ins the way you add
 `@boxxy/github`'s server plug-in. Give it a token that reads the pull requests and the contents of
-every repo a flow names, and writes nothing. Add `atc({ url, token })` with atc's gateway URL and a
-bearer token whose atc grant holds the `message` scope.
+every repo a flow names, and writes nothing. Add `atc({ url, token, skillsRoot, githubToken })` with
+atc's gateway URL, a bearer token whose atc grant holds the `spawn`, `read`, `kill` and `message`
+scopes, the folder on the atc daemon's host that holds the skills checkouts, and a GitHub token that
+reads the metadata of every repo a flow names and writes nothing.
 
 ## The doors
 
@@ -258,12 +379,17 @@ is the test process's one mock network, from the bun test preload, with the fake
 `@zgeoff/boxxy-paths/test-utils/github-handlers` exports. In each test, seed the pull requests that
 the fake answers with.
 
-The atc reporter's tests run the real gateway client against a stand-in gateway that
-`@zgeoff/boxxy-atc/test-utils/atc-gateway-handlers` exports. The stand-in serves `session.message`
-through atc's own fleet contract. Like atc, it posts one message per grant and idempotency key,
-answers `idempotency_conflict` for a key resent with another session or text, and answers
-`no_such_session` for a session ID that isn't qualified. In each test, seed the grant and the
-sessions it answers for.
+The atc plug-in's tests run the real gateway client against a stand-in gateway that
+`@zgeoff/boxxy-atc/test-utils/atc-gateway-handlers` exports. The stand-in serves the headless
+session calls and `session.message` through atc's own fleet contract. Like atc, it holds each keyed
+spawn, submit and message once per grant and key, answers a resend with the first send's answer, and
+answers `idempotency_conflict` for a key resent with another payload. In each test, seed the grant,
+the repos and the sessions it answers for, end a headless turn with `endAtcTurn`, and make a call
+fail with `refuseAtcCall`. The fake GitHub answers the worker's read of a repo's default branch,
+from the repos a test seeds with `seedRepo`.
+
+The bug flow's tests run triage and the build on the atc worker against the stand-in, with each
+start request built from the flow's evaluation as dispatch builds it.
 
 The pepys plug-in's tests run pepys's real ingest routes over a fact log in memory, with
 `createIngestStandIn`, and its cost query reads only what ingest stored, through pepys's test store.

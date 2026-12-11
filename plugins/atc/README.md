@@ -11,8 +11,8 @@
   </p>
 </div>
 
-**@zgeoff/boxxy-atc** sends an atc session one atc message for each boxxy report, item hold or item
-end that a flow binds to it.
+**@zgeoff/boxxy-atc** runs each boxxy agent attempt as a headless atc session, and sends an atc
+session one atc message for each boxxy report, item hold or item end that a flow binds to it.
 
 ## Install
 
@@ -22,27 +22,49 @@ bun add @zgeoff/boxxy-atc
 
 ## Usage
 
-List the plug-in in the deployment, and bind a flow's reports and facts to `atcMessage` with the
-session that receives them. Name the session by the qualified ID that atc's `session.list` returns,
-`<daemon>.<incarnation>.<local-id>`, because the gateway answers `no_such_session` for any other
-form:
+List the plug-in in the deployment, with the skills source its recipes load skills from, pinned to a
+full commit hash. Run a recipe on `atcSession`, with the atc agent entry and target it runs as:
 
 ```ts
-import { atcMessage, atcPlugin } from '@zgeoff/boxxy-atc';
+import { atcSession } from '@zgeoff/boxxy-atc';
+
+const triageRecipe = defineRecipe(triage, {
+  name: 'triage-v1',
+  worker: atcSession,
+  settings: {
+    agent: 'triage-agent',
+    target: 'imp',
+    model: 'claude-opus-5-5',
+    effort: 'medium',
+    prompt: 'prompts/triage-v1.md',
+    skills: ['work-items'],
+    tools: ['Read', 'Grep'],
+  },
+  attempts: 2,
+  timeoutMinutes: 20,
+});
+```
+
+Bind a flow's reports and facts to `atcMessage` with the session that receives them, by the
+qualified ID that atc's `session.list` returns, `<daemon>.<incarnation>.<local-id>`:
+
+```ts
+import { atcMessage } from '@zgeoff/boxxy-atc';
 
 const toLead = { via: atcMessage, settings: { session: 'home.3c9a71d2.lead' } };
 ```
 
-Add the server plug-in to the server install, with atc's gateway URL and a token whose grant holds
-the `message` scope:
+Add the server plug-in to the server install. Read the plug-ins doc for each field of its
+configuration:
 
 ```ts
 import { atc } from '@zgeoff/boxxy-atc/server';
 
-const atcServer = atc({ url: atcGatewayURL, token: atcMessageToken });
+const atcServer = atc({ url: atcGatewayURL, token: atcToken, skillsRoot, githubToken });
 ```
 
 ## Documentation
 
-Read [the plug-ins doc](https://github.com/zgeoff/hq/blob/main/docs/architecture/plugins.md) for
-what each message holds and how the reporter answers atc's errors.
+Read [the plug-ins doc](https://github.com/zgeoff/hq/blob/main/docs/architecture/plugins.md) for how
+the worker maps boxxy's worker port to atc's calls, what each message holds, and how each answers
+atc's errors.
