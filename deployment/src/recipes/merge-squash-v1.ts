@@ -7,5 +7,5 @@ export const mergeSquashV1 = defineRecipe(merge, {
   settings: { method: 'squash' },
   attempts: 2,
   again: ['stalled'],
-  timeoutMinutes: 240,
+  timeoutMinutes: 30,
 });

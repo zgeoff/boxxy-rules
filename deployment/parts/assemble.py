@@ -14,23 +14,51 @@ parts = root / "parts"
 OPENINGS = {
     "bug": "Fix this bug in {{ repo }} and open a pull request.",
     "feature": "Build this in {{ repo }} and open a pull request.",
+    "designed-feature": "Build this design in {{ repo }} and open a pull request.",
+    "improvement": "Improve this in {{ repo }} and open a pull request.",
     "chore": "Do this maintenance in {{ repo }} and open a pull request.",
     "refactor": "Refactor this code in {{ repo }} and open a pull request.",
     "perf": "Make this faster in {{ repo }} and open a pull request.",
     "hillclimb": "Move this number to its target in {{ repo }} and open a pull request.",
 }
 
+# Each version's head and tail, and the playbook part each kind of that version reads. A v2 playbook
+# drops the v1 wording that called boxxy to close out.
 VERSIONS = {
-    "v1": ("build-head.md", "build-tail.md", list(OPENINGS)),
-    "v2": ("build-head-v2.md", "build-tail-v2.md", ["bug"]),
+    "v1": (
+        "build-head.md",
+        "build-tail.md",
+        {
+            "bug": "playbook-bug.md",
+            "feature": "playbook-feature.md",
+            "chore": "playbook-chore.md",
+            "refactor": "playbook-refactor.md",
+            "perf": "playbook-perf.md",
+            "hillclimb": "playbook-hillclimb.md",
+        },
+    ),
+    "v2": (
+        "build-head-v2.md",
+        "build-tail-v2.md",
+        {
+            "bug": "playbook-bug.md",
+            "feature": "playbook-feature-v2.md",
+            "designed-feature": "playbook-designed-feature-v2.md",
+            "improvement": "playbook-feature-v2.md",
+            "chore": "playbook-chore.md",
+            "refactor": "playbook-refactor.md",
+            "perf": "playbook-perf.md",
+            "hillclimb": "playbook-hillclimb-v2.md",
+        },
+    ),
 }
 
-for version, (head_name, tail_name, kinds) in VERSIONS.items():
+for version, (head_name, tail_name, playbooks) in VERSIONS.items():
     head = (parts / head_name).read_text()
     tail = (parts / tail_name).read_text()
 
-    for kind in kinds:
-        steps = (parts / f"playbook-{kind}.md").read_text()
+    for kind, playbook in playbooks.items():
+        steps = (parts / playbook).read_text()
         text = OPENINGS[kind] + " " + head.rstrip("\n") + "\n\n" + steps + "\n" + tail
         (root / "prompts" / f"build-{kind}-{version}.md").write_text(text)
         print(kind, version, len(text.splitlines()))
