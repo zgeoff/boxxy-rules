@@ -52,6 +52,20 @@ export function readNoslopResult(exit: ProcessExit): ReviewOutcome {
   const result = parsed.data;
   const usage = { kind: 'reported', models: collectModelUsage(result.calls), cost: null } as const;
 
+  // noslop prints its result before its reporters run, and exits 1 when one fails, so a readable
+  // result with a failed exit is a review that noslop didn't post.
+  if (exit.code !== 0) {
+    return {
+      result: {
+        outcome: 'failed',
+        value: {
+          reason: `noslop exited ${exit.code} after its review of ${result.head}. Its last error line: ${getLastErrorLine(exit)}`,
+        },
+      },
+      usage,
+    };
+  }
+
   if (result.failedCalls.length > 0) {
     const reasons = result.failedCalls.map((call) => `${call.id}: ${call.reason}`).join('; ');
 
@@ -85,9 +99,11 @@ function parseJSONText(text: string): unknown {
 }
 
 function buildUnreadReason(exit: ProcessExit, problem: string): string {
-  const lastError = exit.stderr.trim().split('\n').at(-1) ?? '';
+  return `noslop exited ${exit.code} with no review result it could read (${problem}). Its last error line: ${getLastErrorLine(exit)}`;
+}
 
-  return `noslop exited ${exit.code} with no review result it could read (${problem}). Its last error line: ${lastError}`;
+function getLastErrorLine(exit: ProcessExit): string {
+  return exit.stderr.trim().split('\n').at(-1) ?? '';
 }
 
 type NoslopResult = z.output<typeof noslopResultSchema>;

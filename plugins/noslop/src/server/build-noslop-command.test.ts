@@ -4,7 +4,7 @@ import { buildNoslopCommand } from './build-noslop-command.ts';
 test.each<[string, boolean, string]>([
   ['the fixes only', true, '--fixes-only'],
   ['the whole pull request', false, '--full'],
-])('it reviews %s, with no head', (_case, fixes, mode) => {
+])('it reviews %s and posts on GitHub, with no head', (_case, fixes, mode) => {
   const command = buildNoslopCommand({
     pullRequest: { repo: 'acme/kettle', number: 12 },
     head: '2222222222222222222222222222222222222222',
@@ -20,6 +20,8 @@ test.each<[string, boolean, string]>([
     '--repo',
     'acme/kettle',
     mode,
+    '--report',
+    'github',
     '--json',
   ]);
 });

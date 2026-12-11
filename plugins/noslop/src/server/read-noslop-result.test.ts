@@ -117,6 +117,24 @@ test.each<[string, ProcessExit, ReturnType<typeof readNoslopResult>]>([
       usage: { kind: 'reported', models: [], cost: null },
     },
   ],
+  [
+    'a review that its GitHub reporter failed to post as failed',
+    {
+      code: 1,
+      stdout: buildMockNoslopResult(),
+      stderr: 'the github reporter failed: GitHub answered 502\n',
+    },
+    {
+      result: {
+        outcome: 'failed',
+        value: {
+          reason:
+            'noslop exited 1 after its review of 2222222222222222222222222222222222222222. Its last error line: the github reporter failed: GitHub answered 502',
+        },
+      },
+      usage: { kind: 'reported', models: [], cost: null },
+    },
+  ],
 ])('it reads %s', (_case, exit, expected) => {
   expect(readNoslopResult(exit)).toStrictEqual(expected);
 });
