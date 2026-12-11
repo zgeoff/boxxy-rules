@@ -124,8 +124,8 @@ Until then the deployment declares no `audit` item type, step, recipe or pool, a
 
 ## Constraints
 
-- The deployment imports only `@boxxy/kit`, zod, `@boxxy/github`'s main entry and the main entries
-  of the plug-ins in this repo; its tests also import `@boxxy/testing`. boxxy's check refuses a
+- The deployment imports only `@boxxy/kit`, zod, `@boxxy/github`'s main entry, the main entries of
+  `@boxxy/worker-agent-sdk`, `@boxxy/reporter-jsonl` and the plug-ins in this repo; its tests also import `@boxxy/testing`. boxxy's check refuses a
   bundle that imports a `/server` entry.
 - A step's outcome schemas only grow once a version with the step is live. A change of meaning takes
   a new step name.

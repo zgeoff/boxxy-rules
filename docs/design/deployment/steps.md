@@ -96,7 +96,7 @@ model and effort, its prompt, and its skills from the pinned skills source.
 | `audit-v1`         | `audit`         | atc    | opus, medium | 2        | 90 min  |
 | `review-noslop-v1` | `review`        | `proc` | none         | 2        | 45 min  |
 | `changed-paths-v1` | `changed-paths` | `fn`   | none         | 2        | 5 min   |
-| `merge-squash-v1`  | `merge`         | `fn`   | none         | 2        | 240 min |
+| `merge-squash-v1`  | `merge`         | `fn`   | none         | 2        | 30 min  |
 
 `build-<type>-v2` is one recipe per item type that runs a build flow, each in its own flow: bug, feature,
 designed-feature, improvement, chore, refactor, perf and hillclimb. Each is the shared build text

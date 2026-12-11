@@ -1,20 +1,33 @@
 # Flows
 
 The deployment routes each item to a flow by its item type, and the flow puts the
-[steps](./steps.md) in order. An `idea` runs triage and files the item it becomes. A `bug` runs
-rounds of build, review and changed-paths until a merge lands it, or until it needs the owner. Most
-items end silently. The owner hears of an item only through a report or a hold, and every flow binds
-both to `@boxxy/reporter-jsonl`, so each one lands as a line in that reporter's file. He reads the
-file, and answers a report with `boxxy item send`. Run the server at boxxy 0.9.5 or later: an older
-server starts no item and sends no report.
+[steps](./steps.md) in order. An `idea` runs triage and files the item it becomes. Each item type
+that builds runs rounds of build, review and changed-paths until a merge lands it, or until it needs
+the owner, and a `feature` runs the design step first. A `design` or an `investigation` ends with
+its design and builds nothing. A `rollout` files one item per repo and reports once they have all
+ended. Most items end silently.
+
+The owner hears of an item only through a report or a hold, and every flow binds both to
+`@boxxy/reporter-jsonl`, so each one lands as a line in that reporter's file. He reads the file, and
+answers a report with `boxxy item send`. Run the server at boxxy 0.9.5 or later: an older server
+starts no item and sends no report.
 
 ```mermaid
 flowchart LR
   idea[idea] --> triage
-  triage -->|"accepted"| bug[bug]
+  triage -->|"accepted"| buildType["bug, improvement, chore, refactor, perf, hillclimb"]
+  triage -->|"accepted"| feature[feature]
+  triage -->|"accepted"| designOnly["design, investigation"]
   triage -->|"needs-owner"| question[question report, answer message]
   question --> triage
-  bug --> round["round: build, review, changed-paths"]
+  feature --> design[design step]
+  design -->|"parts"| designedFeature[designed-feature]
+  design --> round
+  designOnly --> followUps[followUps report]
+  rollout[rollout] -->|"one child per repo"| buildType
+  rollout --> summary[summary report]
+  buildType --> round["round: build, review, changed-paths"]
+  designedFeature --> round
   round -->|"steering path"| goAhead[goAheadNeeded report, goAhead message]
   round --> merge
   goAhead --> merge
@@ -27,17 +40,25 @@ the review and changed-paths steps.
 ## Item types and their fields
 
 An item type owns its items' fields and names the flow they run. `idea` takes the repo, `tell`, the
-design mode and `urgent`. `bug` takes the build flow's input with `urgent` added. Only the pools
-read `urgent`, so add it to each item type's schema and keep it out of every flow's input.
+design mode and `urgent`. `rollout` takes the repos, the item type of its children, the change and
+`urgent`. Every other item type takes the build flow's input with `urgent` added, the `design` and
+`investigation` types included, because triage files them with the same fields. Only the pools read
+`urgent`, so add it to each item type's schema and keep it out of every flow's input.
+
+| Item type                                                                          | Flow                                            | Reports                                   |
+| ---------------------------------------------------------------------------------- | ----------------------------------------------- | ----------------------------------------- |
+| `idea`                                                                             | `idea`                                          | `question`                                |
+| `bug`, `improvement`, `chore`, `refactor`, `perf`, `hillclimb`, `designed-feature` | `build-<type>`, on its `build-<type>-v2` recipe | `designWanted`, `goAheadNeeded`, `landed` |
+| `feature`                                                                          | `build-feature`, which designs first            | `designWanted`, `goAheadNeeded`, `landed` |
+| `design`, `investigation`                                                          | `design-only`                                   | `designWanted`, `followUps`               |
+| `rollout`                                                                          | `rollout`                                       | `summary`                                 |
+
+Every build flow comes from one function, so the build flows differ only in their build recipe.
 
 Every filing a flow makes is keyed from the filing item's key, so an evaluation that runs again
-files nothing twice. The one exception is the items a bug waits for. Triage names each of those by
-the key boxxy holds it under, so the filing binds to that item.
-
-Triage can accept an item type that no item type here declares, such as `feature`. The idea flow
-files it as for any other type. The refresh loop then finds no such item type and holds the idea
-with the reason `flow fault`, and the type appears in the fault in the stored evaluation. A version
-that declares the type makes the held idea stale, and the next evaluation files the item.
+files nothing twice. The one exception is the items an item waits for. Triage names each of those by
+the key boxxy holds it under, so the filing binds to that item. Every item type that triage can
+accept, as the `triage` step lists them, is declared here.
 
 ## The idea flow
 
@@ -49,6 +70,15 @@ The flow acts on each outcome of triage this way:
 - `duplicate` and `declined` end the idea with triage's value.
 - `needs-owner` sends a `question` report and waits for an `answer` message. It then runs triage
   again under the next key, with the answer as input, continuing the session that asked.
+
+## Who may steer an item
+
+A flow applies an `answer`, a `designed` or a `goAhead` message only from the callers named `owner`
+and `lead-agent`, and skips the same message from any other caller. Keep those two names the same as
+the names that the server install's middleware gives the owner and his lead agent. The flow sees
+only the caller that the middleware named for the call, so an attended design session sends its
+`designed` message under one of those two callers. The flow can't tell that session apart from the
+owner or his lead agent.
 
 ## The rounds of a build
 
@@ -68,26 +98,69 @@ item when the build ends `blocked`, when a review requests changes on a head the
 when the merge ends with an outcome other than `merged`, `repair` or `stale`, or when a step's
 attempts run out.
 
-The merge job never waits for CI. It answers `stalled` while a required check is pending, and the
-merge recipe runs a `stalled` merge again until its attempts run out. So a merge that starts before
-CI finishes holds the item on the merge's key with `attempts used up`. Once the checks finish, the
-owner retries that key with `boxxy run retry`, which runs the merge again.
+The merge recipe, `merge-squash-v1`, runs a `stalled` merge again until its attempts run out. The
+pinned `@boxxy/github` merge job never waits for CI: it answers `stalled` at once while a required
+check is pending. So a merge that starts before CI finishes holds the item on the merge's key with
+`attempts used up`. Once the checks finish, the owner retries that key with `boxxy run retry`, which
+runs the merge again. A later `@boxxy/github` release waits for pending checks within the recipe's
+timeout, and the deployment gets that behaviour once it pins that release.
+
+## The feature's design
+
+A `feature` runs the design step on `design-v2` before its first build, unless its design mode is
+`attended`. The flow holds the item when the design ends `blocked` or `abandoned`. Otherwise the
+build reads the design's text, or its location when it has one, and the design's acceptance lines in
+place of the item's.
+
+The flow files each part of the design as a `designed-feature` item, keyed
+`<feature key>/<part key>`, with the part's body, which holds its share of the design, and the
+part's acceptance lines. Each part waits for each part or item its links say it waits on, and the
+feature waits for each part that blocks it before its first build. The flow files each of the
+design's follow-ups as an `idea`, in the repo it names.
+
+An attended design, of a feature or of any other build type, sends `designWanted` and waits for a
+`designed` message. The attended session files the design's parts itself.
 
 ## The go-ahead
 
-A bug's change needs the owner's go-ahead before the merge when a changed path steers the agents, or
-when GitHub cut the list of changed paths short. A path steers when it is a README, an `AGENTS.md`
-or a `CLAUDE.md` anywhere, or a skill's `SKILL.md` or reference. A `SKILL.md` or reference in the
-verify skill's own folder steers nothing, because a feature's build updates the verify skill's maps.
+A build's change needs the owner's go-ahead before the merge when a changed path steers the agents,
+or when GitHub cut the list of changed paths short. A path steers when it is a README, an
+`AGENTS.md` or a `CLAUDE.md` anywhere, or a skill's `SKILL.md` or reference. A `SKILL.md` or
+reference in the verify skill's own folder steers nothing, because a feature's build updates the
+verify skill's maps.
 
-The flow sends `goAheadNeeded` with the pull request, the head and its changed paths, and waits for
-a `goAhead` message. It applies a `goAhead` only from the callers named `owner` and `lead-agent`,
-and only for the same pull request and head. It skips every other `goAhead`, so an agent that built
-a change can't give it a go-ahead. Keep those two names the same as the names that the server
-install's middleware gives the owner and his lead agent. The answer is kept by pull request and
+The flow sends `goAheadNeeded` with the pull request, the head and the changed paths that steer, and
+waits for a `goAhead` message. The list is empty when only the cut-short list asked for the
+go-ahead. The flow applies a `goAhead` only from the owner or his lead agent, as
+[who may steer an item](#who-may-steer-an-item) says, and only for the same pull request and head,
+so an agent that built a change can't give it a go-ahead. The answer is kept by pull request and
 head, so a later round on the same head reuses it. A later head needs its own go-ahead.
 
+## The design-only flow
+
+A `design` item runs the design step on `plan-v2`, and an `investigation` item on
+`investigation-v2`. When the step ends `designed`, the flow sends `followUps` with the design's
+location, its parts and its follow-ups, files none of them, and ends `designed` with the design's
+text and the same suggestions. The owner picks which to file. The flow holds the item when the
+design ends `blocked` or `abandoned`. An attended design sends `designWanted`, waits for `designed`,
+then sends `followUps` with the design's location, and ends `designed` with the message.
+
+## The rollout flow
+
+A `rollout` names the repos, the item type its children take as `childType`, and the change: a
+title, a body and acceptance lines. The flow files one child per repo, keyed `<rollout key>/<repo>`,
+with the field `rollout` set to its own key, and waits for every child to end. A child whose builder
+names something `unusual` ends `flagged` before review, with its pull request open and unmerged.
+Once every child has ended, the flow sends one `summary` with the repos that merged, each flagged
+repo with its pull request and note, and each other end with its reason, then ends `reported`. A
+child that holds keeps the rollout waiting, and its own hold reaches the owner.
+
 ## Recipes
+
+Each item type that builds has its own build recipe, `build-<type>-v2`, whose prompt
+`deployment/parts/assemble.py` assembles from the shared build text and the playbook of its type.
+The `design` step runs on `design-v2` for a feature, `plan-v2` for a `design` item and
+`investigation-v2` for an `investigation` item.
 
 Each agent recipe runs on `@boxxy/worker-agent-sdk`'s `agent-session` worker as the agent `boxxy`,
 so add an agent entry of that name to the server install's configuration, and allow it every tool a

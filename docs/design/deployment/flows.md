@@ -64,7 +64,7 @@ export function makeBuildFlow(type: string, buildRecipe: Recipe<typeof build, An
     receives: { designed, goAhead },
     reporters: { designWanted: toLead, goAheadNeeded: toLead, landed: toLead },
     facts: { 'item.held': [toLead] },
-    run: runBuild, // the outline below
+    run: runBuild, // the rounds of a build
   });
 }
 
@@ -82,97 +82,16 @@ The idea flow is built. Read [the idea flow](../../architecture/flows.md#the-ide
 
 ### The build flow
 
-```ts
-// deployment/src/flows/build.ts, in outline
-async run(item, { design, build, review, changedPaths, merge }, { items, reports, messages }) {
-  // wait for each item triage said this one waits for
-  for (const waited of item.fields.waitsFor) {
-    await items.file(waited.type, waited.key, waited.filing);
-  }
-
-  let designed: Designed | null = null; // { location, acceptance }
-  if (item.fields.designMode === 'attended') {
-    const { title } = item;
-    const { repo, body, acceptance } = item.fields;
-    const wanted = { title, repo, body, acceptance, reply: 'designed' };
-    reports.designWanted.send('design-wanted', wanted);
-    designed = await messages.next('designed'); // the session files its own parts
-  } else if (item.type === 'feature') {
-    designed = await runDesign(design, item); // the design step; the flow files its parts
-  }
-
-  let findings: string[] = [];
-  let findingsFromReview = false; // true only when review's `changes-requested` sent the round back
-  let earlierHead: string | null = null;
-  // by pull request and head: a go-ahead is read once, and never reused for another pull request
-  const goAheads = new Map<string, GoAhead>();
-  for (let round = 1; round <= 13; round += 1) {
-    const built = await build.start(`build/${round}`, { ...brief(item, designed), findings },
-      { continues: round > 1 ? `build/${round - 1}` : null });
-    if (built.outcome !== 'built') return hold(`build ${built.outcome}`);
-    fileOpenItems(items, item, built.value.openItems);
-
-    const { pullRequest, head, unusual } = built.value;
-    if (item.fields.rollout !== null && unusual !== null) {
-      return end('flagged', { pullRequest, note: unusual }); // before review, unmerged
-    }
-
-    const [reviewed, changed] = await Promise.all([
-      // `fixes`: the last review requested changes, so this one judges the fixes
-      review.start(`review/${round}`, { pullRequest, head, earlierHead, fixes: findingsFromReview }),
-      changedPaths.start(`changed-paths/${pullRequest.repo}/${pullRequest.number}/${head}`,
-        { pullRequest, head }),
-    ]);
-    earlierHead = head;
-    // `changes-requested`: findings = reviewed.value.findings; findingsFromReview = true; continue
-    // (counted per cause). Every other send-back sets findingsFromReview = false.
-
-    if (needsGoAhead(changed.value)) {
-      const paths = changed.value.paths;
-      // keyed like the lookup: a repair round on the same pull request and head reuses the answer
-      const at = `${pullRequest.repo}/${pullRequest.number}/${head}`;
-      reports.goAheadNeeded.send(`go-ahead/${at}`, { pullRequest, head, paths, reply: 'goAhead' });
-      const answer = goAheads.get(at) ?? (await nextGoAhead(messages, pullRequest, head));
-      goAheads.set(at, answer);
-      // `stop`: end('stopped'). `changes`: findings = answer.findings; continue (counted per cause)
-    }
-
-    const checks = cited(built);
-    // keyed by round too: a repair round on an unchanged head starts a fresh merge
-    const merged = await merge.start(`merge/${head}/${round}`, { pullRequest, heads: [head, reviewed.value.head, changed.value.head], checks });
-    // `merged`: report `landed` when the item asked to hear, then end('merged')
-    // `repair`, `stale`: send back with the cause; anything else: hold with the outcome's name
-  }
-  return hold('rounds used up');
-}
-```
-
-Each send-back cause has its own budget of 3: a review's `changes-requested`, a merge's `repair`, a
-merge's `stale`, and the owner's `changes`. The fourth send-back of one cause holds the item with
-`rounds used up`. The loop bound of 13 is one first round plus four causes of 3.
+The build flow is built. Read [the rounds of a build](../../architecture/flows.md#the-rounds-of-a-build)
+and [the feature's design](../../architecture/flows.md#the-features-design).
 
 ### The design-only flow
 
-A `design` item runs the `plan` recipe and an `investigation` item the `investigation` recipe, each
-on the `design` step; an attended one sends `designWanted` and awaits `designed`, as the build flow
-does. The flow then sends `followUps` with the suggestions, files none of them, and ends
-`designed`. The owner picks which to file, and his lead agent files them.
+The design-only flow is built. Read [the design-only flow](../../architecture/flows.md#the-design-only-flow).
 
 ### The rollout flow
 
-A rollout makes one change across many repos and reports once. Its fields name the repos, the item
-type each child takes, and the change: a title, a body and acceptance lines.
-
-- The flow files one child per repo, keyed `<rollout key>/<repo>`, with the field `rollout` set to
-  its own key, and awaits them all.
-- Each child runs as an ordinary item of its type. When its builder's `built` names something
-  `unusual`, the child ends `flagged` before review, with its pull request open and unmerged, and
-  the value `{ pullRequest, note }`.
-- Once every child has ended, the flow sends `summary` from the children's results: the repos that
-  merged, each flagged repo with the pull request and the note from its end value, and each other
-  end with its reason. It then ends `reported`.
-
-A child that holds keeps the rollout waiting, and its hold reaches the owner like any other.
+The rollout flow is built. Read [the rollout flow](../../architecture/flows.md#the-rollout-flow).
 
 ### The audit flow and the schedules
 
@@ -216,9 +135,10 @@ The reports:
 
 The messages:
 
-- **`answer`**, from the lead agent for the owner: the answer to triage's question.
-- **`designed`**, from the attended design session: the design's location and its acceptance lines.
-  The session files the design's parts itself.
+- **`answer`**, from the owner or his lead agent, the answer to triage's question.
+- **`designed`**, from the owner or his lead agent: the design's location and its acceptance lines.
+  An attended design session sends it under one of those callers. The session files the design's
+  parts itself.
 - **`goAhead`**, from the owner or his lead agent, which sends one only on his word: the pull
   request as `{ repo, number }`, the head, and `merge`, `changes` with findings, or `stop`.
 
@@ -259,9 +179,10 @@ export const pools = [triage, design, build, review, changedPaths, merge, audit]
 - The flow merges only a head that review passed, that `changed-paths` listed, and, when a path
   steers, that the owner's `goAhead` named. Each of those heads goes in the merge's `heads`.
 - A `goAhead` message for another pull request or head is skipped, never applied.
-- A `goAhead` message whose sender (`by`) is neither the owner nor his lead agent is skipped, never
-  applied. The server install's middleware names every agent as its own caller, so the agent that
-  built a change can't give it a go-ahead. The owner trusts his lead agent to speak for him.
+- An `answer`, `designed` or `goAhead` message whose sender (`by`) is neither the owner nor his lead
+  agent is skipped, never applied. The server install's middleware names every agent as its own
+  caller, so the agent that built a change can't give it a go-ahead or its own design. The owner
+  trusts his lead agent to speak for him.
 - A `changes` answer sends the build back with the owner's findings, and a later head needs its own
   go-ahead.
 - Every `check` evidence the build cited goes in the merge's `checks`.
@@ -295,10 +216,6 @@ export const pools = [triage, design, build, review, changedPaths, merge, audit]
 
 - **A triage that names a wrong key for a waited item files a new item under it.** It reaches the
   owner as an unexpected item of the waited type, which he closes; the waiting item then carries on.
-- **An idea that triage accepts as an item type the deployment doesn't declare yet holds with
-  `flow fault`.** It reaches the owner as a held idea, and the type appears in the triage
-  outcome in the idea's history. A version that declares the type makes the idea file its item, with
-  no retry.
 - **A child that holds keeps its rollout open.** The owner sees the child's hold, and the summary
   arrives once he settles it.
 
