@@ -17,7 +17,9 @@ Read this index for what the repo holds and how it is built, then the design doc
 - [Steps](./steps.md): the steps, their outcomes as published contracts, recipes and prompts.
 - [Flows](./flows.md): the item types, flows, reports, messages, schedules, limits and pools.
 
-Every plug-in in this repo is built. Read [Plug-ins](../../architecture/plugins.md) for the atc worker and reporter, the review process, the changed-paths function, the doors and the pepys sink.
+Every plug-in in this repo is built. Read [The atc plug-in](../../architecture/atc.md) for the atc
+worker and reporter, and [Plug-ins](../../architecture/plugins.md) for the review process, the
+changed-paths function, the doors and the pepys sink.
 
 ## Shape
 
@@ -115,7 +117,9 @@ is needed.
    from this repo's plug-ins, the merge is `@boxxy/github`'s, `@boxxy/sink-jsonl` keeps the record,
    and every reporter binding, the `item.held` one included, uses `@boxxy/reporter-jsonl`. The owner
    reads the go-ahead report from its file, and answers with `boxxy item send`.
-3. Each of the owner's own parts in place of a built-in: the atc worker, which runs every agent recipe in place of `worker-agent-sdk`, the atc reporter, and the pepys sink. With the pepys sink in place, an agent answers what an item cost from pepys alone.
+3. Each of the owner's own parts in place of a built-in: the atc worker, which runs every agent
+   recipe in place of `worker-agent-sdk`, the atc reporter, and the pepys sink. With the pepys sink
+   in place, an agent answers what an item cost from pepys alone.
 4. Every other item type, and the rollout.
 5. The imp caller proof and the passkey door, in the server install.
 
@@ -126,7 +130,8 @@ Until then the deployment declares no `audit` item type, step, recipe or pool, a
 ## Constraints
 
 - The deployment imports only `@boxxy/kit`, zod, `@boxxy/github`'s main entry, and the main entries
-  of `@boxxy/reporter-jsonl` and the plug-ins in this repo; its tests also import `@boxxy/testing`. boxxy's check refuses a bundle that imports a `/server` entry.
+  of `@boxxy/reporter-jsonl` and the plug-ins in this repo; its tests also import `@boxxy/testing`.
+  boxxy's check refuses a bundle that imports a `/server` entry.
 - A step's outcome schemas only grow once a version with the step is live. A change of meaning takes
   a new step name.
 - A recipe's name changes with every change to its prompt, its parts or its settings, as the `-v1`
