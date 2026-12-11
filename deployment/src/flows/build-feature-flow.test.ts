@@ -348,3 +348,80 @@ test('it carries a feature from its design to merged', async () => {
     verdict: { kind: 'end', reason: 'merged' },
   });
 });
+
+test('it files a part that waits on the feature with a filing that binds to the feature', async () => {
+  const item = {
+    key: 'idea/note-tags/feature',
+    type: 'feature',
+    title: 'Tag notes',
+    body: '',
+    fields: {
+      repo: 'example/notes',
+      tell: false,
+      designMode: 'agent',
+      body: 'Let a person tag a note and list the notes with a tag.',
+      acceptance: [],
+      waitsFor: [],
+      rollout: null,
+    },
+  };
+
+  const history = buildHistory(buildFeatureFlow).done('design', 'design', 'designed', {
+    text: '# Note tags\n\nStore tags in their own table.',
+    location: null,
+    acceptance: ['A person can list the notes with a tag.'],
+    risks: [],
+    parts: [
+      {
+        key: 'tag-colours',
+        title: 'Colour the tags',
+        body: '## Design\n\nEach tag keeps a colour.',
+        acceptance: ['A tag shows its colour.'],
+        blocks: [],
+        blockedBy: ['item'],
+      },
+    ],
+    followUps: [],
+    friction: [],
+  });
+
+  const evaluation = await evaluate({ flow: buildFeatureFlow, item, history });
+
+  expect(evaluation.intents.filter((intent) => intent.kind === 'file')).toStrictEqual([
+    {
+      kind: 'file',
+      key: 'idea/note-tags/feature/tag-colours',
+      filing: {
+        key: 'idea/note-tags/feature/tag-colours',
+        type: 'designed-feature',
+        title: 'Colour the tags',
+        fields: {
+          repo: 'example/notes',
+          tell: false,
+          designMode: 'agent',
+          body: '## Design\n\nEach tag keeps a colour.',
+          acceptance: ['A tag shows its colour.'],
+          waitsFor: [
+            {
+              type: 'feature',
+              key: 'idea/note-tags/feature',
+              filing: {
+                title: 'Tag notes',
+                fields: {
+                  repo: 'example/notes',
+                  tell: false,
+                  designMode: 'agent',
+                  body: 'Let a person tag a note and list the notes with a tag.',
+                  acceptance: [],
+                  waitsFor: [],
+                  rollout: null,
+                },
+              },
+            },
+          ],
+          rollout: null,
+        },
+      },
+    },
+  ]);
+});

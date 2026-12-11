@@ -173,15 +173,13 @@ export function makeBuildFlow(type: string, buildRecipe: Recipe<typeof build, An
 
         findingsFromReview = false;
 
-        const steeringPaths = changed.value.paths.filter(isSteering);
-
-        if (changed.value.truncated || steeringPaths.length > 0) {
+        if (changed.value.truncated || changed.value.paths.some(isSteering)) {
           const at = `${builtPullRequest.repo}/${builtPullRequest.number}/${head}`;
 
           tools.reports.goAheadNeeded.send(`go-ahead/${at}`, {
             pullRequest: builtPullRequest,
             head,
-            paths: steeringPaths,
+            paths: changed.value.paths.filter(isSteering),
             reply: 'goAhead',
           });
 
