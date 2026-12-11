@@ -1,0 +1,21 @@
+{
+  "name": "deployment",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The owner's boxxy deployment: the steps, recipes, flows and policy that boxxy runs from main",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "boxxy:build": "boxxy build",
+    "boxxy:check": "boxxy check",
+    "typecheck": "tsrs --fast --noEmit"
+  },
+  "dependencies": {
+    "@boxxy/github": "catalog:",
+    "@boxxy/kit": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@boxxy/cli": "catalog:"
+  }
+}
