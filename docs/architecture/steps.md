@@ -29,11 +29,11 @@ and returns its outcome as structured output, which the step's schemas check. Th
 [plug-ins](./plugins.md) declare and serve `review` and `changed-paths`, with no agent, so neither
 of their outcomes carries `friction`. `review` takes the head its last round read as `earlierHead`,
 and `fixes: true` when that round requested changes, so it judges the fixes. `merge` comes with
-`@boxxy/github`. Its input is the `pullRequest` shape every step here uses, the heads that must all
-be current, and the checks required beside the base branch's own, so a pull request one step names
-passes to the merge unchanged. A step the deployment declares under the name of a plug-in's step
-takes that step's place, so a step named `merge` here would replace `@boxxy/github`'s, and one named
-`review` would replace the noslop plug-in's.
+`@boxxy/github`. Its input holds the `pullRequest` shape that every step here uses, so a pull
+request that any step names passes to the merge unchanged. The input also holds the heads that must
+all be current, and the checks required beside the base branch's own. A step the deployment declares
+under the name of a plug-in's step takes that step's place, so a step named `merge` here would
+replace `@boxxy/github`'s, and one named `review` would replace the noslop plug-in's.
 
 The `design` step serves the design, the plan and the investigation recipes, which all end with a
 text, its location, criteria and follow-ups. `audit` is not declared until the audit flow is built.
@@ -42,18 +42,19 @@ text, its location, criteria and follow-ups. `audit` is not declared until the a
 
 `build` ends `built` with the head it pushed, and `review` and `changed-paths` each name the head
 they covered, so a flow can tie the review, the changed paths and the merge to one head, and never
-merge a newer head on a result for an older one. `changed-paths` reads the paths from GitHub, and a
-flow trusts that list over the builder's own account. It ends `listed` with `truncated: true` when
-GitHub cut the list short, so a flow can treat the change as touching a steering path.
+merge a newer head on a result for an older one. `changed-paths` reads the paths from GitHub. In a
+flow, trust that list over the builder's own account. `changed-paths` ends `listed` with
+`truncated: true` when GitHub cut the list short, so a flow can treat the change as touching a
+steering path.
 
 ## The shapes steps share
 
-The steps share four shapes, each in its own module under `deployment/src/steps/`: a pull request,
-an open item, a piece of evidence, and the friction list. The pull request is the merge step's own
-shape, as [the pull request shape](./plugins.md#the-pull-request-shape) explains. A piece of
-evidence is the proof a builder chose for one criterion, and its `ref` holds a test's file and name,
-a command and its output, or a CI check. A change to a shared shape changes every outcome that holds
-it, so only grow a shared shape. An open item is work an agent found and didn't do, which the flow
-files as an `idea`; its `repo` is the repo the fix belongs in, when that isn't the item's own.
-Triage's `accepted` is one of the item types listed in the `triage` step, in
+The steps share a pull request, an open item, a piece of evidence, and the friction list, each in
+its own module under `deployment/src/steps/`. The pull request is the merge step's own shape, as
+described in [the pull request shape](./plugins.md#the-pull-request-shape). A piece of evidence is
+the proof a builder chose for one criterion, and its `ref` holds a test's file and name, a command
+and its output, or a CI check. A change to a shared shape changes every outcome that holds it, so
+only grow a shared shape. An open item is work an agent found and didn't do, which the flow files as
+an `idea`; its `repo` is the repo the fix belongs in, when that isn't the item's own. Triage's
+`accepted` is one of the item types listed in the `triage` step, in
 `deployment/src/steps/triage.ts`.

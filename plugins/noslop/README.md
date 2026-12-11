@@ -20,7 +20,7 @@ reading its result.
 bun add @zgeoff/boxxy-noslop
 ```
 
-The server install needs the `noslop` CLI, its GitHub App's keys and its model adapter's sign-in.
+Give the server install the `noslop` CLI, its GitHub App's keys and its model adapter's sign-in.
 
 ## Usage
 

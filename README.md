@@ -42,7 +42,8 @@ CI runs `deadcode`, `format:check`, `lint:full`, `typecheck`, `test`, `boxxy:bui
 ## Layout
 
 - `deployment/`: the deployment that boxxy builds, with the steps and their schemas.
-- `plugins/`: the plug-ins for the owner's own tools: the noslop review and the changed paths.
+- `plugins/`: the plug-ins for the owner's own tools, which serve the noslop review and the changed
+  paths.
 - `prompts/` and `parts/`: the prompt text for the agent recipes, and the parts the build prompts
   are assembled from.
 - `scripts/`: the knip runner and the CI step scripts.

@@ -3,12 +3,12 @@
 hq's plug-ins serve two of the steps that need no agent, and `@boxxy/github` serves the third,
 `merge`. `@zgeoff/boxxy-noslop` serves `review` with a process that runs noslop on the pull request,
 and `@zgeoff/boxxy-paths` serves `changed-paths` with a function that asks GitHub which paths the
-pull request changed. Each plug-in declares its step, the way `@boxxy/github` declares `merge`, and
-the deployment lists the plug-in, so the step's schemas live in the plug-in and keep the contract
-rules in [Steps](./steps.md). Each plug-in has two entries. The main entry declares the step, the
-process or function, and the plug-in, and does no I/O, so the deployment's bundle can import it. The
-`/server` entry holds every command, network call and credential, and only the owner's server
-install imports it.
+pull request changed. Each plug-in declares its step, the way `@boxxy/github` declares `merge`, so
+the step's schemas live in the plug-in, and the deployment lists the plug-in. Keep those schemas to
+the contract rules in [Steps](./steps.md). Each plug-in has two entries. The main entry declares the
+step, the process or function, and the plug-in, and does no I/O, so the deployment's bundle can
+import it. The `/server` entry holds every command, network call and credential, and only the
+owner's server install imports it.
 
 ```mermaid
 flowchart LR
@@ -77,13 +77,13 @@ function listed.
 ## The server install
 
 Pass the review body from `buildNoslopReviewBody({ env })` to the process worker's `workerProcess`,
-with the other process bodies. Add `paths({ token })` to the install's plug-ins as `@boxxy/github`'s
-server plug-in is added. Give it a token that reads the pull requests and the contents of every repo
-a flow names, and writes nothing.
+with the other process bodies. Add `paths({ token })` to the install's plug-ins the way you add
+`@boxxy/github`'s server plug-in. Give it a token that reads the pull requests and the contents of
+every repo a flow names, and writes nothing.
 
 ## Tests
 
 The tests fake noslop with the JSON it prints, and GitHub at the HTTP boundary. `mocks/network.ts`
 is the test process's one mock network, from the bun test preload, with the fake GitHub that
-`@zgeoff/boxxy-paths/test-utils/github-handlers` exports. A test seeds the pull requests that the
-fake answers with.
+`@zgeoff/boxxy-paths/test-utils/github-handlers` exports. In each test, seed the pull requests that
+the fake answers with.

@@ -4,9 +4,9 @@ hq is the owner's deployment of [boxxy](https://github.com/zgeoff/boxxy): the st
 recipes, flows and policy, that his boxxy server runs. The deployment is code written with boxxy's
 kit, and the server builds it from `main`, so a merge to `main` changes what boxxy runs with no
 server deploy. CI builds and checks the deployment on every pull request, so a change that fails to
-build or that `boxxy check` faults can't merge, though one that narrows a live contract can, as the
-next section says. Today the deployment declares its steps and lists the plug-ins that serve
-`review`, `changed-paths` and `merge`, with no recipe, no flow and no item type.
+build or that `boxxy check` faults can't merge. A change that narrows a live contract can still
+merge; read the next section for why. Today the deployment declares its steps and lists the plug-ins
+that serve `review`, `changed-paths` and `merge`, with no recipe, no flow and no item type.
 [The deployment design](../design/deployment/README.md) holds the parts still to build.
 
 ## The path a change takes
@@ -34,7 +34,7 @@ the playbook of its item type, so edit the parts and rebuild, never a built prom
 
 ## Plug-ins and releases
 
-Each plug-in for the owner's own tools goes in `plugins/<tool>/` and publishes to npm as
+Put each plug-in for the owner's own tools in `plugins/<tool>/`, under the npm name
 `@zgeoff/boxxy-<tool>`. Read [Plug-ins](./plugins.md) for `@zgeoff/boxxy-noslop` and
 `@zgeoff/boxxy-paths`. The owner publishes each plug-in's first version by hand. Once the
 `RELEASE_ENABLED` repo variable is `true`, the main run packs each public plug-in with no
