@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test';
 import { buildHistory, evaluate } from '@boxxy/testing';
 import { loadHistoryWithItemEnds } from '../test-utils/load-history-with-item-ends.ts';
 import { rolloutFlow } from './rollout-flow.ts';
+import { rolloutInput } from './rollout-input.ts';
 
 test('it files one child per repo, keyed from the rollout, and waits for them', async () => {
   const item = {
@@ -239,4 +240,14 @@ test('it reports a child closed as flagged with no pull request and note among t
     ],
     verdict: { kind: 'end', reason: 'reported' },
   });
+});
+
+test('it refuses a feature as the type of its children', () => {
+  const parsed = rolloutInput.safeParse({
+    repos: ['example/notes'],
+    childType: 'feature',
+    change: { title: 'Upgrade the store', body: '', acceptance: [] },
+  });
+
+  expect(parsed.success).toBe(false);
 });

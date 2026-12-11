@@ -1,9 +1,9 @@
 import { z } from 'zod';
 
-// the item types whose flow builds a change, which a rollout's children can take
+// the item types whose flow builds a change, which a rollout's children can take; a `feature` would
+// design first and split into parts that the rollout never sees
 const buildType = z.enum([
   'bug',
-  'feature',
   'designed-feature',
   'improvement',
   'chore',
