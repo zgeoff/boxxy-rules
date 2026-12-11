@@ -132,12 +132,13 @@ export function createAtcSessionHost(fleet: Fleet, config: AtcSessionConfig): Wo
       reason: `atc started the session ${session} ${lack}`,
     });
 
-  // Stops a session the start can't hand to dispatch, then answers the refusal. A stop that fails
-  // answers `unknown`, so dispatch's resend stops it again.
+  // Stops a session the start can't hand to dispatch, then answers the refusal. A session atc no
+  // longer knows is already stopped. Any other failed stop answers `unknown`, so dispatch's resend
+  // stops it again.
   const stopStarted = async (session: string, refusal: StartOutcome): Promise<StartOutcome> => {
     const killed = await sendFleetCall(() => fleet.session.kill({ session }));
 
-    if (!killed.ok) {
+    if (!killed.ok && !hasGatewayCode(killed.error, ['no_such_session'])) {
       return { kind: 'unknown', reason: `the worker could not stop ${session}` };
     }
 

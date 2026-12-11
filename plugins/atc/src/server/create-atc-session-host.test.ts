@@ -466,6 +466,43 @@ test('it answers unknown when a submit started a turn and the read of its commit
   });
 });
 
+test('it refuses the start when the session a submit reached is gone before the worker reads its commit', async () => {
+  const ctx = setupTest();
+
+  seedAtcGrant({ token: 'worker-token', scopes: ['spawn', 'read', 'kill'] });
+  seedRepo({ repo: 'acme/notes', defaultBranch: 'main' });
+
+  seedAtcRepo({
+    url: 'https://github.com/acme/notes.git',
+    branches: { main: '1111111111111111111111111111111111111111' },
+  });
+
+  await ctx.start(buildMockStartRequest());
+
+  endAtcTurn('att-triage-1', {
+    kind: 'result',
+    result: '',
+    output: {},
+    usage: buildMockTurnUsage(),
+  });
+
+  refuseAtcCall('session.get', 'no_such_session');
+  refuseAtcCall('session.kill', 'no_such_session');
+
+  const outcome = await ctx.start(
+    buildMockStartRequest({
+      attemptId: 'att-triage-2',
+      continues: { attemptId: 'att-triage-1', session: 'stand-in.5e1f00d2.s1#1' },
+    }),
+  );
+
+  expect(outcome).toStrictEqual({
+    kind: 'refused',
+    cause: 'other',
+    reason: 'atc answered no_such_session',
+  });
+});
+
 test('it stops the turn a submit started and refuses the start when atc refuses the read of its commit', async () => {
   const ctx = setupTest();
 
