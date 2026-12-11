@@ -11,9 +11,8 @@
   </p>
 </div>
 
-**@zgeoff/boxxy-passkey** is boxxy server middleware that names the owner for each call through
-`@boxxy/auth-oauth`'s OAuth door that a grant he approved with his passkey makes, so his assistant
-reaches boxxy's MCP tools from anywhere.
+**@zgeoff/boxxy-passkey** is boxxy server middleware that names the owner for each call made with a
+token that `@boxxy/auth-oauth`'s OAuth door issued to a grant he approved with his passkey.
 
 ## Install
 
@@ -33,6 +32,9 @@ import { makePasskeyMiddleware } from '@zgeoff/boxxy-passkey/server';
 const door = await createPublicDoor(doorOptions);
 const middleware = [makePasskeyMiddleware(door), door.middleware];
 ```
+
+The door hands each `/mcp` request to the `serveMCP` handler in `doorOptions`. `@boxxy/server` 0.9.8
+exports no such handler, so the owner's assistant reaches no boxxy tool through the door.
 
 ## Documentation
 
