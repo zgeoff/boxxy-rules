@@ -2,12 +2,6 @@
 
 This repo is hq, the owner's deployment of boxxy and the home of the plug-ins for his own tools. Read [the overview](docs/architecture/overview.md) to see how its parts fit. Hand back a pull request into `main` with green CI.
 
-## Vision
-
-Aim every design, build and review decision at these goals:
-
-- <goal>
-
 ## Required reading
 
 The rules a task needs are not repeated here. Load the skill for the work before starting it. The shared skills come from your agent's own install. This repo's project skills are in `.agents/skills/`, and `.claude/skills` links to that folder.
