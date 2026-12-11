@@ -34,7 +34,11 @@ export async function readChangedPaths(
 ): Promise<FunctionResult<typeof changedPathsStep>> {
   const path = `/repos/${input.pullRequest.repo}/pulls/${input.pullRequest.number}`;
 
-  const pullRequest = await readGithubJSON(path, pullRequestSchema, options);
+  const before = await readGithubJSON(path, pullRequestSchema, options);
+
+  if (before.head.sha !== input.head) {
+    return buildChangedPathsResult(input.head, before, []);
+  }
 
   const files: z.output<typeof changedFileSchema>[] = [];
 
@@ -52,7 +56,11 @@ export async function readChangedPaths(
     }
   }
 
-  return buildChangedPathsResult(input.head, pullRequest, files);
+  // GitHub lists the files of the pull request's current head, with no head to ask for, so a read
+  // after the list ends the function `failed` when a push landed while it listed.
+  const after = await readGithubJSON(path, pullRequestSchema, options);
+
+  return buildChangedPathsResult(input.head, after, files);
 }
 
 async function readGithubJSON<Schema extends z.ZodType>(

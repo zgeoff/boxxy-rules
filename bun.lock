@@ -63,6 +63,7 @@
         "zod": "catalog:",
       },
       "devDependencies": {
+        "@zgeoff/testing": "catalog:",
         "msw": "catalog:",
       },
       "peerDependencies": {
