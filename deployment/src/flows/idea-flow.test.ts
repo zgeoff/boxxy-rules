@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import { buildHistory, evaluate } from '@boxxy/testing';
+import { loadHistoryWithSenders } from '../test-utils/load-history-with-senders.ts';
 import { ideaFlow } from './idea-flow.ts';
 
 test('it starts triage with the idea as it was filed', async () => {
@@ -225,7 +226,66 @@ test('it sends the question and waits for an answer when triage needs the owner'
   });
 });
 
-test("it runs triage again under the next key with the answer, continuing triage's session", async () => {
+test.each([
+  ['the owner', 'owner'],
+  ['his lead agent', 'lead-agent'],
+])(
+  "it runs triage again under the next key with an answer from %s, continuing triage's session",
+  async (_case, by) => {
+    const item = {
+      key: 'idea/empty-titles',
+      type: 'idea',
+      title: 'Refuse empty note titles',
+      body: 'Saving a note with an empty title stores it with no title.',
+      fields: { repo: 'example/notes', tell: false, designMode: 'agent' },
+    };
+
+    const sent = await loadHistoryWithSenders(ideaFlow, item, [
+      { name: 'answer', value: { answer: 'Refuse it, and say why.' }, by },
+    ]);
+
+    const history = sent.done('triage', 'triage/1', 'needs-owner', {
+      question: 'Should an empty title be refused, or replaced with the first line of the body?',
+      friction: [],
+    });
+
+    const evaluation = await evaluate({ flow: ideaFlow, item, history });
+
+    expect({ intents: evaluation.intents, faults: evaluation.faults }).toStrictEqual({
+      intents: [
+        {
+          kind: 'start',
+          key: 'triage/2',
+          step: 'triage',
+          recipe: 'triage-v2',
+          state: 'wanted',
+          input: {
+            repo: 'example/notes',
+            title: 'Refuse empty note titles',
+            body: 'Saving a note with an empty title stores it with no title.',
+            designMode: 'agent',
+            answer: 'Refuse it, and say why.',
+          },
+          continues: 'triage/1',
+          fields: {},
+        },
+        {
+          kind: 'report',
+          key: 'question/1',
+          report: 'question',
+          value: {
+            question:
+              'Should an empty title be refused, or replaced with the first line of the body?',
+            reply: 'answer',
+          },
+        },
+      ],
+      faults: [],
+    });
+  },
+);
+
+test('it skips an answer from a caller that is neither the owner nor his lead agent', async () => {
   const item = {
     key: 'idea/empty-titles',
     type: 'idea',
@@ -234,33 +294,23 @@ test("it runs triage again under the next key with the answer, continuing triage
     fields: { repo: 'example/notes', tell: false, designMode: 'agent' },
   };
 
-  const history = buildHistory(ideaFlow)
-    .done('triage', 'triage/1', 'needs-owner', {
-      question: 'Should an empty title be refused, or replaced with the first line of the body?',
-      friction: [],
-    })
-    .message('answer', { answer: 'Refuse it, and say why.' });
+  const sent = await loadHistoryWithSenders(ideaFlow, item, [
+    { name: 'answer', value: { answer: 'Replace it with the first line.' }, by: 'builder' },
+  ]);
+
+  const history = sent.done('triage', 'triage/1', 'needs-owner', {
+    question: 'Should an empty title be refused, or replaced with the first line of the body?',
+    friction: [],
+  });
 
   const evaluation = await evaluate({ flow: ideaFlow, item, history });
 
-  expect({ intents: evaluation.intents, faults: evaluation.faults }).toStrictEqual({
+  expect({
+    intents: evaluation.intents,
+    verdict: evaluation.verdict,
+    awaits: evaluation.awaits,
+  }).toStrictEqual({
     intents: [
-      {
-        kind: 'start',
-        key: 'triage/2',
-        step: 'triage',
-        recipe: 'triage-v2',
-        state: 'wanted',
-        input: {
-          repo: 'example/notes',
-          title: 'Refuse empty note titles',
-          body: 'Saving a note with an empty title stores it with no title.',
-          designMode: 'agent',
-          answer: 'Refuse it, and say why.',
-        },
-        continues: 'triage/1',
-        fields: {},
-      },
       {
         kind: 'report',
         key: 'question/1',
@@ -272,6 +322,7 @@ test("it runs triage again under the next key with the answer, continuing triage
         },
       },
     ],
-    faults: [],
+    verdict: { kind: 'waiting' },
+    awaits: ['answer'],
   });
 });

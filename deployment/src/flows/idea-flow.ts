@@ -5,6 +5,7 @@ import { triageV2 } from '../recipes/triage-v2.ts';
 import { triage } from '../steps/triage.ts';
 import { toJsonl } from './constants.ts';
 import { ideaInput } from './idea-input.ts';
+import { readSteeringMessage } from './read-steering-message.ts';
 
 const reports = { question: z.object({ question: z.string(), reply: z.literal('answer') }) };
 const receives = { answer: z.object({ answer: z.string() }) };
@@ -43,9 +44,9 @@ export const ideaFlow = defineFlow({
         reply: 'answer',
       });
 
-      const received = await tools.messages.next('answer');
+      const received = await readSteeringMessage(() => tools.messages.next('answer'));
 
-      answer = received.value.answer;
+      answer = received.answer;
     }
   },
 });
