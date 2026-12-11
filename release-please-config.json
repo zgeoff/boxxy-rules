@@ -6,5 +6,12 @@
   "include-v-in-tag": false,
   "tag-separator": "@",
   "plugins": [{ "type": "node-workspace", "merge": false }],
-  "packages": { "plugins/atc": {}, "plugins/noslop": {}, "plugins/paths": {}, "plugins/pepys": {} }
+  "packages": {
+    "plugins/atc": {},
+    "plugins/imp-auth": {},
+    "plugins/noslop": {},
+    "plugins/passkey": {},
+    "plugins/paths": {},
+    "plugins/pepys": {}
+  }
 }

@@ -5,8 +5,9 @@ tools: atc runs his agents and carries reports to his lead agent, noslop reviews
 paths a head changed, impz proves which machine called, a passkey opens the door from
 anywhere, and pepys keeps the record. Each is a package in this repo, published under `@zgeoff`
 with boxxy's two entries: a main entry the deployment imports, and a `/server` entry only his server
-install imports. `@zgeoff/boxxy-pepys` is the one exception: the pepys deployment imports its main
-entry, and boxxy's deployment never does.
+install imports. The two doors are middleware and have only a `/server` entry. `@zgeoff/boxxy-pepys`
+is the other exception: the pepys deployment imports its main entry, and boxxy's deployment never
+does.
 
 ## Shape
 
@@ -55,13 +56,13 @@ The worker calls atc's fleet API through the gateway, with `connectGateway({ url
 `@atcx/client`. The server install's configuration holds the gateway's URL and the bearer token. The
 token's grant holds the `spawn`, `read`, `kill` and `message` scopes. Each port call is one of [atc's fleet calls for a job queue](https://github.com/zgeoff/atc/blob/main/docs/design/headless-sessions.md#what-a-job-queue-calls):
 
-| Port call              | Fleet call                                                                         |
-| ---------------------- | ---------------------------------------------------------------------------------- |
-| `start`                | `session.spawn` with `mode: 'headless'` and `idempotencyKey` set to the attempt id |
-| `start` with continues | `session.submit` to the earlier attempt's session, keyed by the new attempt's id   |
-| `read`                 | `session.get` for the attempt's session, read at the attempt's own turn            |
+| Port call              | Fleet call                                                                          |
+| ---------------------- | ----------------------------------------------------------------------------------- |
+| `start`                | `session.spawn` with `mode: 'headless'` and `idempotencyKey` set to the attempt id  |
+| `start` with continues | `session.submit` to the earlier attempt's session, keyed by the new attempt's id    |
+| `read`                 | `session.get` for the attempt's session, read at the attempt's own turn             |
 | `stop`                 | `session.kill`, which the fleet always sends stop-only, so the session stays listed |
-| `forget`               | `session.forget` with `stop: true`                                                 |
+| `forget`               | `session.forget` with `stop: true`                                                  |
 
 - The spawn passes the recipe's `agent`, `target`, `model` and `effort`, and
   `workspace: { kind: 'git', url, sha }` for the run's repo and start commit. It passes the prompt
@@ -164,25 +165,13 @@ will run them as `worker: proc(noslopReview)` and `worker: fn(changedPaths)`.
 
 ### The doors and the sink
 
-The doors are [boxxy server middleware](https://github.com/zgeoff/boxxy/blob/main/docs/design/boxxy/plugins.md#middleware): each names the caller of a call it recognises, and passes on any other call.
+Both doors are built. Read [the doors](../../architecture/plugins.md#the-doors).
 
-- **`@zgeoff/boxxy-imp-auth`** names the caller for an agent in an imp, such as the lead agent,
-  which files items and sends messages this way. A call carries the imp's identity token in the
-  `imp-identity` header. The middleware checks it with
-  `verifyImpIdentity(header, { issuers, audience, nowSeconds })` from `@impz/client/identity`, where
-  `issuers` are the trust documents of each impd the configuration pins and `audience` is boxxy's
-  host. When the token passes, the middleware sets the caller to the name the configuration gives
-  that imp, listed by issuer and id, such as `lead-agent`. A name never counts, because impz frees a
-  name when it destroys the imp. The configuration never maps an imp to `owner`.
-- **`@zgeoff/boxxy-passkey`** opens `@boxxy/auth-oauth`'s OAuth door with the owner's passkey, so
-  his assistant reaches boxxy's MCP tools from anywhere. A call through the door names the caller
-  `owner`.
-- **`@zgeoff/boxxy-pepys`**, the sink, is built. Read
-  [the pepys record](../../architecture/plugins.md#the-pepys-record).
+The pepys sink is built. Read [the pepys record](../../architecture/plugins.md#the-pepys-record).
 
 ## Constraints
 
-- The deployment imports only each plug-in's main entry. Every network call and credential lives in
+- The deployment imports only each plug-in's main entry, and the doors have none. Every network call and credential lives in
   a `/server` entry.
 - The atc worker never starts a session on a target other than the recipe's, on a try as well.
 - The atc reporter never sends a report or fact about a try item: boxxy delivers none.
