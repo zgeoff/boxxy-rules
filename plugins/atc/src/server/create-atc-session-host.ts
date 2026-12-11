@@ -107,10 +107,12 @@ export function createAtcSessionHost(fleet: Fleet, config: AtcSessionConfig): Wo
 
     const answer = spawned.value;
 
-    invariant(answer.turn !== undefined, 'a headless spawn answers the turn it started');
+    if (answer.turn === undefined) {
+      return stopUnheld(answer.session.id, 'with no turn');
+    }
 
     if (answer.session.workspace === undefined) {
-      return stopUncommitted(answer.session.id);
+      return stopUnheld(answer.session.id, 'with no checked-out commit');
     }
 
     return {
@@ -121,9 +123,10 @@ export function createAtcSessionHost(fleet: Fleet, config: AtcSessionConfig): Wo
     };
   };
 
-  // A session with no commit gives a rerun nothing to reproduce, so the worker stops it and fails
-  // the attempt. A stop that fails answers `unknown`, so dispatch's resend stops it again.
-  const stopUncommitted = async (session: string): Promise<StartOutcome> => {
+  // A session with no turn gives the attempt nothing to read, and one with no commit gives a rerun
+  // nothing to reproduce, so the worker stops it and fails the attempt. A stop that fails answers
+  // `unknown`, so dispatch's resend stops it again.
+  const stopUnheld = async (session: string, lack: string): Promise<StartOutcome> => {
     const killed = await sendFleetCall(() => fleet.session.kill({ session }));
 
     if (!killed.ok) {
@@ -133,7 +136,7 @@ export function createAtcSessionHost(fleet: Fleet, config: AtcSessionConfig): Wo
     return {
       kind: 'refused',
       cause: 'other',
-      reason: `atc started the session ${session} with no checked-out commit`,
+      reason: `atc started the session ${session} ${lack}`,
     };
   };
 
@@ -156,7 +159,9 @@ export function createAtcSessionHost(fleet: Fleet, config: AtcSessionConfig): Wo
 
     const turn = submitted.value.turn;
 
-    invariant(turn !== undefined, 'a headless submit answers its turn');
+    if (turn === undefined) {
+      return stopUnheld(session, 'but answered the submit with no turn');
+    }
 
     const got = await sendFleetCall(() => fleet.session.get({ session, turn }));
 
@@ -172,7 +177,7 @@ export function createAtcSessionHost(fleet: Fleet, config: AtcSessionConfig): Wo
     }
 
     if (got.value.session.workspace === undefined) {
-      return stopUncommitted(session);
+      return stopUnheld(session, 'with no checked-out commit');
     }
 
     return {

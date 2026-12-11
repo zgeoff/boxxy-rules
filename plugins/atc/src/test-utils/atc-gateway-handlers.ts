@@ -127,6 +127,7 @@ const spawn = fleet.session.spawn.handler((call) => {
     hiddenWorkspaces.add(id);
 
     hideNextWorkspace = false;
+    hideNextTurn = false;
   }
 
   keyedAnswers.set(`${call.context.grant.token} session.spawn ${input.idempotencyKey}`, {
@@ -150,6 +151,12 @@ const spawn = fleet.session.spawn.handler((call) => {
   });
 
   takeLostReply(call, 'session.spawn');
+
+  if (hideNextTurn) {
+    hideNextTurn = false;
+
+    return { session: describeSession(session) };
+  }
 
   return { session: describeSession(session), turn: 1 };
 });
@@ -355,6 +362,11 @@ export function hideAtcWorkspace(): void {
   hideNextWorkspace = true;
 }
 
+// Makes the next spawn start a session and answer with no turn.
+export function hideAtcTurn(): void {
+  hideNextTurn = true;
+}
+
 // Ends the turn that the spawn or the submit under the key started.
 export function endAtcTurn(idempotencyKey: string, end: TurnEnd): void {
   const turn = [...sessions.values()]
@@ -407,6 +419,7 @@ const lostReplies = new Map<Procedure, FleetErrorCode[]>();
 const hiddenWorkspaces = new Set<string>();
 
 let hideNextWorkspace = false;
+let hideNextTurn = false;
 
 interface ErrorOptions {
   readonly message: string;

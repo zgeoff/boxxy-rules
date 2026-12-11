@@ -5,6 +5,7 @@ import { seedRepo } from '@zgeoff/boxxy-paths/test-utils/github-handlers';
 import {
   atcGatewayURL,
   endAtcTurn,
+  hideAtcTurn,
   hideAtcWorkspace,
   loseAtcReply,
   refuseAtcCall,
@@ -202,6 +203,32 @@ test('it answers unknown when atc starts the session and the reply is lost, and 
     reading: { kind: 'gone' },
     second: expect.objectContaining({ kind: 'started', session: 'stand-in.5e1f00d2.s1#1' }),
     spawns: 1,
+  });
+});
+
+test('it stops a session that atc started with no turn, and refuses the start', async () => {
+  const ctx = setupTest();
+
+  seedAtcGrant({ token: 'worker-token', scopes: ['spawn', 'read', 'kill'] });
+  seedRepo({ repo: 'acme/notes', defaultBranch: 'main' });
+
+  seedAtcRepo({
+    url: 'https://github.com/acme/notes.git',
+    branches: { main: '1111111111111111111111111111111111111111' },
+  });
+
+  hideAtcTurn();
+
+  const outcome = await ctx.start(buildMockStartRequest());
+  const reading = await ctx.read('att-triage-1', 'stand-in.5e1f00d2.s1#1');
+
+  expect({ outcome, reading }).toStrictEqual({
+    outcome: {
+      kind: 'refused',
+      cause: 'other',
+      reason: 'atc started the session stand-in.5e1f00d2.s1 with no turn',
+    },
+    reading: { kind: 'failed', reason: 'the attempt was stopped', usage: { kind: 'unavailable' } },
   });
 });
 
