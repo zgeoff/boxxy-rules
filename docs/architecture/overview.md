@@ -4,9 +4,9 @@ hq is the owner's deployment of [boxxy](https://github.com/zgeoff/boxxy): the st
 recipes, flows and policy, that his boxxy server runs. The deployment is code written with boxxy's
 kit, and the server builds it from `main`, so a merge to `main` changes what boxxy runs with no
 server deploy. CI builds and checks the deployment on every pull request, so a change that fails to
-build or holds a faulty declaration can't merge. Today the deployment declares its steps and nothing
-that runs them: no recipe, no flow and no item type.
-[The deployment design](../design/deployment/README.md) holds the parts still to build.
+build or holds a faulty declaration can't merge. Today the deployment declares its steps and lists
+the plug-ins that serve `review`, `changed-paths` and `merge`, with no recipe, no flow and no item
+type. [The deployment design](../design/deployment/README.md) holds the parts still to build.
 
 ## The path a change takes
 
@@ -21,9 +21,9 @@ version's contracts, and keeps the live version when the check fails.
 
 The `deployment` package is the bundle the server builds. `deployment/deployment.ts` is the file
 `boxxy build` starts from, and it re-exports the declaration in `src/index.ts`. The deployment
-imports only `@boxxy/kit`, zod and the main entry of `@boxxy/github`. The server's check refuses a
-bundle that imports a `/server` entry. Read [Steps](./steps.md) for the steps it declares and the
-rules their contracts keep.
+imports only `@boxxy/kit`, zod, and the main entries of `@boxxy/github` and of this repo's plug-ins.
+The server's check refuses a bundle that imports a `/server` entry. Read [Steps](./steps.md) for the
+steps it declares and the rules their contracts keep.
 
 ## Prompts and parts
 
@@ -34,7 +34,8 @@ the playbook of its item type, so edit the parts and rebuild, never a built prom
 ## Plug-ins and releases
 
 Each plug-in for the owner's own tools goes in `plugins/<tool>/` and publishes to npm as
-`@zgeoff/boxxy-<tool>`. No plug-in exists yet. Once the `RELEASE_ENABLED` repo variable is `true`,
-the main run packs each public plug-in with no credential, release-please opens and merges a release
-pull request, and the publish job sends each version npm lacks through trusted publishing, from the
-tarballs the run tested.
+`@zgeoff/boxxy-<tool>`. Read [Plug-ins](./plugins.md) for `@zgeoff/boxxy-noslop` and
+`@zgeoff/boxxy-paths`. The owner publishes each plug-in's first version by hand. Once the
+`RELEASE_ENABLED` repo variable is `true`, the main run packs each public plug-in with no
+credential, release-please opens and merges a release pull request, and the publish job sends each
+version npm lacks through trusted publishing, from the tarballs the run tested.

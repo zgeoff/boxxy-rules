@@ -76,8 +76,8 @@ The other agent steps, each with its input and then its outcomes. Every outcome 
 
 ### The worker steps
 
-These steps are built. The schemas of `review` and `changed-paths` live in the deployment, and
-`merge` comes with `@boxxy/github`. Read
+These steps are built. `review` comes with `@zgeoff/boxxy-noslop`, `changed-paths` with
+`@zgeoff/boxxy-paths`, and `merge` with `@boxxy/github`. Read
 [who serves each step](../../architecture/steps.md#who-serves-each-step) for all three.
 
 ### The recipes

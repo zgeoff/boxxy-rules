@@ -176,60 +176,11 @@ does, with a grant that holds the `message` scope.
 A delivery for an `item.held` fact renders the hold's reason and the commands that retry, edit or
 close the item.
 
-### The review process
+### The review process and the changed-paths function
 
-`@zgeoff/boxxy-noslop` serves the `review` step with a process: it runs noslop on the pull request
-and parses its result. A recipe runs it as `worker: proc(noslopReview)`.
-
-```ts
-// @zgeoff/boxxy-noslop: the declaration, which the deployment imports
-export const noslopReview = defineProcess({
-  name: "noslop-review",
-  step: review,
-  settings: z.object({}),
-  effects: "write", // noslop posts its review on the pull request
-});
-
-// @zgeoff/boxxy-noslop/server
-export const noslopReviewBody = hostProcess(noslopReview, {
-  command: (input) => [
-    "noslop",
-    "review",
-    "--pr",
-    String(input.pullRequest.number),
-    "--repo",
-    input.pullRequest.repo,
-    input.fixes ? "--fixes-only" : "--full",
-    "--json",
-  ],
-  env: () => noslopEnv, // from the server install's configuration
-  // → { result: passed, changes-requested or failed; usage: noslop's model calls }
-  outcome: async (folder, exit) => readNoslopResult(exit.stdout),
-});
-```
-
-- noslop refuses `--head` beside `--pr` and reviews the pull request's current head, so the command
-  passes no head. With `--json`, noslop prints its review result, and nothing else, to stdout.
-- The review ends `passed` with the head noslop's result names. The flow puts that head in the
-  merge's `heads` beside the build's, so the merge refuses a head that review didn't pass.
-- `readNoslopResult` sums the result's model `calls` into one `ModelUsage` per model, with
-  `cost: null`, because noslop prices no call.
-- The environment is the whole of noslop's environment: `PATH`; the App's keys as
-  `NOSLOP_GITHUB_APP_ID`, `NOSLOP_GITHUB_APP_PRIVATE_KEY` and `NOSLOP_GITHUB_APP_INSTALLATION_ID`;
-  and the sign-in of the model adapter that noslop's config names, such as `CODEX_HOME` for Codex.
-  noslop reads the pull request and posts its review as its GitHub App, and posts nothing without
-  the App's keys. It removes every `NOSLOP_GITHUB_` variable before it starts a model CLI or git.
-- On a try, noslop reviews the try's draft pull request in the real repo, the same way.
-
-### The changed-paths function
-
-`@zgeoff/boxxy-paths` serves the `changed-paths` step with a function, which its recipe runs as
-`worker: fn(changedPaths)`: it asks GitHub for
-the paths the pull request changed at the requested head, with a read-only token from the server
-install's configuration. A renamed file lists both its old and its new path. It ends `listed` with
-the head it read, and `failed` when the pull request's head is no longer the requested one. It
-reports `touched` as the pull request's entity id, `github:pull_request:` with GitHub's own id,
-which the same call returns.
+Both are built. Read [the review process](../../architecture/plugins.md#the-review-process) and
+[the changed-paths function](../../architecture/plugins.md#the-changed-paths-function). A recipe
+runs them as `worker: proc(noslopReview)` and `worker: fn(changedPaths)`.
 
 ### The doors and the sink
 
