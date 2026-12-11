@@ -18,9 +18,6 @@ export type PasskeyMiddleware = <Answer>(
   next: () => Promise<Answer>,
 ) => Promise<Answer | PasskeyRefusal>;
 
-// Names the owner for a call whose token the door issued to a grant he approved with his passkey,
-// and refuses it when the grant holds no scope for the call's effect. A service client signs in
-// with no passkey, so its call passes on, as does a call whose caller is already set.
 export function makePasskeyMiddleware(door: Pick<PublicDoor, 'auth'>): PasskeyMiddleware {
   return async (call, next) => {
     const token = findBearerToken(call.request.headers.get('authorization'));

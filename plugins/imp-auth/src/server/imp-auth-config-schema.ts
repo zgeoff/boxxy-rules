@@ -3,7 +3,6 @@ import { z } from 'zod';
 // The caller the passkey door names, which no imp may take.
 const ownerCaller = 'owner';
 
-// a caller's name, which may never be the owner's
 const callerSchema = z
   .string()
   .min(1)

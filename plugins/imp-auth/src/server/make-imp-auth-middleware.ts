@@ -20,9 +20,6 @@ export type ImpAuthMiddleware = <Answer>(
   next: () => Promise<Answer>,
 ) => Promise<Answer | ImpAuthRefusal>;
 
-// Names the caller of a call whose `imp-identity` token verifies, by the configuration's entry for
-// the token's issuer and imp id, and refuses a call whose token fails. Throws on a configuration
-// that fails its schema or pins no trust document.
 export function makeImpAuthMiddleware(
   config: ImpAuthConfig,
   clock: Pick<Clock, 'now'>,
