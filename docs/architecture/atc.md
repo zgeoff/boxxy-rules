@@ -8,10 +8,10 @@ the plug-in yet, so no agent recipe runs until it does.
 
 ## The atc worker
 
-The worker joins boxxy to atc: boxxy sees an attempt and its outcome, and atc owns the session, its
-turns and its machine. Each of hq's agent entries runs Claude Code today. A durable runtime, such as
-pi-durable, would sit behind atc's agent port as another agent entry, on the same worker. A recipe
-on the worker sets these:
+Through the worker, boxxy sees each attempt and its outcome, and atc owns the session, its turns and
+its machine. Each of hq's agent entries runs Claude Code. A durable runtime, such as pi-durable,
+would sit behind atc's agent port as another agent entry, on the same worker. Set these in a recipe
+on the worker:
 
 | Setting  | What it names                                                                   |
 | -------- | ------------------------------------------------------------------------------- |
@@ -28,7 +28,7 @@ Set the skills source once, in the deployment's settings for the plug-in:
 each recipe skill to atc as the folder `<skillsRoot>/<ref>/skills/<name>`, so keep the source
 checked out at each pinned commit under `skillsRoot` on the atc daemon's host. boxxy's dispatch
 writes the prompt's content hash and the plug-in's settings into each attempt's `RanWith.inputs`, so
-the record names the prompt and the skills pin each attempt ran with.
+you can read in the record which prompt and skills pin each attempt ran with.
 
 Each port call is one of atc's fleet calls, through the gateway:
 
@@ -51,24 +51,24 @@ Each port call is one of atc's fleet calls, through the gateway:
   rerun starts from its `startCommit` once hq pins a boxxy release whose dispatch sends it.
 - An item has one atc session for each chain of attempts that continue each other. A start with
   `continues` submits a turn to the session of the attempt it continues. An attempt is one turn: the
-  worker names the attempt's session `<atc session>#<turn>`, and `read` reads that turn alone, also
+  worker names the attempt's session `<atc session>#<turn>`, and `read` reads that turn alone, even
   after a later submit or a server restart.
 - A submit to a session that is gone, `no_such_session` or `session_dead`, spawns a fresh session
   under the same key instead, from the run's input, and sets `fresh: 'true'` in `recorded`. So does
   a continue of a session the worker didn't name, such as an SDK session from before a recipe moved
   to the worker.
 - On a try, the worker adds a line after the rendered prompt: "This run is on the try <id>. Push
-  only to branches under try/<id>/, and open each pull request as a draft labelled try." The same
-  line goes in boxxy's SDK worker. The session runs on the recipe's target, on a try as well.
+  only to branches under try/<id>/, and open each pull request as a draft labelled try." boxxy's SDK
+  worker adds the same line. The session runs on the recipe's target, on a try as well.
 - The `recorded` bag holds `repo`, `startCommit`, `sessionId`, `turn` and `imp`, the name of the
   session's imp.
 - The worker refuses a start with `other`, before it calls atc, when the run names no repo, or the
   recipe names skills and the deployment names no skills source.
 
-`read` answers by the turn's state and its end. It reads with `session.get`, on dispatch's schedule,
-and subscribes to no event. Dispatch acts on `gone` by whether the start has answered: it returns an
-attempt that started as `lost`, and it sends the start again, under the same key, for an attempt
-that has no session yet.
+`read` reads the turn with `session.get`, on dispatch's schedule, and subscribes to no event. When
+`read` answers `gone`, dispatch returns an attempt that started as `lost`, and sends the start
+again, under the same key, for an attempt that has no session yet. `read` answers by the turn's
+state and how it ended:
 
 | The turn                                     | `read` answers                                                    |
 | -------------------------------------------- | ----------------------------------------------------------------- |
@@ -85,9 +85,9 @@ that has no session yet.
 
 `read` maps the turn's usage by model to boxxy's usage. atc answers each turn's own usage, so the
 worker subtracts nothing. atc counts cache reads and writes apart from the input tokens, and boxxy
-counts them inside, so the worker adds the two. `costUsd` is the harness's list price, and the
-worker passes it as one. `read` reports no `touched`: an agent's outcome names a pull request by
-repo and number, never by GitHub's own id.
+counts them inside, so the worker adds them to the input tokens. `costUsd` is the harness's list
+price, and the worker passes it on as a list price. `read` reports no `touched`, because an agent's
+outcome names a pull request by repo and number, never by GitHub's own id.
 
 A start answers atc's refusals this way:
 
@@ -100,14 +100,15 @@ A start answers atc's refusals this way:
 
 After `unknown`, dispatch reads the attempt, which has no session yet, so `read` answers `gone`, and
 dispatch sends the start again under the same attempt id. atc answers the resend with the session
-and turn that the first send started. A GitHub read of the default branch that fails answers
-`host-unavailable` too. When atc starts a session that it can't hand to dispatch, such as one with
-no checked-out commit, the worker stops the session before it refuses the start. `stop` and `forget`
-answer `absent` for `no_such_session`. When `forget` answers with a confirm token, because the
-forget would destroy the session's imp, the worker sends the token back.
+and turn that the first send started. When the worker's GitHub read of the default branch fails, the
+start answers `host-unavailable` too. When atc starts a session that the worker can't hand to
+dispatch, such as one with no checked-out commit, the worker stops the session before it refuses the
+start. `stop` and `forget` answer `absent` for `no_such_session`. When atc's `session.forget`
+answers with a confirm token, because the forget would destroy the session's imp, the worker sends
+the token back.
 
-A recipe picks its GitHub role through the atc agent entry it names. The deployment names two
-entries and one target:
+Pick a recipe's GitHub role through the atc agent entry it names. The deployment names two entries
+and one target:
 
 | Entry or target | Recipes                                                           | What the atc daemon's config holds for it                                                       |
 | --------------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
@@ -122,7 +123,7 @@ Anything an agent does shows in GitHub under the App's name, and the owner puts 
 narrowing or revoking the installation. The risk goes once impz scopes its tokens by grant.
 
 A daemon restart loses each headless turn in flight. The attempt reads `gone`, dispatch returns it
-as `lost`, and it runs again, each shown in the record. A stopped turn's tokens count on the
+as `lost`, and it runs again. The record shows each attempt. A stopped turn's tokens count on the
 session's next turn, when a later attempt in the same chain submits one. The item's cost then stays
 right, and only the split between its attempts shifts.
 
@@ -157,8 +158,8 @@ one after another. It answers boxxy by the gateway's answer:
 | `no_such_session`, a refused token, a grant without the scope, any other code       | `refused`            |
 
 On `outcome_unknown`, the reporter sends again under a new key made from the delivery's key, because
-atc never clears an unknown key. A report may then reach the lead agent twice, and a report is never
-lost. When the second send also answers `outcome_unknown`, the reporter answers `retry`, and boxxy's
+atc never clears an unknown key. A report may then reach the lead agent twice, but it is never lost.
+When the second send also answers `outcome_unknown`, the reporter answers `retry`, and boxxy's
 resend takes the same path. The reporter answers any other result of the second send by the table.
 atc keeps the key of a sent message for a day, so a delivery that boxxy resends after that can also
 post a second copy of the message.

@@ -6,6 +6,7 @@ and `@zgeoff/boxxy-paths` serves `changed-paths` with a function that asks GitHu
 pull request changed. Each plug-in that serves a step declares that step, the way `@boxxy/github`
 declares `merge`, so the step's schemas live in the plug-in. List each plug-in that serves a step in
 the deployment. Keep those schemas to the contract rules in [Steps](./steps.md).
+
 `@zgeoff/boxxy-noslop`, `@zgeoff/boxxy-paths` and `@zgeoff/boxxy-atc` each have two entries. The
 main entry declares the step, the process or function, and the plug-in, and does no I/O, so the
 deployment's bundle can import it. The `/server` entry holds every command, network call and
@@ -106,10 +107,10 @@ reporter, which sends boxxy's reports to an atc session.
 Pass the review body from `buildNoslopReviewBody({ env })` to the process worker's `workerProcess`,
 with the other process bodies. Add `paths({ token })` to the install's plug-ins the way you add
 `@boxxy/github`'s server plug-in. Give it a token that reads the pull requests and the contents of
-every repo a flow names, and writes nothing. Add `atc({ url, token, skillsRoot, githubToken })` with
-atc's gateway URL, a bearer token whose atc grant holds the `spawn`, `read`, `kill` and `message`
-scopes, the folder on the atc daemon's host that holds the skills checkouts, and a GitHub token that
-reads the metadata of every repo a flow names and writes nothing.
+every repo a flow names, and writes nothing. Add `atc({ url, token, skillsRoot, githubToken })`. Set
+`url` to atc's gateway URL and `token` to a bearer token whose atc grant holds the `spawn`, `read`,
+`kill` and `message` scopes. Set `skillsRoot` to the skills checkouts' folder on the atc daemon's
+host, and `githubToken` to a read-only token for the metadata of every repo a flow names.
 
 ## The doors
 
