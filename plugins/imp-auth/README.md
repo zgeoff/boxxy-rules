@@ -12,7 +12,7 @@
 </div>
 
 **@zgeoff/boxxy-imp-auth** is boxxy server middleware that names the agent in an imp by the imp's
-identity token, so the agent calls boxxy with no boxxy token.
+identity token, so the agent in the imp holds no boxxy token.
 
 ## Install
 
@@ -23,7 +23,8 @@ bun add @zgeoff/boxxy-imp-auth
 ## Usage
 
 Put the middleware in the server install's list. Pin one `impz identity jwks` document for each impd
-whose imps may call, and list each imp by its issuer and id:
+whose imps may call, and list each imp by its issuer and id. Set `audience` to the `--hosts` name of
+the impz secret, stored with `--identity`, that the imps call boxxy through:
 
 ```ts
 import { makeImpAuthMiddleware } from '@zgeoff/boxxy-imp-auth/server';
@@ -31,7 +32,7 @@ import { systemClock } from '@zgeoff/std';
 
 const impAuth = makeImpAuthMiddleware(
   {
-    audience: 'boxxy.example.test',
+    audience: 'boxxy.imp.internal',
     issuers: [impHostJwks],
     imps: [
       { issuer: 'imp-host-a', id: '0192f3a1-7b2c-7d4e-8f10-3a5b6c7d8e9f', caller: 'lead-agent' },

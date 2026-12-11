@@ -18,7 +18,7 @@ const impCallerSchema = z.strictObject({
 
 // the server install's configuration of the middleware
 export const impAuthConfigSchema = z.strictObject({
-  // boxxy's host, as the broker in each imp sends calls to it
+  // the `--hosts` name of the impz secret the imps call boxxy through, never its upstream
   audience: z.string().min(1),
 
   // one `impz identity jwks` document for each impd whose imps may call
