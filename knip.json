@@ -2,7 +2,11 @@
   "$schema": "./node_modules/knip/schema.json",
   "ignoreDependencies": ["@stylistic/eslint-plugin", "@zgeoff/diet"],
   "workspaces": {
-    ".": { "entry": ["rig.config.ts"] },
-    "deployment": { "entry": ["deployment.ts", "src/**/*.test.ts"] }
+    ".": {
+      "entry": ["rig.config.ts", "scripts/**/*.test.ts"]
+    },
+    "deployment": {
+      "entry": ["deployment.ts", "src/**/*.test.ts"]
+    }
   }
 }

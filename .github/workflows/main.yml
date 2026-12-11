@@ -12,6 +12,12 @@ on:
   schedule:
     - cron: '23 5 * * *'
   workflow_dispatch:
+    inputs:
+      tests:
+        description: Space-separated slow-test job names; empty runs every test but the daily ones
+        type: string
+        required: false
+        default: ''
 
 # Pushes queue in one group and are never cancelled, so a run never stops halfway through a release.
 # The schedule and each dispatch get a group of their own, so neither replaces a waiting push run.
@@ -24,6 +30,16 @@ permissions:
   contents: read
 
 jobs:
+  # .github/ci.yml lists no slow tests yet, so the job picks none; a slow-test job added later
+  # reads its decision here.
+  pick-tests:
+    permissions:
+      contents: read
+      actions: read
+    uses: zgeoff/tools/.github/workflows/pick-tests.yml@89ce430e64e7bec2b8bef78e92e3976345ae5067 # main
+    with:
+      only: ${{ inputs.tests }}
+
   checks:
     uses: zgeoff/tools/.github/workflows/checks.yml@89ce430e64e7bec2b8bef78e92e3976345ae5067 # main
 
@@ -73,7 +89,7 @@ jobs:
   # release.
   # chex-allow release-shape: publish needs release, so release cannot need it
   release:
-    needs: [checks, pack]
+    needs: [pick-tests, checks, pack]
     if: >-
       ${{ !cancelled() && github.event_name == 'push' && vars.RELEASE_ENABLED == 'true' &&
       !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
