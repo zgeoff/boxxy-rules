@@ -11,7 +11,7 @@ import it. The `/server` entry holds every command, network call and credential,
 owner's server install imports it.
 
 `@zgeoff/boxxy-atc` serves no step. Its reporter, `atc-message`, sends boxxy's reports to an atc
-session, such as the lead agent's, as atc messages. The deployment doesn't list it yet.
+session, such as the lead agent's, as atc messages.
 
 ```mermaid
 flowchart LR
