@@ -5,7 +5,8 @@ tools: atc runs his agents and carries reports to his lead agent, noslop reviews
 paths a head changed, impz proves which machine called, a passkey opens the door from
 anywhere, and pepys keeps the record. Each is a package in this repo, published under `@zgeoff`
 with boxxy's two entries: a main entry the deployment imports, and a `/server` entry only his server
-install imports.
+install imports. `@zgeoff/boxxy-pepys` is the one exception: the pepys deployment imports its main
+entry, and boxxy's deployment never does.
 
 ## Shape
 

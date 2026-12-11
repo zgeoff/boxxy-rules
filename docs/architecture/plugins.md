@@ -4,11 +4,11 @@ hq's plug-ins serve two of the steps that need no agent, and `@boxxy/github` ser
 `merge`. `@zgeoff/boxxy-noslop` serves `review` with a process that runs noslop on the pull request,
 and `@zgeoff/boxxy-paths` serves `changed-paths` with a function that asks GitHub which paths the
 pull request changed. Each plug-in that serves a step declares that step, the way `@boxxy/github`
-declares `merge`, so the step's schemas live in the plug-in. List each plug-in in the deployment.
-Keep those schemas to the contract rules in [Steps](./steps.md). Each plug-in has two entries. The
-main entry declares the step, the process or function, and the plug-in, and does no I/O, so the
-deployment's bundle can import it. The `/server` entry holds every command, network call and
-credential, and only the owner's server install imports it.
+declares `merge`, so the step's schemas live in the plug-in. List each plug-in that serves a step in
+the deployment. Keep those schemas to the contract rules in [Steps](./steps.md). Each plug-in has
+two entries. The main entry declares the step, the process or function, and the plug-in, and does no
+I/O, so the deployment's bundle can import it. The `/server` entry holds every command, network call
+and credential, and only the owner's server install imports it.
 
 `@zgeoff/boxxy-atc` serves no step. Its reporter, `atc-message`, sends boxxy's reports to an atc
 session, such as the lead agent's, as atc messages. The server install doesn't add it yet, so its
@@ -177,6 +177,10 @@ The sink answers by ingest's answer, and only `stored` moves the sink's cursor:
 | 400, 413, 415, 422 or 500                  | `refused-batch`, because a resend of the same bytes fails the same way |
 | 503, any other 5xx, a timeout or no answer | `retry`                                                                |
 | 401, or any other 4xx                      | `refused-sink`, because the owner must put the token or the URL right  |
+
+After `refused-batch` or `refused-sink`, boxxy's server logs the refusal and sends pepys nothing
+more until it restarts. The facts wait in the outbox, and the restarted server sends the same batch
+again, so fix the cause before you restart it.
 
 ### The cost query
 
