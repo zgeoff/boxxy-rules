@@ -3,10 +3,10 @@
 hq is the owner's deployment of [boxxy](https://github.com/zgeoff/boxxy): the steps, and in time the
 recipes, flows and policy, that his boxxy server runs. The deployment is code written with boxxy's
 kit, and the server builds it from `main`, so a merge to `main` changes what boxxy runs with no
-server deploy. CI builds and checks the deployment on every pull request, so a change that boxxy
-would refuse never reaches `main`. Today the deployment declares its steps and nothing that runs
-them: no recipe, no flow and no item type. [The deployment design](../design/deployment/README.md)
-holds the parts still to build.
+server deploy. CI builds and checks the deployment on every pull request, so a change that fails to
+build or holds a faulty declaration never reaches `main`. Today the deployment declares its steps
+and nothing that runs them: no recipe, no flow and no item type.
+[The deployment design](../design/deployment/README.md) holds the parts still to build.
 
 ## The path a change takes
 
