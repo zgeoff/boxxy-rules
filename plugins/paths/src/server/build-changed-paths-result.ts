@@ -2,8 +2,8 @@ import type { FunctionResult } from '@boxxy/kit/server';
 import type { changedPathsStep } from '../changed-paths-step.ts';
 import type { ChangedFile, PullRequestReading } from './types.ts';
 
-// GitHub lists at most 3000 files of a pull request, and counts every file it changed, so a count
-// above the files listed means GitHub cut the list short.
+// GitHub's comparison lists at most 300 files, and the pull request counts every file it changed,
+// so a count above the files listed means GitHub cut the list short.
 export function buildChangedPathsResult(
   head: string,
   pullRequest: PullRequestReading,

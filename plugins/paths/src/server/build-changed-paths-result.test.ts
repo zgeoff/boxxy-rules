@@ -8,7 +8,12 @@ test.each<
     'both paths of a renamed file, at the head it read',
     [
       '2222222222222222222222222222222222222222',
-      { id: 9001, head: { sha: '2222222222222222222222222222222222222222' }, changed_files: 2 },
+      {
+        id: 9001,
+        base: { sha: '1111111111111111111111111111111111111111' },
+        head: { sha: '2222222222222222222222222222222222222222' },
+        changed_files: 2,
+      },
       [
         { filename: 'src/boil.ts' },
         { filename: 'src/kettle/lid.ts', previous_filename: 'src/lid.ts' },
@@ -28,7 +33,12 @@ test.each<
     'a list GitHub cut short as truncated',
     [
       '2222222222222222222222222222222222222222',
-      { id: 9001, head: { sha: '2222222222222222222222222222222222222222' }, changed_files: 3001 },
+      {
+        id: 9001,
+        base: { sha: '1111111111111111111111111111111111111111' },
+        head: { sha: '2222222222222222222222222222222222222222' },
+        changed_files: 3001,
+      },
       [{ filename: 'src/boil.ts' }],
     ],
     {
@@ -45,7 +55,12 @@ test.each<
     'a pull request whose head moved as failed',
     [
       '2222222222222222222222222222222222222222',
-      { id: 9001, head: { sha: '3333333333333333333333333333333333333333' }, changed_files: 1 },
+      {
+        id: 9001,
+        base: { sha: '1111111111111111111111111111111111111111' },
+        head: { sha: '3333333333333333333333333333333333333333' },
+        changed_files: 1,
+      },
       [{ filename: 'src/boil.ts' }],
     ],
     {

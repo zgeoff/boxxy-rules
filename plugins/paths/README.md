@@ -28,8 +28,8 @@ List the plug-in in the deployment, and run the step with a recipe on `fn(change
 import { changedPaths, changedPathsStep, pathsPlugin } from '@zgeoff/boxxy-paths';
 ```
 
-Add the server plug-in to the server install, with a token that reads pull requests and writes
-nothing:
+Add the server plug-in to the server install, with a token that reads pull requests and contents,
+and writes nothing:
 
 ```ts
 import { paths } from '@zgeoff/boxxy-paths/server';

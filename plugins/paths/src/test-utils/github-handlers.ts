@@ -3,30 +3,44 @@ import type { ChangedFile, PullRequestReading } from '../server/types.ts';
 
 export const githubAPIURL = 'https://api.github.com';
 
-// GitHub's own limit on a pull request's files list
-const maxListedFiles = 3000;
+// GitHub's own limit on a comparison's files list
+const maxListedFiles = 300;
 
-// A small GitHub that answers the pull request and files reads of the changed-paths function from the pull requests a
-// test seeds. The order is deliberate: the files route goes before the pull request route, which
-// would match it too.
+interface FakePullRequest {
+  // `owner/name`
+  readonly repo: string;
+  readonly number: number;
+  readonly id: number;
+  readonly base: string;
+  readonly head: string;
+
+  // the files the pull request changed at its head
+  readonly files: readonly ChangedFile[];
+}
+
+// by `owner/name#number`
+const pullRequests = new Map<string, FakePullRequest>();
+
+// by `owner/name:base...head`
+const comparisons = new Map<string, readonly ChangedFile[]>();
+
+// A small GitHub that answers the pull request and comparison reads of the changed-paths function
+// from the pull requests and comparisons a test seeds.
 export const githubHandlers = [
-  http.get(`${githubAPIURL}/repos/:owner/:name/pulls/:number/files`, (info) => {
-    const pullRequest = findPullRequest(info.params);
+  http.get(`${githubAPIURL}/repos/:owner/:name/compare/:basehead`, (info) => {
+    const repo = `${String(info.params['owner'])}/${String(info.params['name'])}`;
+    const files = comparisons.get(`${repo}:${String(info.params['basehead'])}`);
 
-    if (pullRequest === undefined) {
+    if (files === undefined) {
       return HttpResponse.json({ message: 'Not Found' }, { status: 404 });
     }
 
-    const url = new URL(info.request.url);
-
-    const perPage = Number(url.searchParams.get('per_page') ?? '30');
-    const page = Number(url.searchParams.get('page') ?? '1');
-    const listed = pullRequest.files.slice(0, maxListedFiles);
-
-    return HttpResponse.json<ChangedFile[]>(listed.slice((page - 1) * perPage, page * perPage));
+    return HttpResponse.json<{ files: ChangedFile[] }>({ files: files.slice(0, maxListedFiles) });
   }),
   http.get(`${githubAPIURL}/repos/:owner/:name/pulls/:number`, (info) => {
-    const pullRequest = findPullRequest(info.params);
+    const owner = String(info.params['owner']);
+    const name = String(info.params['name']);
+    const pullRequest = pullRequests.get(`${owner}/${name}#${String(info.params['number'])}`);
 
     if (pullRequest === undefined) {
       return HttpResponse.json({ message: 'Not Found' }, { status: 404 });
@@ -34,37 +48,23 @@ export const githubHandlers = [
 
     return HttpResponse.json<PullRequestReading>({
       id: pullRequest.id,
+      base: { sha: pullRequest.base },
       head: { sha: pullRequest.head },
       changed_files: pullRequest.files.length,
     });
   }),
 ];
 
-interface FakePullRequest {
-  // `owner/name`
-  readonly repo: string;
-  readonly number: number;
-  readonly id: number;
-  readonly head: string;
-  readonly files: readonly ChangedFile[];
-}
-
-// by `owner/name#number`
-const pullRequests = new Map<string, FakePullRequest>();
-
-function findPullRequest(
-  params: Readonly<Record<string, string | readonly string[] | undefined>>,
-): FakePullRequest | undefined {
-  const owner = String(params['owner']);
-  const name = String(params['name']);
-
-  return pullRequests.get(`${owner}/${name}#${String(params['number'])}`);
-}
-
 export function seedPullRequest(pullRequest: FakePullRequest): void {
   pullRequests.set(`${pullRequest.repo}#${pullRequest.number}`, pullRequest);
+
+  comparisons.set(
+    `${pullRequest.repo}:${pullRequest.base}...${pullRequest.head}`,
+    pullRequest.files,
+  );
 }
 
 export function resetGithub(): void {
   pullRequests.clear();
+  comparisons.clear();
 }

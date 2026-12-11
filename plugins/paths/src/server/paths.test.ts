@@ -1,5 +1,4 @@
 import { expect, test } from 'bun:test';
-import { makeAnswerQueue } from '@zgeoff/testing/mocks';
 import { HttpResponse, http } from 'msw';
 import { network } from '../../../../mocks/network.ts';
 import { githubAPIURL, seedPullRequest } from '../test-utils/github-handlers.ts';
@@ -20,7 +19,7 @@ function setupTest() {
   };
 }
 
-test("it lists a renamed file's two paths across GitHub's pages, at the head it read", async () => {
+test("it lists a renamed file's two paths, at the head it read", async () => {
   const ctx = setupTest();
   const added = Array.from({ length: 100 }, (_, index) => ({ filename: `docs/note-${index}.md` }));
 
@@ -28,6 +27,7 @@ test("it lists a renamed file's two paths across GitHub's pages, at the head it 
     repo: 'acme/kettle',
     number: 12,
     id: 9001,
+    base: '1111111111111111111111111111111111111111',
     head: '2222222222222222222222222222222222222222',
     files: [...added, { filename: 'src/kettle/lid.ts', previous_filename: 'src/lid.ts' }],
   });
@@ -55,6 +55,7 @@ test('it fails when the pull request moved past the requested head', async () =>
     repo: 'acme/kettle',
     number: 12,
     id: 9001,
+    base: '1111111111111111111111111111111111111111',
     head: '3333333333333333333333333333333333333333',
     files: [{ filename: 'src/boil.ts' }],
   });
@@ -80,12 +81,13 @@ test('it fails with no files read when the pull request moved past the requested
     repo: 'acme/kettle',
     number: 12,
     id: 9001,
+    base: '1111111111111111111111111111111111111111',
     head: '3333333333333333333333333333333333333333',
     files: [{ filename: 'src/boil.ts' }],
   });
 
   network.use(
-    http.get(`${githubAPIURL}/repos/acme/kettle/pulls/12/files`, () =>
+    http.get(`${githubAPIURL}/repos/acme/kettle/compare/:basehead`, () =>
       HttpResponse.json({ message: 'Service Unavailable' }, { status: 503 }),
     ),
   );
@@ -104,31 +106,24 @@ test('it fails with no files read when the pull request moved past the requested
   });
 });
 
-test('it fails when a push moved the head while it listed the files', async () => {
+test('it lists the files of the requested head after a push moved the head and back', async () => {
   const ctx = setupTest();
 
   seedPullRequest({
     repo: 'acme/kettle',
     number: 12,
     id: 9001,
+    base: '1111111111111111111111111111111111111111',
     head: '2222222222222222222222222222222222222222',
     files: [{ filename: 'src/boil.ts' }],
   });
 
-  const answer = makeAnswerQueue([
-    HttpResponse.json({
-      id: 9001,
-      head: { sha: '2222222222222222222222222222222222222222' },
-      changed_files: 1,
-    }),
-    HttpResponse.json({
-      id: 9001,
-      head: { sha: '3333333333333333333333333333333333333333' },
-      changed_files: 1,
-    }),
-  ]);
-
-  network.use(http.get(`${githubAPIURL}/repos/acme/kettle/pulls/12`, () => answer()));
+  // the files of a newer head, which GitHub's pull request files list would give mid-push
+  network.use(
+    http.get(`${githubAPIURL}/repos/acme/kettle/pulls/12/files`, () =>
+      HttpResponse.json([{ filename: 'docs/guide.md' }]),
+    ),
+  );
 
   const result = await ctx.runChangedPaths({
     pullRequest: { repo: 'acme/kettle', number: 12 },
@@ -136,10 +131,33 @@ test('it fails when a push moved the head while it listed the files', async () =
   });
 
   expect(result).toStrictEqual({
-    outcome: 'failed',
+    outcome: 'listed',
     value: {
-      reason: `The pull request's head is 3333333333333333333333333333333333333333, not 2222222222222222222222222222222222222222.`,
+      head: '2222222222222222222222222222222222222222',
+      paths: ['src/boil.ts'],
+      truncated: false,
     },
     touched: ['github:pull_request:9001'],
   });
+});
+
+test('it says when GitHub cut the list short', async () => {
+  const ctx = setupTest();
+  const files = Array.from({ length: 301 }, (_, index) => ({ filename: `docs/note-${index}.md` }));
+
+  seedPullRequest({
+    repo: 'acme/kettle',
+    number: 12,
+    id: 9001,
+    base: '1111111111111111111111111111111111111111',
+    head: '2222222222222222222222222222222222222222',
+    files,
+  });
+
+  const result = await ctx.runChangedPaths({
+    pullRequest: { repo: 'acme/kettle', number: 12 },
+    head: '2222222222222222222222222222222222222222',
+  });
+
+  expect(result).toMatchObject({ outcome: 'listed', value: { truncated: true } });
 });

@@ -65,21 +65,20 @@ the reader adds the two.
 ## The changed-paths function
 
 The function reads the pull request, and ends `failed` at once when its head is not the requested
-head. Otherwise it reads the files list, 100 files to a page, and then the pull request again.
-GitHub lists the files of the pull request's current head and takes no head to list, so the second
-read ends the function `failed` when a push moved the head while it listed. A renamed file lists its
-old path and its new path. The function ends `listed` with the requested head, and with
-`truncated: true` when GitHub counts more changed files than it listed, because GitHub lists at most
-3000 files of a pull request. Both outcomes report the pull request as touched, as
-`github:pull_request:<id>` with GitHub's own id. Put the listed head in the merge's `heads`, so the
-merge refuses a head pushed after the function listed.
+head. Otherwise it asks GitHub to compare the pull request's base with the requested head, so a push
+after that first read can't change the list. A renamed file lists its old path and its new path. The
+function ends `listed` with the requested head, and with `truncated: true` when the pull request
+counts more changed files than the comparison lists, because a comparison lists at most 300 files.
+Both outcomes report the pull request as touched, as `github:pull_request:<id>` with GitHub's own
+id. Put the listed head in the merge's `heads`, so the merge refuses a head pushed after the
+function listed.
 
 ## The server install
 
 Pass the review body from `buildNoslopReviewBody({ env })` to the process worker's `workerProcess`,
 with the other process bodies. Add `paths({ token })` to the install's plug-ins as `@boxxy/github`'s
-server plug-in is added. Give it a token that reads the pull requests of every repo a flow names,
-and writes nothing.
+server plug-in is added. Give it a token that reads the pull requests and the contents of every repo
+a flow names, and writes nothing.
 
 ## Tests
 

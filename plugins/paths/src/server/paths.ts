@@ -8,7 +8,7 @@ import { readChangedPaths } from './read-changed-paths.ts';
 // The server install resolves each secret while it parses its configuration, so the plug-in gets
 // the token as a plain value.
 export interface PathsConfig {
-  // a token that reads the pull requests of every repo a flow names, and writes nothing
+  // a token that reads the pull requests and contents of every repo a flow names, and writes nothing
   readonly token: string;
 }
 

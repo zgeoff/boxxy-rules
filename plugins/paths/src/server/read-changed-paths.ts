@@ -14,6 +14,7 @@ type Input = z.output<typeof changedPathsStep.input>;
 // the fields of GitHub's answers that the function reads
 export const pullRequestSchema = z.object({
   id: z.number(),
+  base: z.object({ sha: z.string() }),
   head: z.object({ sha: z.string() }),
   changed_files: z.number(),
 });
@@ -23,44 +24,32 @@ export const changedFileSchema = z.object({
   previous_filename: z.string().optional(),
 });
 
-const pageSize = 100;
-
-// GitHub's files list stops at 3000 files, 30 pages of 100.
-const maxPages = 30;
+const comparisonSchema = z.object({ files: z.array(changedFileSchema).default([]) });
 
 export async function readChangedPaths(
   input: Input,
   options: ReadOptions,
 ): Promise<FunctionResult<typeof changedPathsStep>> {
-  const path = `/repos/${input.pullRequest.repo}/pulls/${input.pullRequest.number}`;
+  const repo = input.pullRequest.repo;
 
-  const before = await readGithubJSON(path, pullRequestSchema, options);
+  const pullRequest = await readGithubJSON(
+    `/repos/${repo}/pulls/${input.pullRequest.number}`,
+    pullRequestSchema,
+    options,
+  );
 
-  if (before.head.sha !== input.head) {
-    return buildChangedPathsResult(input.head, before, []);
+  if (pullRequest.head.sha !== input.head) {
+    return buildChangedPathsResult(input.head, pullRequest, []);
   }
 
-  const files: z.output<typeof changedFileSchema>[] = [];
+  // The comparison names the requested head, so a push after the read above can't change the list.
+  const comparison = await readGithubJSON(
+    `/repos/${repo}/compare/${pullRequest.base.sha}...${input.head}`,
+    comparisonSchema,
+    options,
+  );
 
-  for (let page = 1; page <= maxPages; page += 1) {
-    const listed = await readGithubJSON(
-      `${path}/files?per_page=${pageSize}&page=${page}`,
-      z.array(changedFileSchema),
-      options,
-    );
-
-    files.push(...listed);
-
-    if (listed.length < pageSize) {
-      break;
-    }
-  }
-
-  // GitHub lists the files of the pull request's current head, with no head to ask for, so a read
-  // after the list ends the function `failed` when a push landed while it listed.
-  const after = await readGithubJSON(path, pullRequestSchema, options);
-
-  return buildChangedPathsResult(input.head, after, files);
+  return buildChangedPathsResult(input.head, pullRequest, comparison.files);
 }
 
 async function readGithubJSON<Schema extends z.ZodType>(
