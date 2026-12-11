@@ -8,8 +8,8 @@ import { z } from 'zod';
 import { makePasskeyMiddleware } from './make-passkey-middleware.ts';
 import type { PasskeyCall } from './make-passkey-middleware.ts';
 
-// A door at https://boxxy.example whose service-token file names one client, `kettle-reader`, with
-// the read scope.
+// A door at https://boxxy.example whose service-token file names one client, `kettle`, with the read
+// and write scopes.
 async function setupTest() {
   const folder = createTempDir('boxxy-passkey');
   const origin = 'https://boxxy.example';
@@ -20,7 +20,7 @@ async function setupTest() {
     serviceTokensFile,
     JSON.stringify({
       resource: `${origin}/mcp`,
-      clients: { 'kettle-reader': { scopes: ['read'], secretDigests: [service.digest] } },
+      clients: { kettle: { scopes: ['read', 'write'], secretDigests: [service.digest] } },
     }),
   );
 
@@ -40,7 +40,7 @@ async function setupTest() {
 
   registerTestCleanup(() => door.stop());
 
-  const middleware = makePasskeyMiddleware(door);
+  const middleware = makePasskeyMiddleware({ verifyToken: door.verifyToken });
 
   return {
     signIn: async (scopes: readonly string[]) => {
@@ -50,22 +50,27 @@ async function setupTest() {
     },
 
     // a service client's sign-in, which takes its secret and no passkey
-    signInService: async () => {
+    signInService: async (scopes: readonly string[]) => {
+      const body = new URLSearchParams({
+        grant_type: 'client_credentials',
+        scope: scopes.join(' '),
+      });
+
       const issued = await door.answerRequest(
         new Request(`${origin}/oauth2/token`, {
           method: 'POST',
           headers: {
             host: 'boxxy.example',
-            authorization: `Basic ${btoa(`service:kettle-reader:${service.secret}`)}`,
+            authorization: `Basic ${btoa(`service:kettle:${service.secret}`)}`,
             'content-type': 'application/x-www-form-urlencoded',
           },
-          body: 'grant_type=client_credentials&scope=read',
+          body,
         }),
       );
 
-      const body: unknown = await issued.json();
+      const answer: unknown = await issued.json();
 
-      return z.object({ access_token: z.string() }).parse(body).access_token;
+      return z.object({ access_token: z.string() }).parse(answer).access_token;
     },
 
     // Sends one call through the middleware, and answers with its answer and the caller the rest
@@ -117,10 +122,24 @@ test('it refuses a write call whose passkey grant holds only read', async () => 
 
 test('it passes on a service client call unnamed', async () => {
   const ctx = await setupTest();
-  const token = await ctx.signInService();
+  const token = await ctx.signInService(['read']);
 
   const sent = await ctx.sendCall({
     effect: 'read',
+    request: new Request('https://boxxy.example/rpc', {
+      headers: { authorization: `Bearer ${token}` },
+    }),
+  });
+
+  expect(sent).toStrictEqual({ answer: { kind: 'ok', value: null }, seenCallers: [undefined] });
+});
+
+test('it gives a service client holding write no owner access on a write call', async () => {
+  const ctx = await setupTest();
+  const token = await ctx.signInService(['read', 'write']);
+
+  const sent = await ctx.sendCall({
+    effect: 'write',
     request: new Request('https://boxxy.example/rpc', {
       headers: { authorization: `Bearer ${token}` },
     }),

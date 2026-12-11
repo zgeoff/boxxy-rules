@@ -147,15 +147,16 @@ by its name, or pins no trust document. Only the passkey door names the owner.
 
 `@boxxy/auth-oauth` serves the door: the OAuth routes, the owner's passkey sign-in and MCP. The door
 hands each `/mcp` request to the `serveMCP` handler that the server install gives it, so the owner's
-assistant reaches only the tools that handler serves. The middleware checks a call's bearer token
-with the door's `auth.verify`:
+assistant reaches only the tools that handler serves. The passkey middleware checks a call's bearer
+token with the door's `verifyToken`, which answers who holds the token: a `passkey` sign-in or a
+`service` client.
 
-- A token from a grant the owner approved with his passkey names the caller `owner`. The middleware
-  refuses the call when the grant holds no scope for the call's effect, so a read-only grant never
-  writes.
-- A service client signs in with its secret and no passkey, so its call passes on, as does a call
-  with a token the door never issued. Put `door.middleware` after the passkey middleware, and it
-  names a service client `service:<name>`.
+- Only a `passkey` token names the caller `owner`. The middleware refuses the call when the grant
+  holds no scope for the call's effect, so a read-only grant never writes.
+- A service client signs in with its secret and no passkey, so the passkey middleware passes its
+  call on unnamed, whatever scopes the client holds. It does the same for a call with a token the
+  door never issued. Put `door.middleware` after the passkey middleware, so `door.middleware` names
+  the service client `service:<name>`.
 
 ## The pepys record
 

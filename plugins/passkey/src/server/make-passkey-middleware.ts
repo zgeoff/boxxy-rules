@@ -18,7 +18,7 @@ export type PasskeyMiddleware = <Answer>(
   next: () => Promise<Answer>,
 ) => Promise<Answer | PasskeyRefusal>;
 
-export function makePasskeyMiddleware(door: Pick<PublicDoor, 'auth'>): PasskeyMiddleware {
+export function makePasskeyMiddleware(door: Pick<PublicDoor, 'verifyToken'>): PasskeyMiddleware {
   return async (call, next) => {
     const token = findBearerToken(call.request.headers.get('authorization'));
 
@@ -26,9 +26,9 @@ export function makePasskeyMiddleware(door: Pick<PublicDoor, 'auth'>): PasskeyMi
       return next();
     }
 
-    const access = await door.auth.verify(token);
+    const access = await door.verifyToken(token);
 
-    if (access?.kind !== 'oauth') {
+    if (access?.kind !== 'passkey') {
       return next();
     }
 
