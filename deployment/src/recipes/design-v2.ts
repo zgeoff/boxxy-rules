@@ -1,13 +1,14 @@
 import { defineRecipe } from '@boxxy/kit';
-import { agentSession } from '@boxxy/worker-agent-sdk';
+import { atcSession } from '@zgeoff/boxxy-atc';
 import { design } from '../steps/design.ts';
-import { agent, opus, writeTools } from './constants.ts';
+import { buildAgent, opus, target, writeTools } from './constants.ts';
 
 export const designV2 = defineRecipe(design, {
   name: 'design-v2',
-  worker: agentSession,
+  worker: atcSession,
   settings: {
-    agent,
+    agent: buildAgent,
+    target,
     model: opus,
     effort: 'medium',
     prompt: 'prompts/design-v2.md',

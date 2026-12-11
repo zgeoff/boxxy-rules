@@ -1,13 +1,14 @@
 import { defineRecipe } from '@boxxy/kit';
-import { agentSession } from '@boxxy/worker-agent-sdk';
+import { atcSession } from '@zgeoff/boxxy-atc';
 import { triage } from '../steps/triage.ts';
-import { agent, opus, readTools } from './constants.ts';
+import { opus, readAgent, readTools, target } from './constants.ts';
 
 export const triageV2 = defineRecipe(triage, {
   name: 'triage-v2',
-  worker: agentSession,
+  worker: atcSession,
   settings: {
-    agent,
+    agent: readAgent,
+    target,
     model: opus,
     effort: 'medium',
     prompt: 'prompts/triage-v2.md',

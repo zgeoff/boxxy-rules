@@ -1,7 +1,32 @@
 import { expect, test } from 'bun:test';
 import { buildHistory, evaluate } from '@boxxy/testing';
+import { atc } from '@zgeoff/boxxy-atc/server';
+import {
+  atcGatewayURL,
+  endAtcTurn,
+  seedAtcGrant,
+  seedAtcRepo,
+  spawnRequests,
+} from '@zgeoff/boxxy-atc/test-utils/atc-gateway-handlers';
+import { buildMockTurnUsage } from '@zgeoff/boxxy-atc/test-utils/build-mock-turn-usage';
+import { seedRepo } from '@zgeoff/boxxy-paths/test-utils/github-handlers';
+import { buildBugV2 } from '../recipes/build-bug-v2.ts';
+import { triageV2 } from '../recipes/triage-v2.ts';
 import { loadHistoryWithSenders } from '../test-utils/load-history-with-senders.ts';
+import { readAtcStartRequest } from '../test-utils/read-atc-start-request.ts';
 import { buildBugFlow } from './build-bug-flow.ts';
+import { ideaFlow } from './idea-flow.ts';
+
+function setupTest() {
+  const worker = atc({
+    url: atcGatewayURL,
+    token: 'boxxy-token',
+    skillsRoot: '/srv/skills',
+    githubToken: 'github-token',
+  }).hosts['atc-session'];
+
+  return { worker };
+}
 
 test('it carries a bug from filed to merged, and reports it landed when the item asked to hear', async () => {
   const item = {
@@ -1218,5 +1243,241 @@ test('it ends a rollout child flagged, before review, when its builder names som
         note: 'This repo pins an older store on purpose.',
       },
     },
+  });
+});
+
+test("it runs a bug's triage on the atc worker, and files the bug from the agent's outcome", async () => {
+  const ctx = setupTest();
+
+  seedAtcGrant({ token: 'boxxy-token', scopes: ['spawn', 'read', 'kill', 'message'] });
+  seedRepo({ repo: 'example/notes', defaultBranch: 'main' });
+
+  seedAtcRepo({
+    url: 'https://github.com/example/notes.git',
+    branches: { main: '3333333333333333333333333333333333333333' },
+  });
+
+  const idea = {
+    key: 'idea/empty-titles',
+    type: 'idea',
+    title: 'Refuse empty note titles',
+    body: 'Saving a note with an empty title stores it with no title.',
+    fields: { repo: 'example/notes', tell: false, designMode: 'agent' },
+  };
+
+  const accepted = {
+    type: 'bug' as const,
+    designMode: 'agent' as const,
+    body: 'Saving a note with an empty title stores it with no title.',
+    acceptance: ['A note with an empty title is refused with a message that says why.'],
+    waitsFor: [],
+    friction: [],
+  };
+
+  const triaging = await evaluate({ flow: ideaFlow, item: idea, history: buildHistory(ideaFlow) });
+
+  const request = await readAtcStartRequest({
+    attemptId: 'att-triage-1',
+    recipe: triageV2,
+    intents: triaging.intents,
+    key: 'triage/1',
+    item: { key: idea.key, title: idea.title, repo: 'example/notes' },
+  });
+
+  const started = await ctx.worker.start(request);
+
+  endAtcTurn('att-triage-1', {
+    kind: 'result',
+    result: 'Accepted as a bug.',
+    output: { result: { outcome: 'accepted', value: accepted } },
+    usage: buildMockTurnUsage(),
+  });
+
+  const reading = await ctx.worker.read({
+    attemptId: 'att-triage-1',
+    session: 'stand-in.5e1f00d2.s1#1',
+  });
+
+  const history = buildHistory(ideaFlow).done('triage', 'triage/1', 'accepted', accepted);
+
+  const filed = await evaluate({ flow: ideaFlow, item: idea, history });
+
+  expect({ started, spawns: spawnRequests, reading, intents: filed.intents }).toStrictEqual({
+    started: expect.objectContaining({ kind: 'started', session: 'stand-in.5e1f00d2.s1#1' }),
+    spawns: [
+      expect.objectContaining({
+        agent: 'boxxy-read',
+        target: 'imp',
+        workspace: { kind: 'git', url: 'https://github.com/example/notes.git', ref: 'main' },
+      }),
+    ],
+    reading: expect.objectContaining({ kind: 'done', outcome: 'accepted', value: accepted }),
+    intents: [expect.objectContaining({ kind: 'file', key: 'idea/empty-titles/bug' })],
+  });
+});
+
+test("it runs a bug's build on the atc worker, and merges the pull request the agent's outcome names", async () => {
+  const ctx = setupTest();
+
+  seedAtcGrant({ token: 'boxxy-token', scopes: ['spawn', 'read', 'kill', 'message'] });
+  seedRepo({ repo: 'example/notes', defaultBranch: 'master' });
+
+  seedAtcRepo({
+    url: 'https://github.com/example/notes.git',
+    branches: { master: '3333333333333333333333333333333333333333' },
+  });
+
+  const bug = {
+    key: 'idea/empty-titles/bug',
+    type: 'bug',
+    title: 'Refuse empty note titles',
+    body: '',
+    fields: {
+      repo: 'example/notes',
+      tell: false,
+      designMode: 'agent',
+      body: 'Saving a note with an empty title stores it with no title.',
+      acceptance: ['A note with an empty title is refused with a message that says why.'],
+      waitsFor: [],
+      rollout: null,
+    },
+  };
+
+  const built = {
+    pullRequest: { repo: 'example/notes', number: 12 },
+    head: 'aaa1111',
+    evidence: [],
+    openItems: [],
+    unusual: null,
+    friction: [],
+  };
+
+  const building = await evaluate({
+    flow: buildBugFlow,
+    item: bug,
+    history: buildHistory(buildBugFlow),
+  });
+
+  const request = await readAtcStartRequest({
+    attemptId: 'att-build-1',
+    recipe: buildBugV2,
+    intents: building.intents,
+    key: 'build/1',
+    item: { key: bug.key, title: bug.title, repo: 'example/notes' },
+  });
+
+  await ctx.worker.start(request);
+
+  endAtcTurn('att-build-1', {
+    kind: 'result',
+    result: 'Opened the pull request.',
+    output: { result: { outcome: 'built', value: built } },
+    usage: buildMockTurnUsage(),
+  });
+
+  const reading = await ctx.worker.read({
+    attemptId: 'att-build-1',
+    session: 'stand-in.5e1f00d2.s1#1',
+  });
+
+  const history = buildHistory(buildBugFlow)
+    .done('build', 'build/1', 'built', built)
+    .done('review', 'review/1', 'passed', { head: 'aaa1111' })
+    .done('changedPaths', 'changed-paths/example/notes/12/aaa1111', 'listed', {
+      head: 'aaa1111',
+      paths: ['src/save-note.ts'],
+      truncated: false,
+    })
+    .done('merge', 'merge/aaa1111/1', 'merged', { commit: 'f0e1d2c' });
+
+  const merged = await evaluate({ flow: buildBugFlow, item: bug, history });
+
+  expect({ spawns: spawnRequests, reading, verdict: merged.verdict }).toStrictEqual({
+    spawns: [
+      expect.objectContaining({
+        agent: 'boxxy-build',
+        target: 'imp',
+        workspace: { kind: 'git', url: 'https://github.com/example/notes.git', ref: 'master' },
+      }),
+    ],
+    reading: expect.objectContaining({ kind: 'done', outcome: 'built', value: built }),
+    verdict: { kind: 'end', reason: 'merged' },
+  });
+});
+
+test("it returns a build attempt that atc ends at the account's usage limit, and starts the build again in a fresh session", async () => {
+  const ctx = setupTest();
+
+  seedAtcGrant({ token: 'boxxy-token', scopes: ['spawn', 'read', 'kill', 'message'] });
+  seedRepo({ repo: 'example/notes', defaultBranch: 'main' });
+
+  seedAtcRepo({
+    url: 'https://github.com/example/notes.git',
+    branches: { main: '3333333333333333333333333333333333333333' },
+  });
+
+  const bug = {
+    key: 'idea/empty-titles/bug',
+    type: 'bug',
+    title: 'Refuse empty note titles',
+    body: '',
+    fields: {
+      repo: 'example/notes',
+      tell: false,
+      designMode: 'agent',
+      body: 'Saving a note with an empty title stores it with no title.',
+      acceptance: ['A note with an empty title is refused with a message that says why.'],
+      waitsFor: [],
+      rollout: null,
+    },
+  };
+
+  const building = await evaluate({
+    flow: buildBugFlow,
+    item: bug,
+    history: buildHistory(buildBugFlow),
+  });
+
+  const first = await readAtcStartRequest({
+    attemptId: 'att-build-1',
+    recipe: buildBugV2,
+    intents: building.intents,
+    key: 'build/1',
+    item: { key: bug.key, title: bug.title, repo: 'example/notes' },
+  });
+
+  await ctx.worker.start(first);
+
+  endAtcTurn('att-build-1', {
+    kind: 'failed',
+    reason: 'usage_limit',
+    detail: "You've hit your usage limit.",
+    usage: null,
+  });
+
+  const reading = await ctx.worker.read({
+    attemptId: 'att-build-1',
+    session: 'stand-in.5e1f00d2.s1#1',
+  });
+
+  const rebuilding = await evaluate({
+    flow: buildBugFlow,
+    item: bug,
+    history: buildHistory(buildBugFlow),
+  });
+
+  const second = await readAtcStartRequest({
+    attemptId: 'att-build-2',
+    recipe: buildBugV2,
+    intents: rebuilding.intents,
+    key: 'build/1',
+    item: { key: bug.key, title: bug.title, repo: 'example/notes' },
+  });
+
+  const restarted = await ctx.worker.start(second);
+
+  expect({ reading, restarted }).toStrictEqual({
+    reading: { kind: 'usage-limit', usage: { kind: 'unavailable' } },
+    restarted: expect.objectContaining({ kind: 'started', session: 'stand-in.5e1f00d2.s2#1' }),
   });
 });

@@ -1,13 +1,14 @@
 import { defineRecipe } from '@boxxy/kit';
-import { agentSession } from '@boxxy/worker-agent-sdk';
+import { atcSession } from '@zgeoff/boxxy-atc';
 import { build } from '../steps/build.ts';
-import { agent, buildSkills, opus, writeTools } from './constants.ts';
+import { buildAgent, buildSkills, opus, target, writeTools } from './constants.ts';
 
 export const buildBugV2 = defineRecipe(build, {
   name: 'build-bug-v2',
-  worker: agentSession,
+  worker: atcSession,
   settings: {
-    agent,
+    agent: buildAgent,
+    target,
     model: opus,
     effort: 'medium',
     prompt: 'prompts/build-bug-v2.md',
