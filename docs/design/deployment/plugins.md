@@ -163,7 +163,7 @@ will run them as `worker: proc(noslopReview)` and `worker: fn(changedPaths)`.
 
 ### The doors and the sink
 
-Both doors are [boxxy server middleware](https://github.com/zgeoff/boxxy/blob/main/docs/design/boxxy/plugins.md#middleware): each names the caller of a call it recognises, and passes on any other call.
+The doors are [boxxy server middleware](https://github.com/zgeoff/boxxy/blob/main/docs/design/boxxy/plugins.md#middleware): each names the caller of a call it recognises, and passes on any other call.
 
 - **`@zgeoff/boxxy-imp-auth`** names the caller for an agent in an imp, such as the lead agent,
   which files items and sends messages this way. A call carries the imp's identity token in the
@@ -176,27 +176,8 @@ Both doors are [boxxy server middleware](https://github.com/zgeoff/boxxy/blob/ma
 - **`@zgeoff/boxxy-passkey`** opens `@boxxy/auth-oauth`'s OAuth door with the owner's passkey, so
   his assistant reaches boxxy's MCP tools from anywhere. A call through the door names the caller
   `owner`.
-- **`@zgeoff/boxxy-pepys`** is a boxxy plug-in whose sink sends the record to pepys, and the pepys
-  source plug-in that stores it. The sink POSTs each batch to the boxxy path of pepys's ingest, with the
-  server's service token in the path's delivery-check header. The plug-in's `read` turns each fact
-  into one pepys envelope:
-
-  | Envelope field | From the boxxy fact                                                  |
-  | -------------- | -------------------------------------------------------------------- |
-  | `id`           | `event:boxxy:<sequence>`, so a resent fact keeps its id              |
-  | `type`         | `boxxy.<type>`, such as `boxxy.attempt.started`                      |
-  | `v`            | `1`                                                                  |
-  | `api`          | `boxxy/1`                                                            |
-  | `entity`       | `boxxy:attempt:<id>`, `boxxy:item:<item>`, or `boxxy:version:<hash>` |
-  | `at`           | the fact's `at`                                                      |
-  | `payload`      | the whole fact, its envelope included                                |
-
-  Each `touched` id passes through as a pepys entity id: boxxy's workers already report them in
-  pepys's form, such as `github:pull_request:<GitHub's own id>`. Joined with the attempt's
-  `boxxy:attempt:<id>`, an agent can ask what a pull request cost. The plug-in's `read` ignores no
-  delivery. The sink maps ingest's answer: 200 with `status: 'stored'` is `stored`; any other 2xx,
-  such as 202 `ignored`, is `refused-batch`; 503 is `retry`; 401 is `refused-sink`; and 400, 413, 415, 422 and 500 are
-  `refused-batch`, because a resend of the same bytes fails the same way.
+- **`@zgeoff/boxxy-pepys`**, the sink, is built. Read
+  [the pepys record](../../architecture/plugins.md#the-pepys-record).
 
 ## Constraints
 

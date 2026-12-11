@@ -26,6 +26,10 @@ flowchart LR
   atcServer -->|"session.message, message scope"| gateway[atc's gateway]
 ```
 
+`@zgeoff/boxxy-pepys` serves no step. Its server entry adds a sink that sends boxxy's record to
+pepys. Its main entry declares a pepys plug-in, which the pepys deployment imports and boxxy's
+deployment never does. Read [the pepys record](#the-pepys-record).
+
 Read [Overview](./overview.md) for how a plug-in reaches npm and the server.
 
 ## The pull request shape
@@ -129,6 +133,71 @@ with the other process bodies. Add `paths({ token })` to the install's plug-ins 
 every repo a flow names, and writes nothing. Add `atc({ url, token })` with atc's gateway URL and a
 bearer token whose atc grant holds the `message` scope.
 
+## The pepys record
+
+```mermaid
+flowchart LR
+  outbox[boxxy outbox] -->|"FactSink"| sink["pepysSink, @zgeoff/boxxy-pepys/server"]
+  sink -->|"POST /boxxy/facts, service token"| ingest[pepys ingest]
+  ingest -->|"read: one envelope per fact"| log[pepys fact log]
+  log --> consumer["boxxy_attempt consumer"]
+  consumer --> query["boxxy_cost query"]
+```
+
+The sink, named `pepys`, posts each batch to `/boxxy/facts` on pepys's ingest: the batch's facts as
+one JSON list, in sequence order, with `authorization: Bearer <token>`. Ingest checks the token
+against `PEPYS_BOXXY_TOKEN`, so give the server install and pepys the same token. The plug-in's
+`read` turns each fact into one pepys envelope, and refuses the whole batch with 422 when one fact
+doesn't parse with boxxy's fact schema:
+
+| Envelope field | From the boxxy fact                                                         |
+| -------------- | --------------------------------------------------------------------------- |
+| `id`           | `event:boxxy:<sequence>`, so a resent fact keeps its ID                     |
+| `type`         | `boxxy.<type>`, such as `boxxy.attempt.started`                             |
+| `v`            | `1`                                                                         |
+| `api`          | `boxxy/1`                                                                   |
+| `entity`       | `boxxy:attempt:<attempt ID>`, `boxxy:item:<item>` or `boxxy:version:<hash>` |
+| `at`           | the fact's `at`                                                             |
+| `payload`      | the whole fact as boxxy sent it                                             |
+
+An attempt's fact is about the attempt, any other fact about an item is about the item, and a fact
+about no item is about the deployment version it was decided under. Each fact type goes to one
+stream: the attempt facts and `decision.recorded` to `facts.boxxy.attempt`, the deployment version's
+facts to `facts.boxxy.version`, and every other type to `facts.boxxy.item`. A `call.refused` fact
+about no item keeps the item stream and takes its version as its entity. A boxxy release that adds a
+fact type needs a release of this plug-in, because until then pepys refuses every batch that holds
+the new type.
+
+The sink answers by ingest's answer, and only `stored` moves the sink's cursor:
+
+| Ingest answers                             | The sink answers                                                       |
+| ------------------------------------------ | ---------------------------------------------------------------------- |
+| 200 with `status: 'stored'`                | `stored`                                                               |
+| any other 2xx, such as 202 `ignored`       | `refused-batch`                                                        |
+| 400, 413, 415, 422 or 500                  | `refused-batch`, because a resend of the same bytes fails the same way |
+| 503, any other 5xx, a timeout or no answer | `retry`                                                                |
+| 401, or any other 4xx                      | `refused-sink`, because the owner must put the token or the URL right  |
+
+### The cost query
+
+The `boxxy_attempt` consumer reads `facts.boxxy.attempt` and keeps one row for each attempt that
+settled or was returned, with its usage, its price and the entity IDs it touched. Workers report
+each touched ID in pepys's form, such as `github:pull_request:<GitHub's own ID>`, so the ID joins
+the attempt to the pull request's own row.
+
+The `boxxy_cost` query takes one entity ID. For `boxxy:item:<item>` it returns every attempt of the
+item, and for any other ID every attempt that touched it, from any item. It returns each attempt's
+step, outcome, tokens by model and price, and the totals. An attempt whose usage is `unavailable`,
+or whose model calls carry no price, counts in `attemptsWithoutCost` and never as 0. When that count
+is above 0, `costUSD` is a lower bound. A returned attempt that never started spent nothing.
+
+The consumer runs in pepys's host as a WebAssembly module, so its entry file in `consumers/` imports
+only files under `src`, as
+[pepys's build doc](https://github.com/zgeoff/pepys/blob/main/docs/architecture/consumers/plug-ins-and-build.md#writing-an-entry-file)
+says. `pepys build` writes the consumer's glue into `src/generated/`. After a change to the
+consumer's declaration, run `bun run glue` in `plugins/pepys` and commit the glue, because a test
+fails on stale glue.
+
 ## Tests
 
 The tests fake noslop with the JSON it prints, and GitHub at the HTTP boundary. `mocks/network.ts`
@@ -142,3 +211,7 @@ through atc's own fleet contract. Like atc, it posts one message per grant and i
 answers `idempotency_conflict` for a key resent with another session or text, and answers
 `no_such_session` for a session ID that isn't qualified. In each test, seed the grant and the
 sessions it answers for.
+
+The pepys plug-in's tests run pepys's real ingest routes over a fact log in memory, with
+`createIngestStandIn`, and its cost query reads only what ingest stored, through pepys's test store.
+A sink test points the sink at the stand-in through the mock network.
