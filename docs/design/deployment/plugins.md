@@ -153,28 +153,7 @@ differ:
 
 ### The atc reporter
 
-```ts
-// @zgeoff/boxxy-atc
-export const atcMessage = defineReporter({
-  name: "atc-message",
-  settings: z.object({ session: z.string() }), // the atc session that receives the message
-});
-```
-
-The reporter renders each delivery as one atc message: the item, its type, the report's name, its
-value as plain text, and the command that answers it when the report names a reply. It sends it with
-the fleet's `session.message`, to the named session, with `idempotencyKey` set to
-`boxxy-report-<sequence>`, so a resent delivery posts one message. It connects as the atc worker
-does, with a grant that holds the `message` scope.
-
-- A sent message answers `delivered`.
-- `daemon_unavailable`, `connection_lost`, `timeout` and `outcome_unknown` answer `retry`. The keyed
-  resend posts nothing twice.
-- `no_such_session` and every other code answer `refused`, which stops the reporter's stream until
-  the owner names a live session.
-
-A delivery for an `item.held` fact renders the hold's reason and the commands that retry, edit or
-close the item.
+It is built. Read [the atc reporter](../../architecture/plugins.md#the-atc-reporter).
 
 ### The review process and the changed-paths function
 
