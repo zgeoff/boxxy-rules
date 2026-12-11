@@ -42,20 +42,19 @@ test('it sends an item.held fact to the named session as one message with the co
     { session: 'lead' },
   );
 
-  expect([answer, sentMessages]).toStrictEqual([
-    { kind: 'delivered' },
-    [
-      {
-        session: 'lead',
-        idempotencyKey: 'boxxy-report-41',
-        text: [
-          'boxxy held the item bug-7: The build ran out of attempts.',
-          'Retry it: boxxy run retry --item bug-7 --key build/1',
-          'Edit it: boxxy item edit --item bug-7 [--title <string>] [--body <string>] [--fields <json>]',
-          'Close it: boxxy item close --item bug-7 --reason <string>',
-        ].join('\n'),
-      },
-    ],
+  expect(answer).toStrictEqual({ kind: 'delivered' });
+
+  expect(sentMessages).toStrictEqual([
+    {
+      session: 'lead',
+      idempotencyKey: 'boxxy-report-41',
+      text: [
+        'boxxy held the item bug-7: The build ran out of attempts.',
+        'Retry it: boxxy run retry --item bug-7 --key build/1',
+        'Edit it: boxxy item edit --item bug-7 [--title <string>] [--body <string>] [--fields <json>]',
+        'Close it: boxxy item close --item bug-7 --reason <string>',
+      ].join('\n'),
+    },
   ]);
 });
 
@@ -79,19 +78,18 @@ test('it posts one message for a delivery sent twice with the same sequence', as
 
   const answer = await ctx.deliver(delivery, { session: 'lead' });
 
-  expect([answer, sentMessages]).toStrictEqual([
-    { kind: 'delivered' },
-    [
-      {
-        session: 'lead',
-        idempotencyKey: 'boxxy-report-12',
-        text: [
-          'boxxy sent the report question about the idea item idea-3.',
-          'question: Which cache should it use?',
-          'Answer it: boxxy item send --item idea-3 --message answer --value <json>',
-        ].join('\n'),
-      },
-    ],
+  expect(answer).toStrictEqual({ kind: 'delivered' });
+
+  expect(sentMessages).toStrictEqual([
+    {
+      session: 'lead',
+      idempotencyKey: 'boxxy-report-12',
+      text: [
+        'boxxy sent the report question about the idea item idea-3.',
+        'question: Which cache should it use?',
+        'Answer it: boxxy item send --item idea-3 --message answer --value <json>',
+      ].join('\n'),
+    },
   ]);
 });
 
@@ -113,10 +111,8 @@ test('it refuses a delivery to a session atc does not list', async () => {
     { session: 'gone' },
   );
 
-  expect([answer, sentMessages]).toStrictEqual([
-    { kind: 'refused', reason: 'atc answered no_such_session' },
-    [],
-  ]);
+  expect(answer).toStrictEqual({ kind: 'refused', reason: 'atc answered no_such_session' });
+  expect(sentMessages).toStrictEqual([]);
 });
 
 test('it refuses a delivery when the grant lacks the message scope', async () => {
@@ -138,10 +134,8 @@ test('it refuses a delivery when the grant lacks the message scope', async () =>
     { session: 'lead' },
   );
 
-  expect([answer, sentMessages]).toStrictEqual([
-    { kind: 'refused', reason: 'atc answered insufficient_scope' },
-    [],
-  ]);
+  expect(answer).toStrictEqual({ kind: 'refused', reason: 'atc answered insufficient_scope' });
+  expect(sentMessages).toStrictEqual([]);
 });
 
 test.each<[string, 'retry' | 'refused']>([
@@ -199,6 +193,31 @@ test('it refuses a delivery when the gateway refuses the token', async () => {
   );
 
   expect(answer).toStrictEqual({ kind: 'refused', reason: 'atc answered UNAUTHORIZED' });
+});
+
+test('it answers retry when a proxy in front of the gateway answers 503', async () => {
+  const ctx = setupTest();
+
+  network.use(
+    http.post(`${atcGatewayURL}/rpc/session/message`, () =>
+      HttpResponse.text('Service Unavailable', { status: 503 }),
+    ),
+  );
+
+  const answer = await ctx.deliver(
+    {
+      kind: 'report',
+      sequence: 5,
+      item: 'idea-3',
+      itemType: 'idea',
+      key: 'question/1',
+      report: 'question',
+      value: { question: 'Which cache should it use?', reply: 'answer' },
+    },
+    { session: 'lead' },
+  );
+
+  expect(answer).toStrictEqual({ kind: 'retry', reason: expect.stringMatching(/^atc answered /u) });
 });
 
 test('it answers retry when the gateway is unreachable', async () => {

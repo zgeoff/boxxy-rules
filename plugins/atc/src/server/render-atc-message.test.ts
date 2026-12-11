@@ -39,7 +39,7 @@ test.each<[string, Delivery, string]>([
     ].join('\n'),
   ],
   [
-    'a hold that names no run, with no retry command',
+    'a hold that names no run, with a retry command for any run',
     {
       kind: 'fact',
       fact: {
@@ -55,6 +55,7 @@ test.each<[string, Delivery, string]>([
     },
     [
       'boxxy held the item bug-7: The review asked for changes.',
+      'Retry it: boxxy run retry --item bug-7 --key <string>',
       'Edit it: boxxy item edit --item bug-7 [--title <string>] [--body <string>] [--fields <json>]',
       'Close it: boxxy item close --item bug-7 --reason <string>',
     ].join('\n'),
@@ -75,6 +76,23 @@ test.each<[string, Delivery, string]>([
       },
     },
     ['boxxy ended the item bug-7: merged', 'a1b2c3d'].join('\n'),
+  ],
+  [
+    'an ended item with no value as one line',
+    {
+      kind: 'fact',
+      fact: {
+        sequence: 11,
+        type: 'item.ended',
+        item: 'bug-7',
+        at: '2026-12-01T09:00:00.000Z',
+        version: 'v-abc',
+        try: false,
+        reason: 'closed',
+        value: null,
+      },
+    },
+    'boxxy ended the item bug-7: closed',
   ],
 ])('it renders %s', (_case, delivery, expected) => {
   expect(renderAtcMessage(delivery)).toBe(expected);

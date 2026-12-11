@@ -90,9 +90,9 @@ delivery as one plain-text message:
   line. When the value names a `reply`, the message ends with the `boxxy item send` command that
   answers it.
 - An `item.held` fact names the item and the hold's reason, then the commands that retry, edit and
-  close the item. A hold that names no run has no retry command, because `boxxy run retry` retries
-  one run by its key.
-- An `item.ended` fact names the item, the reason and the value it ended with.
+  close the item. `boxxy run retry` retries one run by its key, so for a hold that names no run, the
+  retry command leaves the key for the reader to fill in.
+- An `item.ended` fact names the item, the reason, and the value it ended with when it has one.
 
 The reporter sends the message with the fleet's `session.message` through atc's gateway, with
 `idempotencyKey` set to `boxxy-report-<sequence>`, so a resent delivery posts one message. It
@@ -102,7 +102,7 @@ answers boxxy by the gateway's answer:
 | ----------------------------------------------------------------------------- | -------------------- |
 | the message is sent                                                           | `delivered`          |
 | `daemon_unavailable`, `connection_lost`, `timeout` or `outcome_unknown`       | `retry`              |
-| no answer, because the gateway is unreachable                                 | `retry`              |
+| no answer, or a 5xx that names no atc code, such as a proxy's 503             | `retry`              |
 | `no_such_session`, a refused token, a grant without the scope, any other code | `refused`            |
 
 A `refused` answer stops the reporter's stream until the server starts again, so the owner names a

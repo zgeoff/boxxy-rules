@@ -52,25 +52,19 @@ type Fact = Extract<Delivery, { kind: 'fact' }>['fact'];
 function renderFact(fact: Fact): string {
   if (fact.type === 'item.held') {
     const item = fact.item ?? '';
-    const lines = [`boxxy held the item ${item}: ${fact.reason}`];
 
-    if (fact.key !== null) {
-      lines.push(`Retry it: boxxy run retry --item ${item} --key ${fact.key}`);
-    }
-
-    lines.push(
+    return [
+      `boxxy held the item ${item}: ${fact.reason}`,
+      `Retry it: boxxy run retry --item ${item} --key ${fact.key ?? '<string>'}`,
       `Edit it: boxxy item edit --item ${item} [--title <string>] [--body <string>] [--fields <json>]`,
       `Close it: boxxy item close --item ${item} --reason <string>`,
-    );
-
-    return lines.join('\n');
+    ].join('\n');
   }
 
   if (fact.type === 'item.ended') {
-    return [
-      `boxxy ended the item ${fact.item ?? ''}: ${fact.reason}`,
-      ...renderValue(fact.value),
-    ].join('\n');
+    const ended = `boxxy ended the item ${fact.item ?? ''}: ${fact.reason}`;
+
+    return fact.value === null ? ended : [ended, ...renderValue(fact.value)].join('\n');
   }
 
   return `boxxy recorded the fact ${fact.type} about the item ${fact.item ?? ''}.`;
