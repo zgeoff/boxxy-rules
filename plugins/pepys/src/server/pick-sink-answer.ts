@@ -22,7 +22,7 @@ export function pickSinkAnswer(status: number, body: unknown): SinkAnswer {
     return { kind: 'refused-batch', status, reason };
   }
 
-  if (status === 503 || status > 500) {
+  if (status > 500) {
     return { kind: 'retry', reason };
   }
 
