@@ -23,6 +23,7 @@ minimumReleaseAgeExcludes = [
   "@boxxy/worker-agent-sdk",
   "@boxxy/worker-process",
   "@impz/client",
+  "@impz/testing",
   "@zgeoff/bun-test-extended",
   "@zgeoff/chex",
   "@zgeoff/commitlint-config",

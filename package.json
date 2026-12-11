@@ -23,6 +23,7 @@
       "@boxxy/worker-process": "0.9.8",
       "@commitlint/cli": "21.2.4",
       "@impz/client": "8.25.0",
+      "@impz/testing": "8.25.0",
       "@mswjs/interceptors": "0.45.12",
       "@stylistic/eslint-plugin": "5.10.0",
       "@tsconfig/strictest": "2.0.9",

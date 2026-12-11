@@ -12,8 +12,7 @@
   },
   "files": [
     "src",
-    "!src/**/*.test.ts",
-    "!src/test-utils"
+    "!src/**/*.test.ts"
   ],
   "type": "module",
   "exports": {
@@ -29,6 +28,10 @@
     "@impz/client": "catalog:",
     "@zgeoff/std": "catalog:",
     "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@impz/testing": "catalog:",
+    "@zgeoff/testing": "catalog:"
   },
   "engines": {
     "bun": ">=1.3"
