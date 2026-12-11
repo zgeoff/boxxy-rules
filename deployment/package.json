@@ -21,7 +21,9 @@
   },
   "devDependencies": {
     "@boxxy/cli": "catalog:",
+    "@boxxy/dispatch": "catalog:",
     "@boxxy/model": "catalog:",
+    "@boxxy/store-sqlite": "catalog:",
     "@boxxy/testing": "catalog:",
     "@zgeoff/testing": "catalog:",
     "tiny-invariant": "catalog:"
