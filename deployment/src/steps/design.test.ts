@@ -67,7 +67,7 @@ function setupTest() {
   };
 
   return {
-    buildDesigned: (edit: (parts: LinkedParts) => readonly unknown[]) => ({
+    buildDesigned: (edit: (parts: LinkedParts) => readonly unknown[]): unknown => ({
       text: '# Refuse empty titles',
       location: null,
       acceptance: [],
@@ -82,11 +82,9 @@ function setupTest() {
 test('it parses parts that link to each other and to the item with no loop', () => {
   const ctx = setupTest();
   const sample = ctx.buildDesigned((linked) => [linked.scaffold, linked.alerts]);
+  const parsed: unknown = design.outcomes.designed.safeParse(sample).data;
 
-  expect(design.outcomes.designed.safeParse(sample)).toStrictEqual({
-    success: true,
-    data: sample,
-  });
+  expect(parsed).toStrictEqual(sample);
 });
 
 test.each<[string, (parts: LinkedParts) => readonly unknown[], readonly (string | number)[]]>([
