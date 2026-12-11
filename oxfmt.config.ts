@@ -14,5 +14,8 @@ export default defineConfig({
     // prompt templates and the parts they are assembled from, whose wrapping the agents read as is
     'deployment/prompts/**',
     'deployment/parts/**',
+
+    // the consumer glue that `pepys build` writes, which its `--check` compares byte for byte
+    'plugins/*/src/generated/**',
   ],
 });
