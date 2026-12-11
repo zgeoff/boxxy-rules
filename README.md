@@ -22,6 +22,8 @@ parts still to build.
 
 ## Packages
 
+- [`@zgeoff/boxxy-atc`](./plugins/atc/README.md): sends boxxy's reports to an atc session as atc
+  messages.
 - [`@zgeoff/boxxy-imp-auth`](./plugins/imp-auth/README.md): names the agent in an imp by the imp's
   identity token.
 - [`@zgeoff/boxxy-noslop`](./plugins/noslop/README.md): serves the `review` step by running noslop
@@ -48,8 +50,8 @@ CI runs `deadcode`, `format:check`, `lint:full`, `typecheck`, `test`, `boxxy:bui
 
 - `deployment/`: the deployment that boxxy builds: the steps, recipes, flows and policy, the prompt
   text for the agent recipes, and the parts the build prompts are assembled from.
-- `plugins/`: the plug-ins for the owner's own tools: the noslop review, the changed paths, and the
-  two doors that name the caller of each server call.
+- `plugins/`: the plug-ins for the owner's own tools: the noslop review, the changed paths, the
+  report sender for an atc session, and the two doors that name the caller of each server call.
 - `scripts/`: the knip runner and the CI step scripts.
 - `docs/`: the architecture docs, and the design of the parts still to build.
 

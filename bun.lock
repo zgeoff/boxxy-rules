@@ -10,6 +10,7 @@
         "@stylistic/eslint-plugin": "catalog:",
         "@tsconfig/strictest": "catalog:",
         "@types/bun": "catalog:",
+        "@zgeoff/boxxy-atc": "workspace:*",
         "@zgeoff/boxxy-paths": "workspace:*",
         "@zgeoff/bun-test-extended": "catalog:",
         "@zgeoff/chex": "catalog:",
@@ -47,6 +48,30 @@
         "@boxxy/testing": "catalog:",
         "@zgeoff/testing": "catalog:",
       },
+    },
+    "plugins/atc": {
+      "name": "@zgeoff/boxxy-atc",
+      "version": "0.0.0",
+      "dependencies": {
+        "@atcx/client": "catalog:",
+        "@boxxy/kit": "catalog:",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@atcx/contract": "catalog:",
+        "@orpc/server": "catalog:",
+        "msw": "catalog:",
+      },
+      "peerDependencies": {
+        "@atcx/contract": "catalog:",
+        "@orpc/server": "catalog:",
+        "msw": "catalog:",
+      },
+      "optionalPeers": [
+        "@atcx/contract",
+        "@orpc/server",
+        "msw",
+      ],
     },
     "plugins/imp-auth": {
       "name": "@zgeoff/boxxy-imp-auth",
@@ -103,6 +128,8 @@
     },
   },
   "catalog": {
+    "@atcx/client": "9.3.0",
+    "@atcx/contract": "9.3.0",
     "@boxxy/auth-oauth": "0.9.8",
     "@boxxy/cli": "0.9.8",
     "@boxxy/github": "0.9.8",
@@ -115,6 +142,7 @@
     "@impz/client": "8.25.0",
     "@impz/testing": "8.25.0",
     "@mswjs/interceptors": "0.45.12",
+    "@orpc/server": "1.16.1",
     "@stylistic/eslint-plugin": "5.10.0",
     "@tsconfig/strictest": "2.0.9",
     "@types/bun": "1.4.5",
@@ -157,6 +185,10 @@
     "@anthropic-ai/claude-agent-sdk-win32-x64": ["@anthropic-ai/claude-agent-sdk-win32-x64@0.3.335", "", { "os": "win32", "cpu": "x64" }, "sha512-au7xiR6h1qK3Bo5SkQYcGoZ5snzhzLS+KUIBmxyk7nxwwfYRymD5AhTdOfsYXb31lOqXHSV9tYOZoFL2oD/9hg=="],
 
     "@anthropic-ai/sdk": ["@anthropic-ai/sdk@1.17.0", "", { "dependencies": { "@opentelemetry/api": "^1.4.1", "json-schema-to-ts": "^3.1.1", "standardwebhooks": ">=1.0.0 <1.4.0" }, "peerDependencies": { "zod": "^3.25.0 || ^4.0.0" }, "optionalPeers": ["zod"], "bin": { "anthropic-ai-sdk": "bin/cli" } }, "sha512-5rVmx+2NYKv1UBMyG0kmPsG3IBcxeynpXfQexIZYiWeZZRsE2fP0/S9LQy/yCJ97yVkyj4r3sAheQ0WQHd8NjQ=="],
+
+    "@atcx/client": ["@atcx/client@9.3.0", "", { "dependencies": { "@atcx/contract": "^9.3.0", "@orpc/client": "1.16.1", "@orpc/standard-server-peer": "1.16.1" } }, "sha512-KwNZyEIAZnKMLk2HD+u/ZR0Rh4ytPJRaZZFnooaGMirdqgIRTLYDsT6rdb0w810DthJ4ZCZPFo45nEjSXvQsPw=="],
+
+    "@atcx/contract": ["@atcx/contract@9.3.0", "", { "dependencies": { "@orpc/contract": "1.16.1", "zod": "4.6.7" } }, "sha512-PytY6TXLAz5Ve6+CU4XWtlKdrox+Xf8YzJu5974NQ30uegP/4gml2UuHe5NzZlaetL4o5KkXLyLxuOV9+j84Yw=="],
 
     "@babel/code-frame": ["@babel/code-frame@7.29.17", "", { "dependencies": { "@babel/helper-validator-identifier": "^7.29.17", "js-tokens": "^4.0.0", "picocolors": "^1.1.1" } }, "sha512-IdlVpcDeoDATtN2cfmnVk0A4XJKhu7SlpGuSaiOFdko09YC1MD07WokWUSEdw5R2o4o8VObX2LzViQW6VXnzkA=="],
 
@@ -677,6 +709,8 @@
     "@typescript/typescript-win32-arm64": ["@typescript/typescript-win32-arm64@7.0.2", "", { "os": "win32", "cpu": "arm64" }, "sha512-Gyl1Vy6OsWesLzmq+EP0Fb7b4Nid5232AvcA2SFcdYreldpNtYFFofPjnt62y9hQy7VTaZp65ICJjuAQRaVcIQ=="],
 
     "@typescript/typescript-win32-x64": ["@typescript/typescript-win32-x64@7.0.2", "", { "os": "win32", "cpu": "x64" }, "sha512-0BQ3HkAHHlKLSp1qRvf3SUhGpGsDuhB/jgFw75guyqbxJqEaS0Cw/VFO8i2nHglJUzQCRtMMR/IBAKE3ETMC4g=="],
+
+    "@zgeoff/boxxy-atc": ["@zgeoff/boxxy-atc@workspace:plugins/atc"],
 
     "@zgeoff/boxxy-imp-auth": ["@zgeoff/boxxy-imp-auth@workspace:plugins/imp-auth"],
 
