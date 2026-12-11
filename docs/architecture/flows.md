@@ -149,7 +149,8 @@ then sends `followUps` with the design's location, and ends `designed` with the 
 
 A `rollout` names the repos, the item type its children take as `childType`, and the change: a
 title, a body and acceptance lines. The flow files one child per repo, keyed `<rollout key>/<repo>`,
-with the field `rollout` set to its own key, and waits for every child to end. A child whose builder
+with the field `rollout` set to its own key, and waits for every child to end. Each build of a child
+gets a note that names the rollout, so the builder knows to set `unusual`. A child whose builder
 names something `unusual` ends `flagged` before review, with its pull request open and unmerged.
 Once every child has ended, the flow sends one `summary` with the repos that merged, each flagged
 repo with its pull request and note, and each other end with its reason, then ends `reported`. A

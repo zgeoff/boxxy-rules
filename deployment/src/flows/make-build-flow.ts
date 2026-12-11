@@ -98,6 +98,11 @@ export function makeBuildFlow(type: string, buildRecipe: Recipe<typeof build, An
         designed = ran.designed;
       }
 
+      const notes =
+        item.fields.rollout === null
+          ? []
+          : [`This item is one repo of the rollout ${item.fields.rollout}.`];
+
       const sendBacks = new Map<SendBackCause, number>();
       const goAheads = new Map<string, GoAhead>();
 
@@ -123,7 +128,7 @@ export function makeBuildFlow(type: string, buildRecipe: Recipe<typeof build, An
             acceptance: [...(designed?.acceptance ?? item.fields.acceptance)],
             design: designed?.design ?? null,
             findings,
-            notes: [],
+            notes,
           },
           { continues: round > 1 ? `build/${round - 1}` : null },
         );

@@ -110,3 +110,48 @@ test.each([
     verdict: { kind: 'end', reason: 'merged' },
   });
 });
+
+test('it tells the first build of a rollout child, in its notes, which rollout filed it', async () => {
+  const item = {
+    key: 'rollout/store-upgrade/example/notes',
+    type: 'chore',
+    title: 'Upgrade the store',
+    body: '',
+    fields: {
+      repo: 'example/notes',
+      tell: false,
+      designMode: 'agent',
+      body: 'Move to the new store.',
+      acceptance: ['The repo runs on the new store.'],
+      waitsFor: [],
+      rollout: 'rollout/store-upgrade',
+    },
+  };
+
+  const evaluation = await evaluate({
+    flow: buildChoreFlow,
+    item,
+    history: buildHistory(buildChoreFlow),
+  });
+
+  expect(evaluation.intents).toStrictEqual([
+    {
+      kind: 'start',
+      key: 'build/1',
+      step: 'build',
+      recipe: 'build-chore-v2',
+      state: 'wanted',
+      input: {
+        repo: 'example/notes',
+        title: 'Upgrade the store',
+        body: 'Move to the new store.',
+        acceptance: ['The repo runs on the new store.'],
+        design: null,
+        findings: [],
+        notes: ['This item is one repo of the rollout rollout/store-upgrade.'],
+      },
+      continues: null,
+      fields: {},
+    },
+  ]);
+});

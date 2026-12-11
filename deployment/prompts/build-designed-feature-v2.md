@@ -51,7 +51,7 @@ List only proof that passed at the commit you pushed, apart from a CI check.
 
 End with one of these outcomes as your structured output:
 
-- `built`: the pull request as `{ repo, number }`, the `head` commit you pushed, your `evidence`, your `openItems`, `unusual` and your `friction`. When the item is one repo of a rollout, set `unusual` to what the owner should hear about this repo. Otherwise set it to null.
+- `built`: the pull request as `{ repo, number }`, the `head` commit you pushed, your `evidence`, your `openItems`, `unusual` and your `friction`. When `notes` says the item is one repo of a rollout, set `unusual` to what the owner should hear about this repo. Otherwise set it to null.
 - `blocked`: the `cause`, which is `refused-action`, `missing-evidence`, `wrong-decision` or `missing-input`, the `reason`, and your `friction`. Give the refusal, or the criterion and what stops you, in `reason`, and name each open item there too.
 - `abandoned`: the `reason` and your `friction`, when the work couldn't start, such as when the clone failed. boxxy runs the build again.
 
