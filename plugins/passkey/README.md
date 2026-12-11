@@ -33,8 +33,8 @@ const door = await createPublicDoor(doorOptions);
 const middleware = [makePasskeyMiddleware(door), door.middleware];
 ```
 
-The door hands each `/mcp` request to the `serveMCP` handler in `doorOptions`. `@boxxy/server` 0.9.8
-exports no such handler, so the owner's assistant reaches no boxxy tool through the door.
+The door hands each `/mcp` request to the `serveMCP` handler in `doorOptions`, so the owner's
+assistant reaches only the tools that handler serves.
 
 ## Documentation
 

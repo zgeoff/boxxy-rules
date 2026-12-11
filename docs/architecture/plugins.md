@@ -94,8 +94,8 @@ caller is already set as it is, so a call made through `call.boxxy` keeps its ca
 
 ### The imp door
 
-Store boxxy's token in impz as a secret with `--identity`, and grant it to each imp that calls
-boxxy. The `--hosts` name of the secret is the host the agent in the imp sends to, such as
+Store a secret for boxxy in impz with `--identity`, and grant it to each imp that calls boxxy. The
+`--hosts` name of the secret is the host the agent in the imp sends to, such as
 `boxxy.imp.internal`. The broker then adds the imp's identity token to each call as the
 `imp-identity` header, with that name as the token's audience, and drops any copy the guest sends.
 On a secret without `--identity`, the broker adds no header, and the middleware names no imp.
@@ -103,8 +103,7 @@ On a secret without `--identity`, the broker adds no header, and the middleware 
 The middleware checks the token with `verifyImpIdentity` from `@impz/client/identity`. It checks
 against the trust document of each impd that the configuration pins, with the configuration's
 `audience` as the audience. Set `audience` to the secret's `--hosts` name, never to the upstream
-that the broker forwards to. The broker also sends the secret's token, so put the imp middleware
-before the token middleware, or the token middleware names the caller first.
+that the broker forwards to.
 
 - When the token verifies, the middleware names the caller that the configuration gives the imp,
   such as `lead-agent`. The configuration lists each imp by its issuer and its id, never by its
@@ -119,9 +118,9 @@ by its name, or pins no trust document. Only the passkey door names the owner.
 ### The passkey door
 
 `@boxxy/auth-oauth` serves the door: the OAuth routes, the owner's passkey sign-in and MCP. The door
-hands each `/mcp` request to the `serveMCP` handler that the server install gives it.
-`@boxxy/server` 0.9.8 exports no such handler, so the owner's assistant reaches no boxxy tool
-through the door. The middleware checks a call's bearer token with the door's `auth.verify`:
+hands each `/mcp` request to the `serveMCP` handler that the server install gives it, so the owner's
+assistant reaches only the tools that handler serves. The middleware checks a call's bearer token
+with the door's `auth.verify`:
 
 - A token from a grant the owner approved with his passkey names the caller `owner`. The middleware
   refuses the call when the grant holds no scope for the call's effect, so a read-only grant never
