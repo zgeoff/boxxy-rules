@@ -15,6 +15,7 @@ function setupTest() {
         signal: new AbortController().signal,
         attemptId: 'attempt-1',
         try: null,
+        timeoutMinutes: null,
       }),
   };
 }

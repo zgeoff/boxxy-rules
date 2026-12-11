@@ -100,9 +100,9 @@ item when the build ends `blocked`, when a review requests changes on a head the
 when the merge ends with an outcome other than `merged`, `repair` or `stale`, or when a step's
 attempts run out.
 
-The merge recipe, `merge-squash-v1`, runs a `stalled` merge again until its attempts run out. The
-pinned `@boxxy/github` merge job never waits for CI: it answers `stalled` at once while a required
-check is pending. So a merge that starts before CI finishes holds the item on the merge's key with
+The merge recipe, `merge-squash-v1`, runs a `stalled` merge again until its attempts run out. While
+a required check is pending, the `@boxxy/github` merge job waits for it, up to a minute before the
+recipe's timeout. A CI run longer than both attempts' waits holds the item on the merge's key with
 `attempts used up`. Once the checks finish, the owner retries that key with `boxxy run retry`, which
 runs the merge again.
 
