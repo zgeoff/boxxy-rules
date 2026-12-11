@@ -1,10 +1,10 @@
 # Agent Guidelines
 
-This repo is hq, the owner's deployment of boxxy and the home of the plug-ins for his own tools. Read [the overview](docs/architecture/overview.md) to see how its parts fit. Hand back a pull request into `main` with green CI.
+hq is the owner's deployment of boxxy and the home of the plug-ins for his own tools. Read [the overview](docs/architecture/overview.md) to see how its parts fit. Hand back a pull request into `main` with green CI.
 
 ## Required reading
 
-The rules a task needs are not repeated here. Load the skill for the work before starting it. The shared skills come from your agent's own install. This repo's project skills are in `.agents/skills/`, and `.claude/skills` links to that folder.
+Load the skill for the work before starting it, because this file doesn't repeat its rules. The shared skills come from your agent's own install. This repo's project skills are in `.agents/skills/`, and `.claude/skills` links to that folder.
 
 | Skill           | Load before                                                                 |
 | --------------- | --------------------------------------------------------------------------- |
@@ -38,14 +38,14 @@ scripts/         the knip runner and the CI step scripts
 
 ## Packages
 
-- Every external version lives once, in the root `workspaces.catalog`. A package writes `"catalog:"` for an external dependency and `"workspace:*"` for an internal one.
+- Every external version lives once, in the root `workspaces.catalog`. In a package, write `"catalog:"` for an external dependency and `"workspace:*"` for an internal one.
 - Pin exact versions, with no `^` or `~` ranges. `bun add` saves exact versions; apply the same rule to hand-written edits.
 
 ## Commands
 
 - Rerun the test files you're working on by naming them. The pre-push hook runs the related tests of the files you push, so don't run `bun run test:related` by hand first. Leave folders, lanes and whole suites to CI, because on a small host they are slow and can time out tests your change didn't break.
 - `bun run format` fixes formatting.
-- lefthook fixes the staged files before a commit. Before a push, it runs the chex baseline, which includes typecheck, lint and the docs checks. Fix what it reports. Don't run typecheck or lint by hand first, because the push typechecks the repo and lints the files you changed. Run the docs checks when a skill you load says to.
+- lefthook fixes the staged files before a commit. Before a push, it runs the chex baseline, which includes typecheck, lint and the docs checks. Fix what it reports. Don't run typecheck or lint by hand first, because the push typechecks the repo and lints the files you changed. Run the docs checks when a skill you load has a step for them.
 - Leave `bun run lint:full`, the type-aware lint, to CI. It can run out of memory on a small host.
 - After a change to `deployment/`, run `bun run boxxy:check`. It builds the deployment as the server would and prints every fault, and CI fails on any fault.
 

@@ -14,8 +14,8 @@
 his coding agents.
 
 boxxy's server builds the deployment from `main`, so a merge here changes what boxxy runs, with no
-server deploy. The deployment is TypeScript written with boxxy's kit. Today it declares the engine's
-steps and their outcomes, and nothing runs them yet.
+server deploy. The deployment is TypeScript written with boxxy's kit. It declares the engine's steps
+and their outcomes, and nothing runs them yet.
 [The deployment design](./docs/design/deployment/README.md) holds the recipes, flows and plug-ins
 that will triage, design, build, review and merge an idea.
 
@@ -42,4 +42,4 @@ CI runs `deadcode`, `format:check`, `lint:full`, `typecheck`, `test`, `boxxy:bui
 
 ## Documentation
 
-[`docs/`](./docs/README.md) explains how the deployment fits together.
+Read [`docs/`](./docs/README.md) to see how the deployment fits together.

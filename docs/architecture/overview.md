@@ -10,7 +10,7 @@ that runs them: no recipe, no flow and no item type.
 
 ## The path a change takes
 
-A pull request runs the shared checks and the package scripts that `.github/ci.yml` lists. Among
+Each pull request runs the shared checks and the package scripts listed in `.github/ci.yml`. Among
 them, `boxxy:build` bundles the deployment as the server would, and `boxxy:check` checks its
 declarations with no live version to compare against. The main run repeats the same checks on the
 merged tree. CI can't see the live version, so a change that narrows a live contract can still reach
@@ -21,13 +21,13 @@ version's contracts, and keeps the live version when the check fails.
 
 The `deployment` package is the bundle the server builds. `deployment/deployment.ts` is the file
 `boxxy build` starts from, and it re-exports the declaration in `src/index.ts`. The deployment
-imports only `@boxxy/kit`, zod and the main entry of `@boxxy/github`, because the server's check
-refuses a bundle that imports a `/server` entry. [Steps](./steps.md) explains the steps it declares
-and the rules their contracts keep.
+imports only `@boxxy/kit`, zod and the main entry of `@boxxy/github`. The server's check refuses a
+bundle that imports a `/server` entry. Read [Steps](./steps.md) for the steps it declares and the
+rules their contracts keep.
 
 ## Prompts and parts
 
-`prompts/` and `parts/` hold the prompt text that the agent recipes will name. No recipe reads them
+`prompts/` and `parts/` hold the prompt text that the agent recipes will use. No recipe reads them
 yet. `python3 parts/assemble.py` rebuilds each `prompts/build-*.md` from the shared build text and
 the playbook of its item type, so edit the parts and rebuild, never a built prompt.
 

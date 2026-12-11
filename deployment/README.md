@@ -5,4 +5,4 @@ recipes, flows and policy.
 bun run boxxy:check
 ```
 
-[Steps](../docs/architecture/steps.md) explains the steps it declares.
+Read [Steps](../docs/architecture/steps.md) for the steps it declares.

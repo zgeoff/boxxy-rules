@@ -22,7 +22,8 @@ flowchart LR
 
 ### Shared schemas
 
-Built: [the shapes steps share](../../architecture/steps.md#the-shapes-steps-share) describes them, and the schemas live beside the steps in the deployment.
+These schemas are built, beside the steps in the deployment. Read
+[the shapes steps share](../../architecture/steps.md#the-shapes-steps-share) for what each one holds.
 
 ### The agent steps
 
@@ -75,7 +76,9 @@ The other agent steps, each with its input and then its outcomes. Every outcome 
 
 ### The worker steps
 
-Built: [who serves each step](../../architecture/steps.md#who-serves-each-step) describes `review`, `changed-paths` and `merge`, and their schemas live in the deployment.
+These steps are built. The schemas of `review` and `changed-paths` live in the deployment, and
+`merge` comes with `@boxxy/github`. Read
+[who serves each step](../../architecture/steps.md#who-serves-each-step) for all three.
 
 ### The recipes
 
@@ -99,8 +102,8 @@ model and effort, its prompt, and its skills from the pinned skills source.
 designed-feature, improvement, chore, refactor, perf and hillclimb. Each is the shared build text
 with the playbook of its type, as `parts/assemble.py` builds them. `again` is `abandoned` on each
 recipe of a step that has that outcome, `failed` on the review and changed-paths recipes, and empty
-on the triage and audit recipes. Each agent recipe's skill list is the list that
-[the last `rules.yaml`](https://github.com/zgeoff/hq/blob/d6656b7d01308a4990cf9da304cac0c3408719e4/rules.yaml) gave the same recipe.
+on the triage and audit recipes. Give each agent recipe the same skill list as its recipe in
+[the last `rules.yaml`](https://github.com/zgeoff/hq/blob/d6656b7d01308a4990cf9da304cac0c3408719e4/rules.yaml).
 
 ### The prompt contract
 
@@ -210,7 +213,7 @@ Every prompt, every part and every skill a recipe loads agrees with these rules.
 - **A typed outcome replaces the close-out.** The agent's structured output is checked by the step's
   schema, and the SDK re-prompts on a mismatch.
 - **Review runs the review tool as a command,** as a process through `proc`. The review agent in
-  `rules.yaml` ran one command and judged nothing, which needs no session.
+  `rules.yaml` ran one command and judged nothing, and a command needs no session.
 - **The changed paths come from git,** through the deployment's own worker.
 
 ## Designer's calls and assumptions
@@ -227,8 +230,8 @@ Every prompt, every part and every skill a recipe loads agrees with these rules.
 
 ## Accepted risks
 
-- **A prompt and a skill can drift apart.** It reaches the owner as agents that misread a rule; the
-  transcripts show it, and the next change to either fixes it.
+- **A prompt and a skill can drift apart.** The owner sees the drift as agents that misread a
+  rule. Find it in the transcripts, and fix it in the next change to the prompt or the skill.
 
 ## Builder decides
 
