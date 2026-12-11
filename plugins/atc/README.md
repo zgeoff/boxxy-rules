@@ -54,8 +54,7 @@ import { atcMessage } from '@zgeoff/boxxy-atc';
 const toLead = { via: atcMessage, settings: { session: 'home.3c9a71d2.lead' } };
 ```
 
-Add the server plug-in to the server install. Read the plug-ins doc's server install section for
-each field of its configuration:
+Add the server plug-in to the server install:
 
 ```ts
 import { atc } from '@zgeoff/boxxy-atc/server';
@@ -66,5 +65,6 @@ const atcServer = atc({ url: atcGatewayURL, token: atcToken, skillsRoot, githubT
 ## Documentation
 
 Read [the atc plug-in doc](https://github.com/zgeoff/hq/blob/main/docs/architecture/atc.md) for how
-the worker maps boxxy's worker port to atc's calls, what each message holds, and how each answers
-atc's errors.
+the worker and the reporter use atc, and
+[the server install](https://github.com/zgeoff/hq/blob/main/docs/architecture/plugins.md#the-server-install)
+for the server plug-in's fields.

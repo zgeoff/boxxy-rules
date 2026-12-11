@@ -3,13 +3,15 @@
 `@zgeoff/boxxy-atc` joins boxxy to atc. Its worker, `atc-session`, runs each agent attempt as a
 headless Claude Code session that atc hosts on an imp. Its reporter, `atc-message`, sends boxxy's
 reports to an atc session as atc messages. Read [Plug-ins](./plugins.md) for how the plug-in's two
-entries split, and for the server install that hosts it.
+entries split, and for the server install's configuration. The owner's server install doesn't add
+the plug-in yet, so no agent recipe runs until it does.
 
 ## The atc worker
 
 The worker joins boxxy to atc: boxxy sees an attempt and its outcome, and atc owns the session, its
-turns and its machine. A durable runtime, such as pi-durable, runs behind atc's agent port, so in
-boxxy it is the same worker with another atc agent entry. A recipe on the worker sets these:
+turns and its machine. Each of hq's agent entries runs Claude Code today. A durable runtime, such as
+pi-durable, would sit behind atc's agent port as another agent entry, on the same worker. A recipe
+on the worker sets these:
 
 | Setting  | What it names                                                                   |
 | -------- | ------------------------------------------------------------------------------- |
@@ -64,7 +66,9 @@ Each port call is one of atc's fleet calls, through the gateway:
   recipe names skills and the deployment names no skills source.
 
 `read` answers by the turn's state and its end. It reads with `session.get`, on dispatch's schedule,
-and subscribes to no event:
+and subscribes to no event. Dispatch acts on `gone` by whether the start has answered: it returns an
+attempt that started as `lost`, and it sends the start again, under the same key, for an attempt
+that has no session yet.
 
 | The turn                                     | `read` answers                                                    |
 | -------------------------------------------- | ----------------------------------------------------------------- |
@@ -75,9 +79,9 @@ and subscribes to no event:
 | ended `failed` with `usage_limit`            | `usage-limit`, so dispatch returns the attempt                    |
 | ended `failed` with `no_result`              | `failed`, as `agent_error`                                        |
 | ended `failed` with `stopped`                | `failed`; only boxxy's own `stop` ends a turn this way            |
-| ended `failed` with `process_lost`           | `gone`, so dispatch returns the attempt as `lost`                 |
+| ended `failed` with `process_lost`           | `gone`                                                            |
 | the session isn't listed (`no_such_session`) | `gone`                                                            |
-| the attempt has no session yet               | `gone`, so dispatch sends the start again under the same key      |
+| the attempt has no session yet               | `gone`                                                            |
 
 `read` maps the turn's usage by model to boxxy's usage. atc answers each turn's own usage, so the
 worker subtracts nothing. atc counts cache reads and writes apart from the input tokens, and boxxy
@@ -117,10 +121,10 @@ grant to the run's repo. Until impz mints installation tokens scoped by grant, t
 Anything an agent does shows in GitHub under the App's name, and the owner puts it right by
 narrowing or revoking the installation. The risk goes once impz scopes its tokens by grant.
 
-A daemon restart loses each headless turn in flight. The attempt reads `gone` or `lost`, dispatch
-returns it, and it runs again, each shown in the record. A stopped turn's tokens count on the
-session's next turn, which is the next attempt of the same item, so the item's cost stays right and
-only the split between its attempts shifts.
+A daemon restart loses each headless turn in flight. The attempt reads `gone`, dispatch returns it
+as `lost`, and it runs again, each shown in the record. A stopped turn's tokens count on the
+session's next turn, when a later attempt in the same chain submits one. The item's cost then stays
+right, and only the split between its attempts shifts.
 
 ## The atc reporter
 

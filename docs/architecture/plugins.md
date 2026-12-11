@@ -15,8 +15,8 @@ entry only, are [the doors](#the-doors), which name the caller of each server ca
 `@zgeoff/boxxy-atc` serves no step. Its worker, `atc-session`, runs each agent attempt as a headless
 Claude Code session that atc hosts on an imp, and every agent recipe runs on it. Its reporter,
 `atc-message`, sends boxxy's reports to an atc session, such as the lead agent's, as atc messages.
-The server install doesn't add the plug-in yet, so its edge in the diagram is dashed. Read
-[The atc plug-in](./atc.md).
+The owner's server install doesn't add the plug-in yet, so its edge in the diagram is dashed, and no
+agent recipe runs until it does. Read [The atc plug-in](./atc.md).
 
 ```mermaid
 flowchart LR
