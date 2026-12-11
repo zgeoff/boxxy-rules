@@ -55,9 +55,12 @@ adds changes nothing. It ends the review this way:
 | none of these                                                              | `passed`                                                 |
 
 A fix that is not fixed and a fix that noslop could not judge both leave the pull request's noslop
-check open, so both ask for changes. The reader sums the model calls into one usage entry per
-provider and model, with no cost, because noslop prices no call. noslop counts an input token read
-from the cache apart from its input count, and boxxy counts it inside, so the reader adds the two.
+check open, so both ask for changes. A fixes-only review checks only the findings answered as fixed,
+so it passes while a finding has no answer, and noslop's check stays red. Name noslop's check in the
+merge's `checks`, so the merge sends that pull request to repair. The reader sums the model calls
+into one usage entry per provider and model, with no cost, because noslop prices no call. noslop
+counts an input token read from the cache apart from its input count, and boxxy counts it inside, so
+the reader adds the two.
 
 ## The changed-paths function
 

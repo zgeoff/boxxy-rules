@@ -1,12 +1,12 @@
 import { HttpResponse, http } from 'msw';
 import type { ChangedFile, PullRequestReading } from '../server/types.ts';
 
-const githubAPIURL = 'https://api.github.com';
+export const githubAPIURL = 'https://api.github.com';
 
 // GitHub's own limit on a pull request's files list
 const maxListedFiles = 3000;
 
-// A small GitHub that answers the two reads of the changed-paths function from the pull requests a
+// A small GitHub that answers the pull request and files reads of the changed-paths function from the pull requests a
 // test seeds. The order is deliberate: the files route goes before the pull request route, which
 // would match it too.
 export const githubHandlers = [

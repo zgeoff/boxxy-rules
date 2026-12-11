@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import { makeAnswerQueue } from '@zgeoff/testing/mocks';
 import { HttpResponse, http } from 'msw';
 import { network } from '../../../../mocks/network.ts';
-import { seedPullRequest } from '../test-utils/github-handlers.ts';
+import { githubAPIURL, seedPullRequest } from '../test-utils/github-handlers.ts';
 import { paths } from './paths.ts';
 
 function setupTest() {
@@ -85,7 +85,7 @@ test('it fails with no files read when the pull request moved past the requested
   });
 
   network.use(
-    http.get('https://api.github.com/repos/acme/kettle/pulls/12/files', () =>
+    http.get(`${githubAPIURL}/repos/acme/kettle/pulls/12/files`, () =>
       HttpResponse.json({ message: 'Service Unavailable' }, { status: 503 }),
     ),
   );
@@ -128,7 +128,7 @@ test('it fails when a push moved the head while it listed the files', async () =
     }),
   ]);
 
-  network.use(http.get('https://api.github.com/repos/acme/kettle/pulls/12', () => answer()));
+  network.use(http.get(`${githubAPIURL}/repos/acme/kettle/pulls/12`, () => answer()));
 
   const result = await ctx.runChangedPaths({
     pullRequest: { repo: 'acme/kettle', number: 12 },

@@ -37,7 +37,8 @@ Each plug-in for the owner's own tools goes in `plugins/<tool>/` and publishes t
 `@zgeoff/boxxy-<tool>`. Read [Plug-ins](./plugins.md) for `@zgeoff/boxxy-noslop` and
 `@zgeoff/boxxy-paths`. The owner publishes each plug-in's first version by hand. Once the
 `RELEASE_ENABLED` repo variable is `true`, the main run packs each public plug-in with no
-credential, release-please opens and merges a release pull request for each package that
-`release-please-config.json` and `.release-please-manifest.json` list, and the publish job sends
-each version npm lacks through trusted publishing, from the tarballs the run tested. Both files list
-no plug-in yet, so add each plug-in to them before the first automated release.
+credential, release-please opens and merges a release pull request, and the publish job sends each
+version npm lacks through trusted publishing, from the tarballs the run tested. release-please
+releases only the packages that `release-please-config.json` and `.release-please-manifest.json`
+list. Both files list no plug-in yet, so add each plug-in to them before the first automated
+release.
