@@ -22,6 +22,8 @@ parts still to build.
 
 ## Packages
 
+- [`@zgeoff/boxxy-atc`](./plugins/atc/README.md): sends boxxy's reports to an atc session as atc
+  messages.
 - [`@zgeoff/boxxy-noslop`](./plugins/noslop/README.md): serves the `review` step by running noslop
   on the pull request.
 - [`@zgeoff/boxxy-paths`](./plugins/paths/README.md): serves the `changed-paths` step by asking

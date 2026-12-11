@@ -1,0 +1,58 @@
+{
+  "name": "@zgeoff/boxxy-atc",
+  "version": "0.0.0",
+  "description": "A boxxy plug-in that sends boxxy's reports to an atc session as atc messages",
+  "homepage": "https://github.com/zgeoff/hq/tree/main/plugins/atc#readme",
+  "bugs": "https://github.com/zgeoff/hq/issues",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zgeoff/hq.git",
+    "directory": "plugins/atc"
+  },
+  "files": [
+    "src",
+    "!src/**/*.test.ts"
+  ],
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./server": "./src/server/index.ts",
+    "./test-utils/*": "./src/test-utils/*.ts"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "typecheck": "tsrs --fast --noEmit"
+  },
+  "dependencies": {
+    "@atcx/client": "catalog:",
+    "@boxxy/kit": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@atcx/contract": "catalog:",
+    "@orpc/server": "catalog:",
+    "msw": "catalog:"
+  },
+  "peerDependencies": {
+    "@atcx/contract": "catalog:",
+    "@orpc/server": "catalog:",
+    "msw": "catalog:"
+  },
+  "peerDependenciesMeta": {
+    "@atcx/contract": {
+      "optional": true
+    },
+    "@orpc/server": {
+      "optional": true
+    },
+    "msw": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "bun": ">=1.3"
+  }
+}

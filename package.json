@@ -13,6 +13,8 @@
       "plugins/*"
     ],
     "catalog": {
+      "@atcx/client": "9.3.0",
+      "@atcx/contract": "9.3.0",
       "@boxxy/cli": "0.9.8",
       "@boxxy/github": "0.9.8",
       "@boxxy/kit": "0.9.8",
@@ -22,6 +24,7 @@
       "@boxxy/worker-process": "0.9.8",
       "@commitlint/cli": "21.2.4",
       "@mswjs/interceptors": "0.45.12",
+      "@orpc/server": "1.16.1",
       "@stylistic/eslint-plugin": "5.10.0",
       "@tsconfig/strictest": "2.0.9",
       "@types/bun": "1.4.5",
@@ -67,6 +70,7 @@
     "@stylistic/eslint-plugin": "catalog:",
     "@tsconfig/strictest": "catalog:",
     "@types/bun": "catalog:",
+    "@zgeoff/boxxy-atc": "workspace:*",
     "@zgeoff/boxxy-paths": "workspace:*",
     "@zgeoff/bun-test-extended": "catalog:",
     "@zgeoff/chex": "catalog:",
