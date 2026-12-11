@@ -19,6 +19,13 @@ and their outcomes, and no recipe runs them yet.
 [The deployment design](./docs/design/deployment/README.md) holds the recipes, flows and plug-ins
 that will triage, design, build, review and merge an idea.
 
+## Packages
+
+- [`@zgeoff/boxxy-noslop`](./plugins/noslop/README.md): serves the `review` step by running noslop
+  on the pull request.
+- [`@zgeoff/boxxy-paths`](./plugins/paths/README.md): serves the `changed-paths` step by asking
+  GitHub which paths a pull request changed.
+
 ## Quick start
 
 ```bash

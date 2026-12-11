@@ -34,9 +34,9 @@ The process runs `noslop review --pr <number> --repo <repo>`, with `--fixes-only
 `fixes` is true and `--full` otherwise, and `--json`. It passes no head, because noslop refuses
 `--head` beside `--pr` and reviews the pull request's current head. The process can't compare that
 head with the requested one either: the process worker hands the result reader the command's exit
-and output, never the step's input. So `passed` and `changes-requested` carry the head noslop names,
-and the flow puts that head in the merge's `heads`, so the merge refuses a head that review didn't
-cover.
+and output, never the step's input. So `passed` and `changes-requested` carry the head noslop names.
+Put that head in the merge's `heads` beside the build's, so the merge refuses a head that review
+didn't cover.
 
 The command gets the environment from the server install's configuration and nothing else: `PATH`,
 noslop's GitHub App keys, and the sign-in of the model adapter that noslop's config names. noslop
@@ -48,7 +48,7 @@ adds changes nothing. It ends the review this way:
 | noslop's result                                                            | Outcome                                                  |
 | -------------------------------------------------------------------------- | -------------------------------------------------------- |
 | unreadable, such as on a failed run                                        | `failed`, with the exit code and the last line of stderr |
-| a failed model call, which leaves the review partial                       | `failed`, so the recipe runs it again                    |
+| a failed model call, which leaves the review partial                       | `failed`, which a recipe can run again                   |
 | a finding, a fix that noslop judged not fixed, or a fix it could not judge | `changes-requested`, with one line for each              |
 | none of these                                                              | `passed`                                                 |
 
@@ -66,8 +66,9 @@ counts more changed files than it listed, because GitHub lists at most 3000 file
 Both outcomes report the pull request as touched, as `github:pull_request:<id>` with GitHub's own
 id.
 
-A push between the two reads lists the newer head's paths under the requested head. The merge then
-refuses the result, because the current head is no longer the requested one.
+A push between the two reads lists the newer head's paths under the requested head. Put the listed
+head in the merge's `heads`, so the merge refuses that result: the current head is no longer the
+listed one.
 
 ## The server install
 

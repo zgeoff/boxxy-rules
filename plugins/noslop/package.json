@@ -12,7 +12,8 @@
   },
   "files": [
     "src",
-    "!src/**/*.test.ts"
+    "!src/**/*.test.ts",
+    "!src/test-utils"
   ],
   "type": "module",
   "exports": {
