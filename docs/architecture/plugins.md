@@ -3,12 +3,12 @@
 hq's plug-ins serve two of the steps that need no agent, and `@boxxy/github` serves the third,
 `merge`. `@zgeoff/boxxy-noslop` serves `review` with a process that runs noslop on the pull request,
 and `@zgeoff/boxxy-paths` serves `changed-paths` with a function that asks GitHub which paths the
-pull request changed. Each plug-in declares its step, the way `@boxxy/github` declares `merge`, so
-the step's schemas live in the plug-in, and the deployment lists the plug-in. Keep those schemas to
-the contract rules in [Steps](./steps.md). Each plug-in has two entries. The main entry declares the
-step, the process or function, and the plug-in, and does no I/O, so the deployment's bundle can
-import it. The `/server` entry holds every command, network call and credential, and only the
-owner's server install imports it.
+pull request changed. Each plug-in that serves a step declares it, the way `@boxxy/github` declares
+`merge`, so the step's schemas live in the plug-in, and the deployment lists the plug-in. Keep those
+schemas to the contract rules in [Steps](./steps.md). Each plug-in has two entries. The main entry
+declares the step, the process or function, and the plug-in, and does no I/O, so the deployment's
+bundle can import it. The `/server` entry holds every command, network call and credential, and only
+the owner's server install imports it.
 
 `@zgeoff/boxxy-atc` serves no step. Its reporter, `atc-message`, sends boxxy's reports to an atc
 session, such as the lead agent's, as atc messages. The server install doesn't add it yet, so the
@@ -97,23 +97,23 @@ each delivery as one plain-text message:
 
 The reporter sends the message with the fleet's `session.message` through atc's gateway, with
 `idempotencyKey` set to `boxxy-report-<sequence>-<session>`. atc holds a key once per grant,
-whatever session it names, so the key carries the session: a resent delivery posts one message, and
-a fact bound to two sessions posts one to each. The reporter stops waiting for an answer after a
-time limit, because the server runs its reporters one after another. It answers boxxy by the
-gateway's answer:
+whatever session it names, so the key carries the session: a delivery resent while atc holds its key
+posts one message, and a fact bound to two sessions posts one to each. The reporter stops waiting
+for an answer after a time limit, because the server runs its reporters one after another. It
+answers boxxy by the gateway's answer:
 
 | The gateway's answer                                                                | The reporter answers |
 | ----------------------------------------------------------------------------------- | -------------------- |
 | the message is sent                                                                 | `delivered`          |
-| `daemon_unavailable`, `connection_lost`, `timeout` or `outcome_unknown`             | `retry`              |
+| `daemon_unavailable`, `connection_lost` or `timeout`                                | `retry`              |
 | no answer in the time limit, or a 5xx that names no atc code, such as a proxy's 503 | `retry`              |
 | `no_such_session`, a refused token, a grant without the scope, any other code       | `refused`            |
 
-When atc names the effect of an interrupted message in `outcome_unknown`, the retry reason carries
-it, so the owner can check whether the message was posted. atc doesn't always name it, and then the
-reason names only the code. atc forgets an idempotency key after a while, so a delivery that boxxy
-resends after atc has forgotten its key can post a second copy of the message. The session that
-receives it sees the same report twice.
+On `outcome_unknown`, the reporter sends again under a new key made from the delivery's key, because
+atc never clears an unknown key. A report may then reach the lead agent twice, and a report is never
+lost. The reporter answers the second send by the table, so a second `outcome_unknown` answers
+`retry`, and boxxy's resend takes the same path. atc keeps the key of a sent message for a day, so a
+delivery that boxxy resends after that can also post a second copy of the message.
 
 A `refused` answer stops the reporter's stream until the server starts again, so the owner names a
 live session, or fixes the token, and restarts the server. boxxy delivers no report or fact about a

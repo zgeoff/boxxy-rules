@@ -237,23 +237,29 @@ test.each<[string, 'retry' | 'refused']>([
   expect(answer).toStrictEqual({ kind, reason: `atc answered ${code}` });
 });
 
-test('it answers retry with the effect atc names for an interrupted message', async () => {
+test('it sends again under a new key when atc answers outcome_unknown, and answers delivered', async () => {
   const ctx = setupTest();
 
+  seedAtcGrant({ token: 'reporter-token', scopes: ['message'] });
+  seedAtcSession('home.3c9a71d2.lead');
+
   network.use(
-    http.post(`${atcGatewayURL}/rpc/session/message`, () =>
-      HttpResponse.json(
-        {
-          json: {
-            defined: true,
-            code: 'outcome_unknown',
-            status: 500,
-            message: 'the session.message was interrupted',
-            data: { effectRef: 'effect-81' },
+    http.post(
+      `${atcGatewayURL}/rpc/session/message`,
+      () =>
+        HttpResponse.json(
+          {
+            json: {
+              defined: true,
+              code: 'outcome_unknown',
+              status: 500,
+              message: 'the session.message was interrupted',
+              data: { effectRef: 'effect-81' },
+            },
           },
-        },
-        { status: 500 },
-      ),
+          { status: 500 },
+        ),
+      { once: true },
     ),
   );
 
@@ -270,10 +276,12 @@ test('it answers retry with the effect atc names for an interrupted message', as
     { session: 'home.3c9a71d2.lead' },
   );
 
-  expect(answer).toStrictEqual({
-    kind: 'retry',
-    reason: 'atc answered outcome_unknown for the effect effect-81',
-  });
+  expect(answer).toStrictEqual({ kind: 'delivered' });
+  expect(sentMessages).toHaveLength(1);
+
+  expect(sentMessages[0]?.idempotencyKey).toMatch(
+    /^boxxy-report-5-home\.3c9a71d2\.lead:r[0-9a-f]{8}$/u,
+  );
 });
 
 test('it refuses a delivery when the gateway refuses the token', async () => {
