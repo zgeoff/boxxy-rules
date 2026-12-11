@@ -124,20 +124,24 @@ export function createAtcSessionHost(fleet: Fleet, config: AtcSessionConfig): Wo
   };
 
   // A session with no turn gives the attempt nothing to read, and one with no commit gives a rerun
-  // nothing to reproduce, so the worker stops it and fails the attempt. A stop that fails answers
-  // `unknown`, so dispatch's resend stops it again.
-  const stopUnheld = async (session: string, lack: string): Promise<StartOutcome> => {
+  // nothing to reproduce, so the worker stops it and fails the attempt.
+  const stopUnheld = (session: string, lack: string): Promise<StartOutcome> =>
+    stopStarted(session, {
+      kind: 'refused',
+      cause: 'other',
+      reason: `atc started the session ${session} ${lack}`,
+    });
+
+  // Stops a session the start can't hand to dispatch, then answers the refusal. A stop that fails
+  // answers `unknown`, so dispatch's resend stops it again.
+  const stopStarted = async (session: string, refusal: StartOutcome): Promise<StartOutcome> => {
     const killed = await sendFleetCall(() => fleet.session.kill({ session }));
 
     if (!killed.ok) {
       return { kind: 'unknown', reason: `the worker could not stop ${session}` };
     }
 
-    return {
-      kind: 'refused',
-      cause: 'other',
-      reason: `atc started the session ${session} ${lack}`,
-    };
+    return refusal;
   };
 
   // Submits the run's prompt as the next turn of the session the run continues. Answers null when
@@ -165,15 +169,12 @@ export function createAtcSessionHost(fleet: Fleet, config: AtcSessionConfig): Wo
 
     const got = await sendFleetCall(() => fleet.session.get({ session, turn }));
 
-    // The turn has started, so the start answers `unknown`, and dispatch's resend under the same
-    // key reads it again.
+    // The turn has started. A read that may pass on a resend answers `unknown`, and dispatch's
+    // resend under the same key reads the turn again; any other refusal stops the turn first.
     if (!got.ok) {
-      const code = parseGatewayError(got.error)?.code ?? 'nothing';
+      const refusal = pickStartRefusal(got.error);
 
-      return {
-        kind: 'unknown',
-        reason: `atc started turn ${turn} of ${session}, and answered ${code} to its read`,
-      };
+      return refusal.kind === 'unknown' ? refusal : stopStarted(session, refusal);
     }
 
     if (got.value.session.workspace === undefined) {

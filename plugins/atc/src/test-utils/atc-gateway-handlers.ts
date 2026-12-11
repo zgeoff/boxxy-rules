@@ -123,13 +123,6 @@ const spawn = fleet.session.spawn.handler((call) => {
 
   sessions.set(id, session);
 
-  if (hideNextWorkspace) {
-    hiddenWorkspaces.add(id);
-
-    hideNextWorkspace = false;
-    hideNextTurn = false;
-  }
-
   keyedAnswers.set(`${call.context.grant.token} session.spawn ${input.idempotencyKey}`, {
     payload,
     session: id,
@@ -197,6 +190,12 @@ const submit = fleet.session.submit.handler((call) => {
   }
 
   takeLostReply(call, 'session.submit');
+
+  if (hideNextTurn) {
+    hideNextTurn = false;
+
+    return {};
+  }
 
   return { turn: number };
 });
@@ -357,12 +356,12 @@ export function loseAtcReply(procedure: Procedure, code: FleetErrorCode): void {
   lostReplies.set(procedure, [...(lostReplies.get(procedure) ?? []), code]);
 }
 
-// Makes the next spawn start a session that atc describes with no workspace.
-export function hideAtcWorkspace(): void {
-  hideNextWorkspace = true;
+// Makes atc describe the session with no workspace, from the spawn that starts it on.
+export function hideAtcWorkspace(id: string): void {
+  hiddenWorkspaces.add(id);
 }
 
-// Makes the next spawn start a session and answer with no turn.
+// Makes the next spawn or submit take effect and answer with no turn.
 export function hideAtcTurn(): void {
   hideNextTurn = true;
 }
@@ -394,7 +393,7 @@ export function resetAtcGateway(): void {
   lostReplies.clear();
   hiddenWorkspaces.clear();
 
-  hideNextWorkspace = false;
+  hideNextTurn = false;
   sentMessages.length = 0;
   spawnRequests.length = 0;
 }
@@ -418,7 +417,6 @@ const lostReplies = new Map<Procedure, FleetErrorCode[]>();
 // the sessions atc describes with no workspace
 const hiddenWorkspaces = new Set<string>();
 
-let hideNextWorkspace = false;
 let hideNextTurn = false;
 
 interface ErrorOptions {
