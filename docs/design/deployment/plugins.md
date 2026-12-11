@@ -180,7 +180,7 @@ close the item.
 
 Both are built. Read [the review process](../../architecture/plugins.md#the-review-process) and
 [the changed-paths function](../../architecture/plugins.md#the-changed-paths-function). A recipe
-runs them as `worker: proc(noslopReview)` and `worker: fn(changedPaths)`.
+will run them as `worker: proc(noslopReview)` and `worker: fn(changedPaths)`.
 
 ### The doors and the sink
 

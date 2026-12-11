@@ -4,9 +4,10 @@ hq is the owner's deployment of [boxxy](https://github.com/zgeoff/boxxy): the st
 recipes, flows and policy, that his boxxy server runs. The deployment is code written with boxxy's
 kit, and the server builds it from `main`, so a merge to `main` changes what boxxy runs with no
 server deploy. CI builds and checks the deployment on every pull request, so a change that fails to
-build or holds a faulty declaration can't merge. Today the deployment declares its steps and lists
-the plug-ins that serve `review`, `changed-paths` and `merge`, with no recipe, no flow and no item
-type. [The deployment design](../design/deployment/README.md) holds the parts still to build.
+build or that `boxxy check` faults can't merge, though one that narrows a live contract can, as the
+next section says. Today the deployment declares its steps and lists the plug-ins that serve
+`review`, `changed-paths` and `merge`, with no recipe, no flow and no item type.
+[The deployment design](../design/deployment/README.md) holds the parts still to build.
 
 ## The path a change takes
 

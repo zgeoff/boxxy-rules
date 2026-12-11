@@ -1,13 +1,14 @@
 # Plug-ins
 
-hq's plug-ins serve the steps that need no agent. `@zgeoff/boxxy-noslop` serves `review` with a
-process that runs noslop on the pull request, and `@zgeoff/boxxy-paths` serves `changed-paths` with
-a function that asks GitHub which paths the pull request changed. Each plug-in declares its step,
-the way `@boxxy/github` declares `merge`, and the deployment lists the plug-in, so the step's
-schemas live in the plug-in and keep the contract rules in [Steps](./steps.md). Each plug-in has two
-entries. The main entry declares the step, the process or function, and the plug-in, and does no
-I/O, so the deployment's bundle can import it. The `/server` entry holds every command, network call
-and credential, and only the owner's server install imports it.
+hq's plug-ins serve two of the steps that need no agent, and `@boxxy/github` serves the third,
+`merge`. `@zgeoff/boxxy-noslop` serves `review` with a process that runs noslop on the pull request,
+and `@zgeoff/boxxy-paths` serves `changed-paths` with a function that asks GitHub which paths the
+pull request changed. Each plug-in declares its step, the way `@boxxy/github` declares `merge`, and
+the deployment lists the plug-in, so the step's schemas live in the plug-in and keep the contract
+rules in [Steps](./steps.md). Each plug-in has two entries. The main entry declares the step, the
+process or function, and the plug-in, and does no I/O, so the deployment's bundle can import it. The
+`/server` entry holds every command, network call and credential, and only the owner's server
+install imports it.
 
 ```mermaid
 flowchart LR
