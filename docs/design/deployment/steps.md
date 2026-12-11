@@ -99,8 +99,8 @@ model and effort, its prompt, and its skills from the pinned skills source.
 designed-feature, improvement, chore, refactor, perf and hillclimb. Each is the shared build text
 with the playbook of its type, as `parts/assemble.py` builds them. `again` is `abandoned` on each
 recipe of a step that has that outcome, `failed` on the review and changed-paths recipes, and empty
-on the triage and audit recipes. Each agent recipe's skill list is the list `rules.yaml` gives the
-same recipe.
+on the triage and audit recipes. Each agent recipe's skill list is the list that
+[the last `rules.yaml`](https://github.com/zgeoff/hq/blob/d6656b7d01308a4990cf9da304cac0c3408719e4/rules.yaml) gave the same recipe.
 
 ### The prompt contract
 
@@ -210,7 +210,7 @@ Every prompt, every part and every skill a recipe loads agrees with these rules.
 - **A typed outcome replaces the close-out.** The agent's structured output is checked by the step's
   schema, and the SDK re-prompts on a mismatch.
 - **Review runs the review tool as a command,** as a process through `proc`. The review agent in
-  `rules.yaml` runs one command and judges nothing, which needs no session.
+  `rules.yaml` ran one command and judged nothing, which needs no session.
 - **The changed paths come from git,** through the deployment's own worker.
 
 ## Designer's calls and assumptions
@@ -228,12 +228,12 @@ Every prompt, every part and every skill a recipe loads agrees with these rules.
 ## Accepted risks
 
 - **A prompt and a skill can drift apart.** It reaches the owner as agents that misread a rule; the
-  repo's skill-link check and the transcripts show it, and the next change to either fixes it.
+  transcripts show it, and the next change to either fixes it.
 
 ## Builder decides
 
 - The exact fields of each outcome beyond those named, taken from the close-out schemas of the
-  prompts `rules.yaml` runs.
+  prompts `rules.yaml` ran.
 - How `parts/` assembles into prompts, and the template syntax that reads a run's input.
 
 ## Out of scope

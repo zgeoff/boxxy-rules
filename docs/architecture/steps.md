@@ -25,10 +25,11 @@ steps in order are still a design, in [flows](../design/deployment/flows.md).
 
 An agent runs `triage`, `design` and `build`, and returns its outcome as structured output, which
 the step's schemas check. A worker of the owner's plug-ins serves `review` and `changed-paths`, so
-neither outcome carries `friction`. `merge` is not declared here: it comes with `@boxxy/github`, and
-its input is the `pullRequest` shape every step here uses, so a pull request one step names passes
-to the merge unchanged. A step the deployment declares under the name of a plug-in's step takes that
-step's place, so a step named `merge` here would replace `@boxxy/github`'s.
+neither outcome carries `friction`. `merge` is not declared here: it comes with `@boxxy/github`. Its
+input is the `pullRequest` shape every step here uses, the heads that must all be current, and the
+checks required beside the base branch's own, so a pull request one step names passes to the merge
+unchanged. A step the deployment declares under the name of a plug-in's step takes that step's
+place, so a step named `merge` here would replace `@boxxy/github`'s.
 
 The `design` step serves the design, the plan and the investigation recipes, which all end with a
 text, its location, criteria and follow-ups. `audit` is not declared until the audit flow is built.
