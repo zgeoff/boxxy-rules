@@ -140,3 +140,27 @@ test('it keeps a caller that is already set', async () => {
 
   expect(sent).toStrictEqual({ answer: { kind: 'ok', value: null }, seenCallers: ['owner'] });
 });
+
+test('it throws at start on a configuration that maps an imp to the owner', async () => {
+  const impd = await createTestImpd('imp-host-a');
+
+  expect(() =>
+    makeImpAuthMiddleware(
+      {
+        audience: 'boxxy.example',
+        issuers: [impd.document],
+        imps: [{ issuer: 'imp-host-a', id: 'imp-0001', caller: 'owner' }],
+      },
+      { now: () => 1_800_000_010_000 },
+    ),
+  ).toThrow(/an imp never names the owner/u);
+});
+
+test('it throws at start on a configuration that pins no trust document', () => {
+  expect(() =>
+    makeImpAuthMiddleware(
+      { audience: 'boxxy.example', issuers: [], imps: [] },
+      { now: () => 1_800_000_010_000 },
+    ),
+  ).toThrow(/no identity key document is configured/u);
+});
