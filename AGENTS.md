@@ -30,6 +30,8 @@ hq is one Bun workspace.
 ```text
 deployment/      the deployment that boxxy builds from main
   src/           the steps and their shared schemas, and the deployment's declaration
+plugins/         one package per plug-in, each published as @zgeoff/boxxy-<tool>
+mocks/           the test process's one mock network
 docs/            the architecture docs, and the design of the parts still to build
 prompts/         one prompt per agent recipe, as boxxy's old rules ran them
 parts/           the shared build text and one playbook per item type, assembled into prompts

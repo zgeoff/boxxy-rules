@@ -13,6 +13,8 @@
   "dependencies": {
     "@boxxy/github": "catalog:",
     "@boxxy/kit": "catalog:",
+    "@zgeoff/boxxy-noslop": "workspace:*",
+    "@zgeoff/boxxy-paths": "workspace:*",
     "zod": "catalog:"
   },
   "devDependencies": {

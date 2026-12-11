@@ -18,18 +18,16 @@ test('it passes the check with what its own plug-ins declare as installed', () =
   expect(checked).toMatchObject({ ok: true });
 });
 
-test("it declares the steps of the owner's engine beside the merge step of the GitHub plug-in", () => {
-  const steps = [
-    ...deployment.plugins.flatMap((plugin) => plugin.steps ?? []),
-    ...(deployment.steps ?? []),
-  ];
+test("it declares the steps of the owner's engine beside the steps its plug-ins serve", () => {
+  const plugins: readonly Plugin[] = deployment.plugins;
+  const steps = [...plugins.flatMap((plugin) => plugin.steps ?? []), ...(deployment.steps ?? [])];
 
   expect(steps.map((step) => step.name)).toStrictEqual([
     'merge',
+    'review',
+    'changed-paths',
     'triage',
     'design',
     'build',
-    'review',
-    'changed-paths',
   ]);
 });
