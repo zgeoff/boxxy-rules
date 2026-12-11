@@ -74,8 +74,19 @@ export function createAtcSessionHost(fleet: Fleet, config: AtcSessionConfig): Wo
       }
     }
 
-    try {
-      const answer = await fleet.session.spawn({
+    const outputSchema = outputSchemaSchema.parse(request.outcomes);
+
+    const workspace =
+      ref === null
+        ? { kind: 'git' as const, url, sha: startCommit }
+        : { kind: 'git' as const, url, ref };
+
+    const skills = scope.settings.skills.map(
+      (name) => `${config.skillsRoot}/${scope.skills?.skills.ref ?? ''}/skills/${name}`,
+    );
+
+    const spawned = await sendFleetCall(() =>
+      fleet.session.spawn({
         mode: 'headless',
         idempotencyKey: request.attemptId,
         agent: scope.settings.agent,
@@ -83,27 +94,28 @@ export function createAtcSessionHost(fleet: Fleet, config: AtcSessionConfig): Wo
         model: scope.settings.model,
         effort: scope.settings.effort,
         prompt,
-        skills: scope.settings.skills.map(
-          (name) => `${config.skillsRoot}/${scope.skills?.skills.ref ?? ''}/skills/${name}`,
-        ),
+        skills,
         tools: [...scope.settings.tools],
-        outputSchema: outputSchemaSchema.parse(request.outcomes),
-        workspace:
-          ref === null ? { kind: 'git', url, sha: startCommit } : { kind: 'git', url, ref },
-      });
+        outputSchema,
+        workspace,
+      }),
+    );
 
-      invariant(answer.turn !== undefined, 'a headless spawn answers the turn it started');
-      invariant(answer.session.workspace !== undefined, 'a git workspace spawn answers its commit');
-
-      return {
-        session: answer.session.id,
-        turn: answer.turn,
-        startCommit: answer.session.workspace.sha,
-        imp: answer.session.host?.name ?? null,
-      };
-    } catch (error) {
-      return pickStartRefusal(error);
+    if (!spawned.ok) {
+      return pickStartRefusal(spawned.error);
     }
+
+    const answer = spawned.value;
+
+    invariant(answer.turn !== undefined, 'a headless spawn answers the turn it started');
+    invariant(answer.session.workspace !== undefined, 'a git workspace spawn answers its commit');
+
+    return {
+      session: answer.session.id,
+      turn: answer.turn,
+      startCommit: answer.session.workspace.sha,
+      imp: answer.session.host?.name ?? null,
+    };
   };
 
   // Submits the run's prompt as the next turn of the session the run continues. Answers null when
@@ -113,32 +125,34 @@ export function createAtcSessionHost(fleet: Fleet, config: AtcSessionConfig): Wo
     prompt: string,
     session: string,
   ): Promise<StartedTurn | StartOutcome | null> => {
-    try {
-      const submitted = await fleet.session.submit({
-        session,
-        text: prompt,
-        idempotencyKey: request.attemptId,
-      });
+    const submitted = await sendFleetCall(() =>
+      fleet.session.submit({ session, text: prompt, idempotencyKey: request.attemptId }),
+    );
 
-      invariant(submitted.turn !== undefined, 'a headless submit answers its turn');
-
-      const answer = await fleet.session.get({ session, turn: submitted.turn });
-
-      invariant(answer.session.workspace !== undefined, 'a git workspace session has its commit');
-
-      return {
-        session,
-        turn: submitted.turn,
-        startCommit: answer.session.workspace.sha,
-        imp: answer.session.host?.name ?? null,
-      };
-    } catch (error) {
-      if (hasGatewayCode(error, ['no_such_session', 'session_dead'])) {
-        return null;
-      }
-
-      return pickStartRefusal(error);
+    if (!submitted.ok) {
+      return hasGatewayCode(submitted.error, ['no_such_session', 'session_dead'])
+        ? null
+        : pickStartRefusal(submitted.error);
     }
+
+    const turn = submitted.value.turn;
+
+    invariant(turn !== undefined, 'a headless submit answers its turn');
+
+    const got = await sendFleetCall(() => fleet.session.get({ session, turn }));
+
+    if (!got.ok) {
+      return pickStartRefusal(got.error);
+    }
+
+    invariant(got.value.session.workspace !== undefined, 'a git workspace session has its commit');
+
+    return {
+      session,
+      turn,
+      startCommit: got.value.session.workspace.sha,
+      imp: got.value.session.host?.name ?? null,
+    };
   };
 
   return {
@@ -253,6 +267,19 @@ export function createAtcSessionHost(fleet: Fleet, config: AtcSessionConfig): Wo
       }
     },
   };
+}
+
+type FleetResult<T> =
+  | { readonly ok: true; readonly value: T }
+  | { readonly ok: false; readonly error: unknown };
+
+// Only a fleet call's own failure is atc's answer; a bug in the worker still throws.
+async function sendFleetCall<T>(call: () => Promise<T>): Promise<FleetResult<T>> {
+  try {
+    return { ok: true, value: await call() };
+  } catch (error) {
+    return { ok: false, error };
+  }
 }
 
 function hasGatewayCode(error: unknown, codes: readonly string[]): boolean {
