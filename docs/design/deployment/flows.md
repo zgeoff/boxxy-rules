@@ -93,6 +93,10 @@ The design-only flow is built. Read [the design-only flow](../../architecture/fl
 
 The rollout flow is built. Read [the rollout flow](../../architecture/flows.md#the-rollout-flow).
 
+A rollout's children take `bug`, `designed-feature`, `improvement`, `chore`, `refactor`, `perf` or
+`hillclimb`. A `feature` designs first and files parts, so it doesn't fit a rollout. File a rollout
+that needs a design as a `design` item, and file its parts afterwards.
+
 ### The audit flow and the schedules
 
 The audit flow and its schedule land after the first build, as

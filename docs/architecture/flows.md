@@ -154,15 +154,16 @@ message.
 
 A `rollout` names the repos, the item type its children take as `childType`, and the change: a
 title, a body and acceptance lines. A child takes any type that builds, other than `feature`,
-because a feature would design first and split into parts that the rollout never sees. The flow
-files one child per repo, keyed `<rollout key>/<repo>`, with the field `rollout` set to its own key,
-and waits for every child to end. Each build of a child gets a note that names the rollout, so the
-builder knows to set `unusual`. A child whose builder names something `unusual` ends `flagged`
-before review, with its pull request open and unmerged. Once every child has ended, the flow sends
-one `summary` with the repos that merged, each flagged repo with its pull request and note, and each
-other end with its reason, then ends `reported`. A child closed by hand as `flagged`, with no pull
-request and note, counts among the other ends. A repo named twice gets one child, and appears once
-in the summary. A child that holds keeps the rollout waiting, and its own hold reaches the owner.
+because a feature designs first and files parts, so it doesn't fit a rollout. File a rollout that
+needs a design as a `design` item, and file its parts afterwards. The flow files one child per repo,
+keyed `<rollout key>/<repo>`, with the field `rollout` set to its own key, and waits for every child
+to end. Each build of a child gets a note that names the rollout, so the builder knows to set
+`unusual`. A child whose builder names something `unusual` ends `flagged` before review, with its
+pull request open and unmerged. Once every child has ended, the flow sends one `summary` with the
+repos that merged, each flagged repo with its pull request and note, and each other end with its
+reason, then ends `reported`. A child closed by hand as `flagged`, with no pull request and note,
+counts among the other ends. A repo named twice gets one child, and appears once in the summary. A
+child that holds keeps the rollout waiting, and its own hold reaches the owner.
 
 ## Recipes
 

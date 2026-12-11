@@ -137,9 +137,9 @@ End with the step's outcome as structured output in place of the close-out. Drop
 | `review-run`                                | none                         | The noslop review process replaces it.                                                                               |
 | none                                        | `audit`, `audit-v1`          | A new prompt, after the first build. It loads the audit skill that the input names.                                  |
 
-`build-feature-v1` splits in two: `build-feature-v2` builds with no design, and
-`build-designed-feature-v2` builds from the `design` input field. `build-improvement-v2` starts
-from the feature playbook.
+`build-feature-v1` splits in two: `build-feature-v2` builds a feature from the design its flow's
+`design` step returned, and `build-designed-feature-v2` builds one part of a design, from the
+`## Design` section of the part's body. `build-improvement-v2` starts from the feature playbook.
 
 ### The rules every prompt follows
 
