@@ -240,4 +240,4 @@ The doors are [boxxy server middleware](https://github.com/zgeoff/boxxy/blob/mai
 - atc's headless sessions, its fleet contract and its restore: atc's design.
 - The broker's token minting: impz. Its installation tokens scoped by grant are the dependency
   that retires the `/graphql` risk, and their contract isn't final.
-- How pepys stores and answers queries over the facts: pepys.
+- How pepys stores the facts, runs its consumers and serves its queries: pepys.

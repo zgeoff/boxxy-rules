@@ -8,7 +8,7 @@ import { pickSinkAnswer } from './pick-sink-answer.ts';
 // The server install resolves each secret while it parses its configuration, so the plug-in gets
 // the token as a plain value.
 export interface PepysSinkConfig {
-  // pepys ingest's base URL, such as `http://ingest.pepys:8080`
+  // the base URL of pepys ingest, such as `http://ingest.example.test:8080`
   readonly url: string;
 
   // the server's service token, which the boxxy path of ingest checks
