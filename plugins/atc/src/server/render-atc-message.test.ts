@@ -2,6 +2,10 @@ import { expect, test } from 'bun:test';
 import type { Delivery } from '@boxxy/kit/server';
 import { renderAtcMessage } from './render-atc-message.ts';
 
+function setupTest() {
+  return { render: (delivery: Delivery) => renderAtcMessage(delivery) };
+}
+
 test.each<[string, Delivery, string]>([
   [
     'a report that names no reply, with no command',
@@ -39,7 +43,7 @@ test.each<[string, Delivery, string]>([
     ].join('\n'),
   ],
   [
-    'a hold that names no run, with a retry command for any run',
+    'a hold that names no run, with no retry command',
     {
       kind: 'fact',
       fact: {
@@ -55,10 +59,39 @@ test.each<[string, Delivery, string]>([
     },
     [
       'boxxy held the item bug-7: The review asked for changes.',
-      'Retry it: boxxy run retry --item bug-7 --key <string>',
       'Edit it: boxxy item edit --item bug-7 [--title <string>] [--body <string>] [--fields <json>]',
       'Close it: boxxy item close --item bug-7 --reason <string>',
     ].join('\n'),
+  ],
+  [
+    'a reply that names no message as a field, with no command',
+    {
+      kind: 'report',
+      sequence: 5,
+      item: 'bug-7',
+      itemType: 'bug',
+      key: 'tally',
+      report: 'tally',
+      value: { reply: 7, count: 2 },
+    },
+    ['boxxy sent the report tally about the bug item bug-7.', 'reply: 7', 'count: 2'].join('\n'),
+  ],
+  [
+    'an ended item with a reply field in its value',
+    {
+      kind: 'fact',
+      fact: {
+        sequence: 12,
+        type: 'item.ended',
+        item: 'bug-7',
+        at: '2026-12-01T09:00:00.000Z',
+        version: 'v-abc',
+        try: false,
+        reason: 'answered',
+        value: { reply: 'yes' },
+      },
+    },
+    ['boxxy ended the item bug-7: answered', 'reply: yes'].join('\n'),
   ],
   [
     'an ended item with its value',
@@ -95,5 +128,7 @@ test.each<[string, Delivery, string]>([
     'boxxy ended the item bug-7: closed',
   ],
 ])('it renders %s', (_case, delivery, expected) => {
-  expect(renderAtcMessage(delivery)).toBe(expected);
+  const ctx = setupTest();
+
+  expect(ctx.render(delivery)).toBe(expected);
 });

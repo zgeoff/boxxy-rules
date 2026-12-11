@@ -13,6 +13,8 @@ interface FakeGrant {
 }
 
 interface SentMessage {
+  // the token of the grant that sent it
+  readonly token: string;
   readonly session: string;
   readonly text: string;
   readonly idempotencyKey: string;
@@ -21,8 +23,12 @@ interface SentMessage {
 // by token
 const grants = new Map<string, FakeGrant>();
 
-// the names of the live sessions
+// the qualified IDs of the live sessions
 const sessions = new Set<string>();
+
+// atc's gateway qualifies a session ID as `<daemon>.<incarnation>.<local-id>`, and answers
+// `no_such_session` for any other form
+const qualifiedSessionPattern = /^[^.]+\.[^.]+\..+$/u;
 
 // every message the gateway posted, in order
 export const sentMessages: SentMessage[] = [];
@@ -33,17 +39,21 @@ const message = fleet.session.message.handler((call) => {
     throw call.errors.insufficient_scope({ message: 'the grant lacks the message scope' });
   }
 
-  if (!sessions.has(call.input.session)) {
-    throw call.errors.no_such_session({ message: `no session ${call.input.session}` });
+  if (!qualifiedSessionPattern.test(call.input.session) || !sessions.has(call.input.session)) {
+    throw call.errors.no_such_session({ message: `no session '${call.input.session}'` });
   }
 
+  // Like atc, the gateway holds each key once per grant, whatever session it names.
   const index = sentMessages.findIndex(
     (sent) =>
-      sent.session === call.input.session && sent.idempotencyKey === call.input.idempotencyKey,
+      sent.token === call.context.grant.token && sent.idempotencyKey === call.input.idempotencyKey,
   );
 
-  if (index === -1) {
+  const held = sentMessages[index];
+
+  if (held === undefined) {
     sentMessages.push({
+      token: call.context.grant.token,
       session: call.input.session,
       text: call.input.text,
       idempotencyKey: call.input.idempotencyKey,
@@ -52,13 +62,20 @@ const message = fleet.session.message.handler((call) => {
     return { message: `message-${sentMessages.length}`, status: 'delivered' as const };
   }
 
+  if (held.session !== call.input.session || held.text !== call.input.text) {
+    throw call.errors.idempotency_conflict({
+      message: `idempotency key '${call.input.idempotencyKey}' was first used with a different session.message payload`,
+    });
+  }
+
   return { message: `message-${index + 1}`, status: 'delivered' as const };
 });
 
 const rpc = new RPCHandler({ session: { message } });
 
 // A small atc gateway that answers `session.message` through atc's own fleet contract, for the
-// grants and sessions a test seeds. It posts one message per session and idempotency key.
+// grants and sessions a test seeds. It posts one message per grant and idempotency key, and
+// answers `idempotency_conflict` for a key resent with another session or text.
 export const atcGatewayHandlers = [
   http.post(`${atcGatewayURL}/rpc/*`, async (info) => {
     const request = info.request;
@@ -79,8 +96,9 @@ export function seedAtcGrant(grant: FakeGrant): void {
   grants.set(grant.token, grant);
 }
 
-export function seedAtcSession(name: string): void {
-  sessions.add(name);
+// Seeds a live session by the qualified ID that atc's `session.list` returns.
+export function seedAtcSession(id: string): void {
+  sessions.add(id);
 }
 
 export function resetAtcGateway(): void {

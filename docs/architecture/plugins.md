@@ -11,13 +11,12 @@ import it. The `/server` entry holds every command, network call and credential,
 owner's server install imports it.
 
 `@zgeoff/boxxy-atc` serves no step. Its reporter, `atc-message`, sends boxxy's reports to an atc
-session, such as the lead agent's, as atc messages.
+session, such as the lead agent's, as atc messages. The deployment doesn't list it yet.
 
 ```mermaid
 flowchart LR
   deployment --> noslopMain["@zgeoff/boxxy-noslop"]
   deployment --> pathsMain["@zgeoff/boxxy-paths"]
-  deployment --> atcMain["@zgeoff/boxxy-atc"]
   install[server install] --> noslopServer["@zgeoff/boxxy-noslop/server"]
   install --> pathsServer["@zgeoff/boxxy-paths/server"]
   install --> atcServer["@zgeoff/boxxy-atc/server"]
@@ -83,27 +82,34 @@ function listed.
 ## The atc reporter
 
 A flow binds a report, or its items' `item.held` and `item.ended` facts, to `atcMessage` with the
-settings `{ session }`, the atc session that receives each message. The reporter renders each
-delivery as one plain-text message:
+settings `{ session }`: the qualified ID of the atc session that receives each message, in the
+`<daemon>.<incarnation>.<local-id>` form that atc's `session.list` returns. The reporter renders
+each delivery as one plain-text message:
 
 - A report names the item, its type and the report's name, then each field of its value on its own
-  line. When the value names a `reply`, the message ends with the `boxxy item send` command that
-  answers it.
+  line. When the value's `reply` is a string, the message ends with the `boxxy item send` command
+  that answers it, in place of the `reply` line.
 - An `item.held` fact names the item and the hold's reason, then the commands that retry, edit and
-  close the item. `boxxy run retry` retries one run by its key, so for a hold that names no run, the
-  retry command leaves the key for the reader to fill in.
+  close the item. `boxxy run retry` retries only the run whose attempts the hold used up, so a hold
+  that names no run gets no retry command.
 - An `item.ended` fact names the item, the reason, and the value it ended with when it has one.
 
 The reporter sends the message with the fleet's `session.message` through atc's gateway, with
-`idempotencyKey` set to `boxxy-report-<sequence>`, so a resent delivery posts one message. It
-answers boxxy by the gateway's answer:
+`idempotencyKey` set to `boxxy-report-<sequence>-<session>`. atc holds a key once per grant,
+whatever session it names, so the key carries the session: a resent delivery posts one message, and
+a fact bound to two sessions posts one to each. The reporter stops waiting for an answer after a
+time limit, because the server runs its reporters one after another. It answers boxxy by the
+gateway's answer:
 
-| The gateway's answer                                                          | The reporter answers |
-| ----------------------------------------------------------------------------- | -------------------- |
-| the message is sent                                                           | `delivered`          |
-| `daemon_unavailable`, `connection_lost`, `timeout` or `outcome_unknown`       | `retry`              |
-| no answer, or a 5xx that names no atc code, such as a proxy's 503             | `retry`              |
-| `no_such_session`, a refused token, a grant without the scope, any other code | `refused`            |
+| The gateway's answer                                                                | The reporter answers |
+| ----------------------------------------------------------------------------------- | -------------------- |
+| the message is sent                                                                 | `delivered`          |
+| `daemon_unavailable`, `connection_lost`, `timeout` or `outcome_unknown`             | `retry`              |
+| no answer in the time limit, or a 5xx that names no atc code, such as a proxy's 503 | `retry`              |
+| `no_such_session`, a refused token, a grant without the scope, any other code       | `refused`            |
+
+atc names the effect of an interrupted message in `outcome_unknown`, and the retry reason carries
+it, so the owner can check whether the message was posted.
 
 A `refused` answer stops the reporter's stream until the server starts again, so the owner names a
 live session, or fixes the token, and restarts the server. boxxy delivers no report or fact about a
@@ -126,5 +132,7 @@ the fake answers with.
 
 The atc reporter's tests run the real gateway client against a stand-in gateway that
 `@zgeoff/boxxy-atc/test-utils/atc-gateway-handlers` exports. The stand-in serves `session.message`
-through atc's own fleet contract, and posts one message per session and idempotency key. In each
-test, seed the grant and the sessions it answers for.
+through atc's own fleet contract. Like atc, it posts one message per grant and idempotency key,
+answers `idempotency_conflict` for a key resent with another session or text, and answers
+`no_such_session` for a session ID that isn't qualified. In each test, seed the grant and the
+sessions it answers for.

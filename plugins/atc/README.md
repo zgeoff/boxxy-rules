@@ -23,12 +23,14 @@ bun add @zgeoff/boxxy-atc
 ## Usage
 
 List the plug-in in the deployment, and bind a flow's reports and facts to `atcMessage` with the
-session that receives them:
+session that receives them. Name the session by the qualified ID that atc's `session.list` returns,
+`<daemon>.<incarnation>.<local-id>`, because the gateway answers `no_such_session` for any other
+form:
 
 ```ts
 import { atcMessage, atcPlugin } from '@zgeoff/boxxy-atc';
 
-const toLead = { via: atcMessage, settings: { session: 'lead' } };
+const toLead = { via: atcMessage, settings: { session: 'home.3c9a71d2.lead' } };
 ```
 
 Add the server plug-in to the server install, with atc's gateway URL and a token whose grant holds

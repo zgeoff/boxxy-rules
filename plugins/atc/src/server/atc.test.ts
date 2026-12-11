@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { expect, jest, onTestFinished, test } from 'bun:test';
 import type { Delivery } from '@boxxy/kit/server';
 import { HttpResponse, http } from 'msw';
 import { network } from '../../../../mocks/network.ts';
@@ -23,7 +23,7 @@ test('it sends an item.held fact to the named session as one message with the co
   const ctx = setupTest();
 
   seedAtcGrant({ token: 'reporter-token', scopes: ['message'] });
-  seedAtcSession('lead');
+  seedAtcSession('home.3c9a71d2.lead');
 
   const answer = await ctx.deliver(
     {
@@ -39,15 +39,16 @@ test('it sends an item.held fact to the named session as one message with the co
         key: 'build/1',
       },
     },
-    { session: 'lead' },
+    { session: 'home.3c9a71d2.lead' },
   );
 
   expect(answer).toStrictEqual({ kind: 'delivered' });
 
   expect(sentMessages).toStrictEqual([
     {
-      session: 'lead',
-      idempotencyKey: 'boxxy-report-41',
+      token: 'reporter-token',
+      session: 'home.3c9a71d2.lead',
+      idempotencyKey: 'boxxy-report-41-home.3c9a71d2.lead',
       text: [
         'boxxy held the item bug-7: The build ran out of attempts.',
         'Retry it: boxxy run retry --item bug-7 --key build/1',
@@ -72,18 +73,19 @@ test('it posts one message for a delivery sent twice with the same sequence', as
   };
 
   seedAtcGrant({ token: 'reporter-token', scopes: ['message'] });
-  seedAtcSession('lead');
+  seedAtcSession('home.3c9a71d2.lead');
 
-  await ctx.deliver(delivery, { session: 'lead' });
+  await ctx.deliver(delivery, { session: 'home.3c9a71d2.lead' });
 
-  const answer = await ctx.deliver(delivery, { session: 'lead' });
+  const answer = await ctx.deliver(delivery, { session: 'home.3c9a71d2.lead' });
 
   expect(answer).toStrictEqual({ kind: 'delivered' });
 
   expect(sentMessages).toStrictEqual([
     {
-      session: 'lead',
-      idempotencyKey: 'boxxy-report-12',
+      token: 'reporter-token',
+      session: 'home.3c9a71d2.lead',
+      idempotencyKey: 'boxxy-report-12-home.3c9a71d2.lead',
       text: [
         'boxxy sent the report question about the idea item idea-3.',
         'question: Which cache should it use?',
@@ -91,6 +93,67 @@ test('it posts one message for a delivery sent twice with the same sequence', as
       ].join('\n'),
     },
   ]);
+});
+
+test('it posts a delivery that two bindings send to two sessions once to each session', async () => {
+  const ctx = setupTest();
+
+  const delivery: Delivery = {
+    kind: 'report',
+    sequence: 12,
+    item: 'idea-3',
+    itemType: 'idea',
+    key: 'question/1',
+    report: 'question',
+    value: { question: 'Which cache should it use?', reply: 'answer' },
+  };
+
+  seedAtcGrant({ token: 'reporter-token', scopes: ['message'] });
+  seedAtcSession('home.3c9a71d2.lead');
+  seedAtcSession('home.3c9a71d2.triage');
+
+  await ctx.deliver(delivery, { session: 'home.3c9a71d2.lead' });
+
+  const answer = await ctx.deliver(delivery, { session: 'home.3c9a71d2.triage' });
+
+  expect(answer).toStrictEqual({ kind: 'delivered' });
+
+  expect(sentMessages).toStrictEqual([
+    {
+      token: 'reporter-token',
+      session: 'home.3c9a71d2.lead',
+      idempotencyKey: 'boxxy-report-12-home.3c9a71d2.lead',
+      text: expect.any(String),
+    },
+    {
+      token: 'reporter-token',
+      session: 'home.3c9a71d2.triage',
+      idempotencyKey: 'boxxy-report-12-home.3c9a71d2.triage',
+      text: expect.any(String),
+    },
+  ]);
+});
+
+test('it refuses a delivery to a session named without its daemon and incarnation', async () => {
+  const ctx = setupTest();
+
+  seedAtcGrant({ token: 'reporter-token', scopes: ['message'] });
+  seedAtcSession('home.3c9a71d2.lead');
+
+  const answer = await ctx.deliver(
+    {
+      kind: 'report',
+      sequence: 5,
+      item: 'idea-3',
+      itemType: 'idea',
+      key: 'question/1',
+      report: 'question',
+      value: { question: 'Which cache should it use?', reply: 'answer' },
+    },
+    { session: 'lead' },
+  );
+
+  expect(answer).toStrictEqual({ kind: 'refused', reason: 'atc answered no_such_session' });
 });
 
 test('it refuses a delivery to a session atc does not list', async () => {
@@ -108,7 +171,7 @@ test('it refuses a delivery to a session atc does not list', async () => {
       report: 'question',
       value: { question: 'Which cache should it use?', reply: 'answer' },
     },
-    { session: 'gone' },
+    { session: 'home.3c9a71d2.gone' },
   );
 
   expect(answer).toStrictEqual({ kind: 'refused', reason: 'atc answered no_such_session' });
@@ -119,7 +182,7 @@ test('it refuses a delivery when the grant lacks the message scope', async () =>
   const ctx = setupTest();
 
   seedAtcGrant({ token: 'reporter-token', scopes: ['read'] });
-  seedAtcSession('lead');
+  seedAtcSession('home.3c9a71d2.lead');
 
   const answer = await ctx.deliver(
     {
@@ -131,7 +194,7 @@ test('it refuses a delivery when the grant lacks the message scope', async () =>
       report: 'question',
       value: { question: 'Which cache should it use?', reply: 'answer' },
     },
-    { session: 'lead' },
+    { session: 'home.3c9a71d2.lead' },
   );
 
   expect(answer).toStrictEqual({ kind: 'refused', reason: 'atc answered insufficient_scope' });
@@ -168,16 +231,31 @@ test.each<[string, 'retry' | 'refused']>([
       report: 'question',
       value: { question: 'Which cache should it use?', reply: 'answer' },
     },
-    { session: 'lead' },
+    { session: 'home.3c9a71d2.lead' },
   );
 
   expect(answer).toStrictEqual({ kind, reason: `atc answered ${code}` });
 });
 
-test('it refuses a delivery when the gateway refuses the token', async () => {
+test('it answers retry with the effect atc names for an interrupted message', async () => {
   const ctx = setupTest();
 
-  seedAtcSession('lead');
+  network.use(
+    http.post(`${atcGatewayURL}/rpc/session/message`, () =>
+      HttpResponse.json(
+        {
+          json: {
+            defined: true,
+            code: 'outcome_unknown',
+            status: 500,
+            message: 'the session.message was interrupted',
+            data: { effectRef: 'effect-81' },
+          },
+        },
+        { status: 500 },
+      ),
+    ),
+  );
 
   const answer = await ctx.deliver(
     {
@@ -189,7 +267,31 @@ test('it refuses a delivery when the gateway refuses the token', async () => {
       report: 'question',
       value: { question: 'Which cache should it use?', reply: 'answer' },
     },
-    { session: 'lead' },
+    { session: 'home.3c9a71d2.lead' },
+  );
+
+  expect(answer).toStrictEqual({
+    kind: 'retry',
+    reason: 'atc answered outcome_unknown for the effect effect-81',
+  });
+});
+
+test('it refuses a delivery when the gateway refuses the token', async () => {
+  const ctx = setupTest();
+
+  seedAtcSession('home.3c9a71d2.lead');
+
+  const answer = await ctx.deliver(
+    {
+      kind: 'report',
+      sequence: 5,
+      item: 'idea-3',
+      itemType: 'idea',
+      key: 'question/1',
+      report: 'question',
+      value: { question: 'Which cache should it use?', reply: 'answer' },
+    },
+    { session: 'home.3c9a71d2.lead' },
   );
 
   expect(answer).toStrictEqual({ kind: 'refused', reason: 'atc answered UNAUTHORIZED' });
@@ -214,7 +316,7 @@ test('it answers retry when a proxy in front of the gateway answers 503', async 
       report: 'question',
       value: { question: 'Which cache should it use?', reply: 'answer' },
     },
-    { session: 'lead' },
+    { session: 'home.3c9a71d2.lead' },
   );
 
   expect(answer).toStrictEqual({ kind: 'retry', reason: expect.stringMatching(/^atc answered /u) });
@@ -235,11 +337,45 @@ test('it answers retry when the gateway is unreachable', async () => {
       report: 'question',
       value: { question: 'Which cache should it use?', reply: 'answer' },
     },
-    { session: 'lead' },
+    { session: 'home.3c9a71d2.lead' },
   );
 
   expect(answer).toStrictEqual({
     kind: 'retry',
-    reason: expect.stringMatching(/^atc's gateway was unreachable: /u),
+    reason: expect.stringMatching(/^atc's gateway sent no answer: /u),
+  });
+});
+
+test('it answers retry when the gateway gives no answer in 30 seconds', async () => {
+  const ctx = setupTest();
+
+  jest.useFakeTimers();
+
+  onTestFinished(() => jest.useRealTimers());
+
+  network.use(
+    http.post(`${atcGatewayURL}/rpc/session/message`, () => new Promise<never>(() => {})),
+  );
+
+  const answering = ctx.deliver(
+    {
+      kind: 'report',
+      sequence: 5,
+      item: 'idea-3',
+      itemType: 'idea',
+      key: 'question/1',
+      report: 'question',
+      value: { question: 'Which cache should it use?', reply: 'answer' },
+    },
+    { session: 'home.3c9a71d2.lead' },
+  );
+
+  jest.advanceTimersByTime(30_000);
+
+  const answer = await answering;
+
+  expect(answer).toStrictEqual({
+    kind: 'retry',
+    reason: "atc's gateway sent no answer: Error: no answer in 30 s",
   });
 });
