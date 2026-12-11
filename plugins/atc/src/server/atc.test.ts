@@ -4,6 +4,7 @@ import { HttpResponse, http } from 'msw';
 import { network } from '../../../../mocks/network.ts';
 import {
   atcGatewayURL,
+  refuseAtcCall,
   seedAtcGrant,
   seedAtcSession,
   sentMessages,
@@ -11,7 +12,13 @@ import {
 import { atc } from './atc.ts';
 
 function setupTest() {
-  const server = atc({ url: atcGatewayURL, token: 'reporter-token' });
+  const server = atc({
+    url: atcGatewayURL,
+    token: 'reporter-token',
+    skillsRoot: '/srv/skills',
+    githubToken: 'github-token',
+  });
+
   const reporter = server.reporters['atc-message'];
 
   return {
@@ -201,25 +208,19 @@ test('it refuses a delivery when the grant lacks the message scope', async () =>
   expect(sentMessages).toStrictEqual([]);
 });
 
-test.each<[string, 'retry' | 'refused']>([
+test.each<[Parameters<typeof refuseAtcCall>[1], 'retry' | 'refused']>([
   ['daemon_unavailable', 'retry'],
   ['connection_lost', 'retry'],
   ['timeout', 'retry'],
-  ['outcome_unknown', 'retry'],
   ['no_such_session', 'refused'],
   ['session_dead', 'refused'],
   ['bad_args', 'refused'],
 ])('it answers %s with %s', async (code, kind) => {
   const ctx = setupTest();
 
-  network.use(
-    http.post(`${atcGatewayURL}/rpc/session/message`, () =>
-      HttpResponse.json(
-        { json: { defined: true, code, status: 500, message: `${code} happened`, data: {} } },
-        { status: 500 },
-      ),
-    ),
-  );
+  seedAtcGrant({ token: 'reporter-token', scopes: ['message'] });
+  seedAtcSession('home.3c9a71d2.lead');
+  refuseAtcCall('session.message', code);
 
   const answer = await ctx.deliver(
     {
@@ -242,26 +243,7 @@ test('it sends again under a new key when atc answers outcome_unknown, and answe
 
   seedAtcGrant({ token: 'reporter-token', scopes: ['message'] });
   seedAtcSession('home.3c9a71d2.lead');
-
-  network.use(
-    http.post(
-      `${atcGatewayURL}/rpc/session/message`,
-      () =>
-        HttpResponse.json(
-          {
-            json: {
-              defined: true,
-              code: 'outcome_unknown',
-              status: 500,
-              message: 'the session.message was interrupted',
-              data: { effectRef: 'effect-81' },
-            },
-          },
-          { status: 500 },
-        ),
-      { once: true },
-    ),
-  );
+  refuseAtcCall('session.message', 'outcome_unknown');
 
   const answer = await ctx.deliver(
     {
@@ -282,6 +264,31 @@ test('it sends again under a new key when atc answers outcome_unknown, and answe
   expect(sentMessages[0]?.idempotencyKey).toMatch(
     /^boxxy-report-5-home\.3c9a71d2\.lead:r[0-9a-f]{8}$/u,
   );
+});
+
+test('it answers retry when the send under a new key also answers outcome_unknown', async () => {
+  const ctx = setupTest();
+
+  seedAtcGrant({ token: 'reporter-token', scopes: ['message'] });
+  seedAtcSession('home.3c9a71d2.lead');
+  refuseAtcCall('session.message', 'outcome_unknown');
+  refuseAtcCall('session.message', 'outcome_unknown');
+
+  const answer = await ctx.deliver(
+    {
+      kind: 'report',
+      sequence: 5,
+      item: 'idea-3',
+      itemType: 'idea',
+      key: 'question/1',
+      report: 'question',
+      value: { question: 'Which cache should it use?', reply: 'answer' },
+    },
+    { session: 'home.3c9a71d2.lead' },
+  );
+
+  expect(answer).toStrictEqual({ kind: 'retry', reason: 'atc answered outcome_unknown' });
+  expect(sentMessages).toStrictEqual([]);
 });
 
 test('it refuses a delivery when the gateway refuses the token', async () => {

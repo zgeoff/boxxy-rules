@@ -24,9 +24,22 @@ const pullRequests = new Map<string, FakePullRequest>();
 // by `owner/name:base...head`
 const comparisons = new Map<string, readonly ChangedFile[]>();
 
-// A small GitHub that answers the pull request and comparison reads of the changed-paths function
-// from the pull requests and comparisons a test seeds.
+// each repo's default branch, by `owner/name`
+const defaultBranches = new Map<string, string>();
+
+// A small GitHub that answers the pull request and comparison reads of the changed-paths function,
+// and the repo reads of the atc worker, from the pull requests and repos a test seeds.
 export const githubHandlers = [
+  http.get(`${githubAPIURL}/repos/:owner/:name`, (info) => {
+    const repo = `${String(info.params['owner'])}/${String(info.params['name'])}`;
+    const defaultBranch = defaultBranches.get(repo);
+
+    if (defaultBranch === undefined) {
+      return HttpResponse.json({ message: 'Not Found' }, { status: 404 });
+    }
+
+    return HttpResponse.json({ full_name: repo, default_branch: defaultBranch });
+  }),
   http.get(`${githubAPIURL}/repos/:owner/:name/compare/:basehead`, (info) => {
     const repo = `${String(info.params['owner'])}/${String(info.params['name'])}`;
     const files = comparisons.get(`${repo}:${String(info.params['basehead'])}`);
@@ -64,7 +77,18 @@ export function seedPullRequest(pullRequest: FakePullRequest): void {
   );
 }
 
+interface FakeRepo {
+  // `owner/name`
+  readonly repo: string;
+  readonly defaultBranch: string;
+}
+
+export function seedRepo(repo: FakeRepo): void {
+  defaultBranches.set(repo.repo, repo.defaultBranch);
+}
+
 export function resetGithub(): void {
   pullRequests.clear();
   comparisons.clear();
+  defaultBranches.clear();
 }

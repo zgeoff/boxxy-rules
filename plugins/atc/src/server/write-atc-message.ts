@@ -1,10 +1,8 @@
-import type { connectGateway } from '@atcx/client/gateway';
 import type { Delivery, DeliveryAnswer } from '@boxxy/kit/server';
 import { z } from 'zod';
 import { pickDeliveryAnswer } from './pick-delivery-answer.ts';
 import { renderAtcMessage } from './render-atc-message.ts';
-
-type Fleet = ReturnType<typeof connectGateway>;
+import type { Fleet } from './types.ts';
 
 const outcomeUnknownSchema = z.object({ code: z.literal('outcome_unknown') });
 
