@@ -175,8 +175,9 @@ its own playbook, except `improvement`, which shares the feature's. The `design`
 
 Each agent recipe runs on [the atc worker](./plugins.md#the-atc-worker), on the imp target `imp`.
 Triage runs as the atc agent entry `boxxy-read`, and every other agent recipe as `boxxy-build`, so
-add both entries to the atc daemon's configuration, and allow each one every tool its recipes list.
-Keep each recipe's prompt as a file in `deployment/prompts/`, because a version holds only the files
+add both entries to the atc daemon's configuration. Each is a Claude Code entry, and sets the
+permission mode its agents run under; the recipe's `tools` set each session's tool inventory. Keep
+each recipe's prompt as a file in `deployment/prompts/`, because a version holds only the files
 under `deployment/`. The worker renders the step's input into the prompt as JSON, through
 `{{ input }}`. The skills come from the skills source and commit that the deployment's settings pin
 for the `boxxy-atc` plug-in.
