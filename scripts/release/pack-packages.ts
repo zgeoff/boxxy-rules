@@ -15,10 +15,8 @@ interface PackedTarball {
 }
 
 interface PackOptions {
-  // the repo root
   readonly cwd: string;
 
-  // the folder the tarballs go in, one subfolder per package path
   readonly outDir: string;
 }
 
@@ -28,9 +26,8 @@ const manifest = z.object({
   private: z.boolean().optional(),
 });
 
-// Packs each public plug-in under `plugins/` into its own folder under `outDir`, and skips a
-// private one. bun packs, because it turns catalog: and workspace: ranges into exact versions,
-// which npm publish ships unchanged.
+// bun packs, because it turns catalog: and workspace: ranges into exact versions, which npm publish
+// ships unchanged.
 export async function packPackages(options: PackOptions): Promise<PackedTarball[]> {
   const folders = await readPluginFolders(options.cwd);
 

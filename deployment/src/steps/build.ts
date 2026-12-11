@@ -7,9 +7,6 @@ import { pullRequest } from './pull-request.ts';
 
 const lines = z.array(z.string());
 
-// `design` is the design's text or its location, when a design ran. `findings` are what the last
-// review, merge or go-ahead sent back. `notes` are facts about the item, such as why an earlier
-// attempt failed.
 const input = z.object({
   repo: z.string(),
   title: z.string(),
@@ -20,8 +17,6 @@ const input = z.object({
   notes: lines,
 });
 
-// `head` is the head the build pushed, which review, changed-paths and merge are tied to.
-// `unusual` is what a rollout's summary should flag about this repo.
 const built = z.object({
   pullRequest,
   head: z.string(),

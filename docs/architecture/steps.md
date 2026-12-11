@@ -25,11 +25,13 @@ steps in order are still a design, in [flows](../design/deployment/flows.md).
 
 An agent runs `triage`, `design` and `build`, and returns its outcome as structured output, which
 the step's schemas check. A worker of the owner's plug-ins serves `review` and `changed-paths`, so
-neither outcome carries `friction`. `merge` is not declared here: it comes with `@boxxy/github`. Its
-input is the `pullRequest` shape every step here uses, the heads that must all be current, and the
-checks required beside the base branch's own, so a pull request one step names passes to the merge
-unchanged. A step the deployment declares under the name of a plug-in's step takes that step's
-place, so a step named `merge` here would replace `@boxxy/github`'s.
+neither outcome carries `friction`. `review` takes the head its last round read as `earlierHead`,
+and `fixes: true` when that round requested changes, so it judges the fixes. `merge` is not declared
+here: it comes with `@boxxy/github`. Its input is the `pullRequest` shape every step here uses, the
+heads that must all be current, and the checks required beside the base branch's own, so a pull
+request one step names passes to the merge unchanged. A step the deployment declares under the name
+of a plug-in's step takes that step's place, so a step named `merge` here would replace
+`@boxxy/github`'s.
 
 The `design` step serves the design, the plan and the investigation recipes, which all end with a
 text, its location, criteria and follow-ups. `audit` is not declared until the audit flow is built.
@@ -45,8 +47,9 @@ GitHub cut the list short, so a flow can treat the change as touching a steering
 ## The shapes steps share
 
 The steps share four shapes, each in its own module under `deployment/src/steps/`: a pull request,
-an open item, a piece of evidence, and the friction list. Change a shared shape and every outcome
-that holds it changes, so a field added to one only grows each of those outcomes. An open item is
-work an agent found and didn't do, which the flow files as an `idea`; its `repo` names the repo the
-fix belongs in, when that isn't the item's own. Triage's `accepted` names an item type only from the
-types that build.
+an open item, a piece of evidence, and the friction list. A piece of evidence is the proof a builder
+chose for one criterion, and its `ref` names a test's file and name, a command and its output, or a
+CI check. Change a shared shape and every outcome that holds it changes, so a field added to one
+only grows each of those outcomes. An open item is work an agent found and didn't do, which the flow
+files as an `idea`; its `repo` names the repo the fix belongs in, when that isn't the item's own.
+Triage's `accepted` names an item type only from the types that build.
