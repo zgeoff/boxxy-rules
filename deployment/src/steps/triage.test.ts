@@ -54,7 +54,7 @@ test.each<[string, z.ZodType, unknown]>([
   expect(schema.parse(sample)).toStrictEqual(sample);
 });
 
-test.each<[string, z.ZodType, unknown]>([
+test.each<[string, z.ZodType, unknown, readonly (string | number)[]]>([
   [
     'accepted as an item type that does not build',
     triage.outcomes.accepted,
@@ -66,6 +66,7 @@ test.each<[string, z.ZodType, unknown]>([
       waitsFor: [],
       friction: [],
     },
+    ['type'],
   ],
   [
     'accepted with an unknown design mode',
@@ -78,19 +79,22 @@ test.each<[string, z.ZodType, unknown]>([
       waitsFor: [],
       friction: [],
     },
+    ['designMode'],
   ],
-  ['duplicate with no item it repeats', triage.outcomes.duplicate, { friction: [] }],
+  ['duplicate with no item it repeats', triage.outcomes.duplicate, { friction: [] }, ['of']],
   [
     'declined with no pull request',
     triage.outcomes.declined,
     { reason: 'Already done.', friction: [] },
+    ['pullRequest'],
   ],
-  ['needs-owner with no question', triage.outcomes['needs-owner'], { friction: [] }],
+  ['needs-owner with no question', triage.outcomes['needs-owner'], { friction: [] }, ['question']],
   [
     'split with a part that has no body',
     triage.outcomes.split,
     { parts: [{ title: 'Refuse empty titles', repo: null }], friction: [] },
+    ['parts', 0, 'body'],
   ],
-])('it refuses %s', (_case, schema, value) => {
-  expect(schema.safeParse(value).success).toBeFalse();
+])('it refuses %s', (_case, schema, value, path) => {
+  expect(schema.safeParse(value).error?.issues).toPartiallyContain({ path });
 });

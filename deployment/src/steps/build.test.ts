@@ -42,7 +42,7 @@ test.each<[string, z.ZodType, unknown]>([
   expect(schema.parse(sample)).toStrictEqual(sample);
 });
 
-test.each<[string, z.ZodType, unknown]>([
+test.each<[string, z.ZodType, unknown, readonly (string | number)[]]>([
   [
     'built with evidence of an unknown kind',
     build.outcomes.built,
@@ -56,6 +56,7 @@ test.each<[string, z.ZodType, unknown]>([
       unusual: null,
       friction: [],
     },
+    ['evidence', 0, 'kind'],
   ],
   [
     'built with a pull request number that is not a whole number',
@@ -68,13 +69,20 @@ test.each<[string, z.ZodType, unknown]>([
       unusual: null,
       friction: [],
     },
+    ['pullRequest', 'number'],
   ],
   [
     'blocked with an unknown cause',
     build.outcomes.blocked,
     { cause: 'tired', reason: 'The session ran long.', friction: [] },
+    ['cause'],
   ],
-  ['abandoned with no friction', build.outcomes.abandoned, { reason: 'The clone failed.' }],
-])('it refuses %s', (_case, schema, value) => {
-  expect(schema.safeParse(value).success).toBeFalse();
+  [
+    'abandoned with no friction',
+    build.outcomes.abandoned,
+    { reason: 'The clone failed.' },
+    ['friction'],
+  ],
+])('it refuses %s', (_case, schema, value, path) => {
+  expect(schema.safeParse(value).error?.issues).toPartiallyContain({ path });
 });

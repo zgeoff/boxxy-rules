@@ -14,14 +14,15 @@ test.each<[string, z.ZodType, unknown]>([
   expect(schema.parse(sample)).toStrictEqual(sample);
 });
 
-test.each<[string, z.ZodType, unknown]>([
-  ['passed with no head', review.outcomes.passed, {}],
+test.each<[string, z.ZodType, unknown, readonly (string | number)[]]>([
+  ['passed with no head', review.outcomes.passed, {}, ['head']],
   [
     'changes-requested with findings that are not a list',
     review.outcomes['changes-requested'],
     { head: 'a1b2c3d', findings: 'Name the retry limit.' },
+    ['findings'],
   ],
-  ['failed with no reason', review.outcomes.failed, {}],
-])('it refuses %s', (_case, schema, value) => {
-  expect(schema.safeParse(value).success).toBeFalse();
+  ['failed with no reason', review.outcomes.failed, {}, ['reason']],
+])('it refuses %s', (_case, schema, value, path) => {
+  expect(schema.safeParse(value).error?.issues).toPartiallyContain({ path });
 });

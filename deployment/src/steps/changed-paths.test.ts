@@ -17,13 +17,14 @@ test.each<[string, z.ZodType, unknown]>([
   expect(schema.parse(sample)).toStrictEqual(sample);
 });
 
-test.each<[string, z.ZodType, unknown]>([
+test.each<[string, z.ZodType, unknown, readonly (string | number)[]]>([
   [
     'listed with no word on whether the list was cut short',
     changedPaths.outcomes.listed,
     { head: 'a1b2c3d', paths: ['README.md'] },
+    ['truncated'],
   ],
-  ['failed with no reason', changedPaths.outcomes.failed, {}],
-])('it refuses %s', (_case, schema, value) => {
-  expect(schema.safeParse(value).success).toBeFalse();
+  ['failed with no reason', changedPaths.outcomes.failed, {}, ['reason']],
+])('it refuses %s', (_case, schema, value, path) => {
+  expect(schema.safeParse(value).error?.issues).toPartiallyContain({ path });
 });
