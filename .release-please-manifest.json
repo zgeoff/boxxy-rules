@@ -1,8 +1,8 @@
 {
-  "plugins/atc": "0.0.0",
-  "plugins/imp-auth": "0.0.0",
-  "plugins/noslop": "0.0.0",
-  "plugins/passkey": "0.0.0",
-  "plugins/paths": "0.0.0",
-  "plugins/pepys": "0.0.0"
+  "plugins/atc": "1.0.0",
+  "plugins/imp-auth": "1.0.0",
+  "plugins/noslop": "1.0.0",
+  "plugins/passkey": "1.0.0",
+  "plugins/paths": "1.0.0",
+  "plugins/pepys": "1.0.0"
 }
