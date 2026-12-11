@@ -155,9 +155,9 @@ test('it files each part of the design ready to build, and waits for each part t
   expect(evaluation.intents).toStrictEqual([
     {
       kind: 'file',
-      key: 'idea/note-tags/feature/tag-table',
+      key: 'idea/note-tags/feature/part/tag-table',
       filing: {
-        key: 'idea/note-tags/feature/tag-table',
+        key: 'idea/note-tags/feature/part/tag-table',
         type: 'designed-feature',
         title: 'Add the tag table',
         fields: {
@@ -173,9 +173,9 @@ test('it files each part of the design ready to build, and waits for each part t
     },
     {
       kind: 'file',
-      key: 'idea/note-tags/feature/tag-search',
+      key: 'idea/note-tags/feature/part/tag-search',
       filing: {
-        key: 'idea/note-tags/feature/tag-search',
+        key: 'idea/note-tags/feature/part/tag-search',
         type: 'designed-feature',
         title: 'Search by tag',
         fields: {
@@ -187,7 +187,7 @@ test('it files each part of the design ready to build, and waits for each part t
           waitsFor: [
             {
               type: 'designed-feature',
-              key: 'idea/note-tags/feature/tag-table',
+              key: 'idea/note-tags/feature/part/tag-table',
               filing: {
                 title: 'Add the tag table',
                 fields: {
@@ -245,7 +245,7 @@ test('it builds the feature once each part it waits on has ended', async () => {
       followUps: [],
       friction: [],
     })
-    .filedItemEnded('idea/note-tags/feature/tag-table', 'merged');
+    .filedItemEnded('idea/note-tags/feature/part/tag-table', 'merged');
 
   const evaluation = await evaluate({ flow: buildFeatureFlow, item, history });
 
@@ -390,9 +390,9 @@ test('it files a part that waits on the feature with a filing that binds to the 
   expect(evaluation.intents.filter((intent) => intent.kind === 'file')).toStrictEqual([
     {
       kind: 'file',
-      key: 'idea/note-tags/feature/tag-colours',
+      key: 'idea/note-tags/feature/part/tag-colours',
       filing: {
-        key: 'idea/note-tags/feature/tag-colours',
+        key: 'idea/note-tags/feature/part/tag-colours',
         type: 'designed-feature',
         title: 'Colour the tags',
         fields: {
@@ -424,4 +424,72 @@ test('it files a part that waits on the feature with a filing that binds to the 
       },
     },
   ]);
+});
+
+test("it builds a feature keyed like a build step once its part with the round's number ends", async () => {
+  const item = {
+    key: 'build',
+    type: 'feature',
+    title: 'Tag notes',
+    body: '',
+    fields: {
+      repo: 'example/notes',
+      tell: false,
+      designMode: 'agent',
+      body: 'Let a person tag a note.',
+      acceptance: [],
+      waitsFor: [],
+      rollout: null,
+    },
+  };
+
+  const history = buildHistory(buildFeatureFlow)
+    .done('design', 'design', 'designed', {
+      text: '# Note tags',
+      location: null,
+      acceptance: ['A person can tag a note.'],
+      risks: [],
+      parts: [
+        {
+          key: '1',
+          title: 'Add the tag table',
+          body: '## Design\n\nOne row per note and tag.',
+          acceptance: ['The store keeps a note with its tags.'],
+          blocks: ['item'],
+          blockedBy: [],
+        },
+      ],
+      followUps: [],
+      friction: [],
+    })
+    .filedItemEnded('build/part/1', 'merged');
+
+  const evaluation = await evaluate({ flow: buildFeatureFlow, item, history });
+
+  expect({
+    faults: evaluation.faults,
+    starts: evaluation.intents.filter((intent) => intent.kind === 'start'),
+  }).toStrictEqual({
+    faults: [],
+    starts: [
+      {
+        kind: 'start',
+        key: 'build/1',
+        step: 'build',
+        recipe: 'build-feature-v2',
+        state: 'wanted',
+        input: {
+          repo: 'example/notes',
+          title: 'Tag notes',
+          body: 'Let a person tag a note.',
+          acceptance: ['A person can tag a note.'],
+          design: '# Note tags',
+          findings: [],
+          notes: [],
+        },
+        continues: null,
+        fields: {},
+      },
+    ],
+  });
 });

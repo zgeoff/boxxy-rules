@@ -345,7 +345,7 @@ function collectPartFilings(item: BuildItem, parts: readonly Part[]): PartFiling
   const byKey = new Map(parts.map((part) => [part.key, part]));
 
   const keyOf = (name: string): string =>
-    name === designedItem ? item.key : `${item.key}/${name}`;
+    name === designedItem ? item.key : `${item.key}/part/${name}`;
 
   const buildFiling = (part: Part): PartFiling['filing'] => {
     const waitedNames = new Set([

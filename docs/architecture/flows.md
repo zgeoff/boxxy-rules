@@ -113,7 +113,7 @@ build reads the design's text, or its location when it has one, and the design's
 place of the item's.
 
 The flow files each part of the design as a `designed-feature` item, keyed
-`<feature key>/<part key>`, with the part's body, which holds its share of the design, and the
+`<feature key>/part/<part key>`, with the part's body, which holds its share of the design, and the
 part's acceptance lines. Each part waits for each part or item its links say it waits on, and the
 feature waits for each part that blocks it before its first build. The flow files each of the
 design's follow-ups as an `idea`, in the repo it names.
