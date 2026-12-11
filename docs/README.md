@@ -6,7 +6,7 @@
   keep.
 - [Flows](./architecture/flows.md): the item types and their flows, the go-ahead, and the recipes,
   limits and pools.
-- [Plug-ins](./architecture/plugins.md): the noslop review process and the changed-paths function,
-  and how the server install hosts them.
+- [Plug-ins](./architecture/plugins.md): the noslop review process, the changed-paths function and
+  the atc reporter, and how the server install hosts them.
 - [Deployment design](./design/deployment/README.md): the design of the recipes, flows and plug-ins
   still to build.
