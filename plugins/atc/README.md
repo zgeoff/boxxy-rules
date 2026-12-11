@@ -11,8 +11,8 @@
   </p>
 </div>
 
-**@zgeoff/boxxy-atc** sends each boxxy report, and each item hold or end a flow binds to it, to an
-atc session as one atc message.
+**@zgeoff/boxxy-atc** sends an atc session one atc message for each boxxy report, item hold or item
+end that a flow binds to it.
 
 ## Install
 

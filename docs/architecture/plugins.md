@@ -3,16 +3,16 @@
 hq's plug-ins serve two of the steps that need no agent, and `@boxxy/github` serves the third,
 `merge`. `@zgeoff/boxxy-noslop` serves `review` with a process that runs noslop on the pull request,
 and `@zgeoff/boxxy-paths` serves `changed-paths` with a function that asks GitHub which paths the
-pull request changed. Each plug-in that serves a step declares it, the way `@boxxy/github` declares
-`merge`, so the step's schemas live in the plug-in, and the deployment lists the plug-in. Keep those
-schemas to the contract rules in [Steps](./steps.md). Each plug-in has two entries. The main entry
-declares the step, the process or function, and the plug-in, and does no I/O, so the deployment's
-bundle can import it. The `/server` entry holds every command, network call and credential, and only
-the owner's server install imports it.
+pull request changed. Each plug-in that serves a step declares that step, the way `@boxxy/github`
+declares `merge`, so the step's schemas live in the plug-in. List each plug-in in the deployment.
+Keep those schemas to the contract rules in [Steps](./steps.md). Each plug-in has two entries. The
+main entry declares the step, the process or function, and the plug-in, and does no I/O, so the
+deployment's bundle can import it. The `/server` entry holds every command, network call and
+credential, and only the owner's server install imports it.
 
 `@zgeoff/boxxy-atc` serves no step. Its reporter, `atc-message`, sends boxxy's reports to an atc
-session, such as the lead agent's, as atc messages. The server install doesn't add it yet, so the
-diagram draws that edge dashed.
+session, such as the lead agent's, as atc messages. The server install doesn't add it yet, so its
+edge in the diagram is dashed.
 
 ```mermaid
 flowchart LR
@@ -82,25 +82,26 @@ function listed.
 
 ## The atc reporter
 
-A flow binds a report, or its items' `item.held` and `item.ended` facts, to `atcMessage` with the
-settings `{ session }`: the qualified ID of the atc session that receives each message, in the
-`<daemon>.<incarnation>.<local-id>` form that atc's `session.list` returns. The reporter renders
-each delivery as one plain-text message:
+In a flow, bind a report, or the `item.held` and `item.ended` facts of the flow's items, to
+`atcMessage` with the settings `{ session }`. Set `session` to the qualified ID of the atc session
+that receives each message, in the `<daemon>.<incarnation>.<local-id>` form that atc's
+`session.list` returns. The reporter renders each delivery as one plain-text message:
 
-- A report names the item, its type and the report's name, then each field of its value on its own
-  line. When the value's `reply` is a string, the message ends with the `boxxy item send` command
-  that answers it, in place of the `reply` line.
-- An `item.held` fact names the item and the hold's reason, then the commands that retry, edit and
-  close the item. `boxxy run retry` retries only the run whose attempts the hold used up, so a hold
-  that names no run gets no retry command.
-- An `item.ended` fact names the item, the reason, and the value it ended with when it has one.
+- For a report, the message holds the item, its type and the report's name, then each field of its
+  value on its own line. When the value's `reply` is a string, the message ends with the
+  `boxxy item send` command that answers it, in place of the `reply` line.
+- For an `item.held` fact, the message holds the item and the hold's reason, then the commands that
+  retry, edit and close the item. `boxxy run retry` retries only the run whose attempts the hold
+  used up, so a hold that names no run gets no retry command.
+- For an `item.ended` fact, the message holds the item, the reason, and the value the item ended
+  with, when there is one.
 
 The reporter sends the message with the fleet's `session.message` through atc's gateway, with
-`idempotencyKey` set to `boxxy-report-<sequence>-<session>`. atc holds a key once per grant,
-whatever session it names, so the key carries the session: a delivery resent while atc holds its key
-posts one message, and a fact bound to two sessions posts one to each. The reporter stops waiting
-for an answer after a time limit, because the server runs its reporters one after another. It
-answers boxxy by the gateway's answer:
+`idempotencyKey` set to `boxxy-report-<sequence>-<session>`. atc holds each key once per grant,
+whichever session the message is for, so the reporter puts the session in the key. A delivery resent
+while atc holds its key then posts one message, and a fact bound to two sessions posts one to each.
+The reporter stops waiting for an answer after a time limit, because the server runs its reporters
+one after another. It answers boxxy by the gateway's answer:
 
 | The gateway's answer                                                                | The reporter answers |
 | ----------------------------------------------------------------------------------- | -------------------- |
@@ -111,13 +112,14 @@ answers boxxy by the gateway's answer:
 
 On `outcome_unknown`, the reporter sends again under a new key made from the delivery's key, because
 atc never clears an unknown key. A report may then reach the lead agent twice, and a report is never
-lost. The reporter answers the second send by the table, so a second `outcome_unknown` answers
-`retry`, and boxxy's resend takes the same path. atc keeps the key of a sent message for a day, so a
-delivery that boxxy resends after that can also post a second copy of the message.
+lost. When the second send also answers `outcome_unknown`, the reporter answers `retry`, and boxxy's
+resend takes the same path. The reporter answers any other result of the second send by the table.
+atc keeps the key of a sent message for a day, so a delivery that boxxy resends after that can also
+post a second copy of the message.
 
-A `refused` answer stops the reporter's stream until the server starts again, so the owner names a
-live session, or fixes the token, and restarts the server. boxxy delivers no report or fact about a
-try item, so a try never reaches the session.
+A `refused` answer stops the reporter's stream until the server starts again. To start the stream
+again, name a live session or fix the token, then restart the server. boxxy delivers no report or
+fact about a try item, so a try never reaches the session.
 
 ## The server install
 
