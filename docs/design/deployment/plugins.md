@@ -5,7 +5,7 @@ tools: atc runs his agents and carries reports to his lead agent, noslop reviews
 paths a head changed, impz proves which machine called, a passkey opens the door from
 anywhere, and pepys keeps the record. Each is a package in this repo, published under `@zgeoff`
 with boxxy's two entries: a main entry the deployment imports, and a `/server` entry only his server
-install imports.
+install imports. The two doors are middleware and have only a `/server` entry.
 
 ## Shape
 
@@ -54,13 +54,13 @@ The worker calls atc's fleet API through the gateway, with `connectGateway({ url
 `@atcx/client`. The server install's configuration holds the gateway's URL and the bearer token. The
 token's grant holds the `spawn`, `read`, `kill` and `message` scopes. Each port call is one of [atc's fleet calls for a job queue](https://github.com/zgeoff/atc/blob/main/docs/design/headless-sessions.md#what-a-job-queue-calls):
 
-| Port call              | Fleet call                                                                         |
-| ---------------------- | ---------------------------------------------------------------------------------- |
-| `start`                | `session.spawn` with `mode: 'headless'` and `idempotencyKey` set to the attempt id |
-| `start` with continues | `session.submit` to the earlier attempt's session, keyed by the new attempt's id   |
-| `read`                 | `session.get` for the attempt's session, read at the attempt's own turn            |
+| Port call              | Fleet call                                                                          |
+| ---------------------- | ----------------------------------------------------------------------------------- |
+| `start`                | `session.spawn` with `mode: 'headless'` and `idempotencyKey` set to the attempt id  |
+| `start` with continues | `session.submit` to the earlier attempt's session, keyed by the new attempt's id    |
+| `read`                 | `session.get` for the attempt's session, read at the attempt's own turn             |
 | `stop`                 | `session.kill`, which the fleet always sends stop-only, so the session stays listed |
-| `forget`               | `session.forget` with `stop: true`                                                 |
+| `forget`               | `session.forget` with `stop: true`                                                  |
 
 - The spawn passes the recipe's `agent`, `target`, `model` and `effort`, and
   `workspace: { kind: 'git', url, sha }` for the run's repo and start commit. It passes the prompt
@@ -210,7 +210,7 @@ Both doors are built. Read [the doors](../../architecture/plugins.md#the-doors).
 
 ## Constraints
 
-- The deployment imports only each plug-in's main entry. Every network call and credential lives in
+- The deployment imports only each plug-in's main entry, and the doors have none. Every network call and credential lives in
   a `/server` entry.
 - The atc worker never starts a session on a target other than the recipe's, on a try as well.
 - The atc reporter never sends a report or fact about a try item: boxxy delivers none.

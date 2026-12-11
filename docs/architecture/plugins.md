@@ -5,11 +5,11 @@ hq's plug-ins serve two of the steps that need no agent, and `@boxxy/github` ser
 and `@zgeoff/boxxy-paths` serves `changed-paths` with a function that asks GitHub which paths the
 pull request changed. Each plug-in declares its step, the way `@boxxy/github` declares `merge`, so
 the step's schemas live in the plug-in, and the deployment lists the plug-in. Keep those schemas to
-the contract rules in [Steps](./steps.md). Each plug-in has two entries. The main entry declares the
-step, the process or function, and the plug-in, and does no I/O, so the deployment's bundle can
-import it. The `/server` entry holds every command, network call and credential, and only the
-owner's server install imports it. Two more plug-ins are [the doors](#the-doors), which name the
-caller of each server call.
+the contract rules in [Steps](./steps.md). `@zgeoff/boxxy-noslop` and `@zgeoff/boxxy-paths` each
+have two entries. The main entry declares the step, the process or function, and the plug-in, and
+does no I/O, so the deployment's bundle can import it. The `/server` entry holds every command,
+network call and credential, and only the owner's server install imports it. Two more plug-ins, with
+a `/server` entry only, are [the doors](#the-doors), which name the caller of each server call.
 
 ```mermaid
 flowchart LR
