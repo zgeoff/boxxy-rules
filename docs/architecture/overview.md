@@ -43,6 +43,6 @@ Put each plug-in for the owner's own tools in `plugins/<tool>/`, under the npm n
 `@zgeoff/boxxy-paths`. The owner publishes each plug-in's first version by hand. Once the
 `RELEASE_ENABLED` repo variable is `true`, the main run packs each public plug-in with no
 credential, release-please opens and merges a release pull request, and the publish job sends each
-version npm lacks through trusted publishing, from the tarballs the run tested.
-`release-please-config.json` lists no plug-in yet, so add each plug-in to it before its first
-automated release.
+version npm lacks through trusted publishing, from the tarballs the run tested. Add each new plug-in
+to `release-please-config.json` and `.release-please-manifest.json` before its first automated
+release.
