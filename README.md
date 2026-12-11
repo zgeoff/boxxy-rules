@@ -14,10 +14,9 @@
 his coding agents.
 
 boxxy's server builds the deployment from `main`, so a merge here changes what boxxy runs, with no
-server deploy. The deployment is TypeScript written with boxxy's kit. It declares the engine's steps
-and their outcomes, and no recipe runs them yet.
-[The deployment design](./docs/design/deployment/README.md) holds the recipes, flows and plug-ins
-that will triage, design, build, review and merge an idea.
+server deploy. The deployment is TypeScript written with boxxy's kit. It triages an idea, then
+builds, reviews and merges a bug, on boxxy's built-in workers. Read
+[the deployment design](./docs/design/deployment/README.md) for the parts still to build.
 
 ## Packages
 
@@ -41,11 +40,10 @@ CI runs `deadcode`, `format:check`, `lint:full`, `typecheck`, `test`, `boxxy:bui
 
 ## Layout
 
-- `deployment/`: the deployment that boxxy builds, with the steps and their schemas.
+- `deployment/`: the deployment that boxxy builds: the steps, recipes, flows and policy, the prompt
+  text for the agent recipes, and the parts the build prompts are assembled from.
 - `plugins/`: the plug-ins for the owner's own tools, which serve the noslop review and the changed
   paths.
-- `prompts/` and `parts/`: the prompt text for the agent recipes, and the parts the build prompts
-  are assembled from.
 - `scripts/`: the knip runner and the CI step scripts.
 - `docs/`: the architecture docs, and the design of the parts still to build.
 

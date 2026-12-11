@@ -16,6 +16,8 @@ minimumReleaseAgeExcludes = [
   "@boxxy/kit",
   "@boxxy/model",
   "@boxxy/prompt-template",
+  "@boxxy/reporter-jsonl",
+  "@boxxy/testing",
   "@boxxy/versions",
   "@boxxy/worker-agent-sdk",
   "@boxxy/worker-process",

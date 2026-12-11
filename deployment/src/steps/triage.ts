@@ -4,6 +4,7 @@ import { designMode } from './design-mode.ts';
 import { friction } from './friction.ts';
 import { openItem } from './open-item.ts';
 import { pullRequest } from './pull-request.ts';
+import { waited } from './waited.ts';
 
 const input = z.object({
   repo: z.string(),
@@ -24,9 +25,6 @@ const itemType = z.enum([
   'design',
   'investigation',
 ]);
-
-const filing = z.object({ title: z.string(), fields: z.record(z.string(), z.unknown()) });
-const waited = z.object({ type: z.string(), key: z.string(), filing });
 
 const accepted = z.object({
   type: itemType,

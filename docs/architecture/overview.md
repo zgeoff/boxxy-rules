@@ -1,12 +1,12 @@
 # How hq fits together
 
-hq is the owner's deployment of [boxxy](https://github.com/zgeoff/boxxy): the steps, and in time the
-recipes, flows and policy, that his boxxy server runs. The deployment is code written with boxxy's
-kit, and the server builds it from `main`, so a merge to `main` changes what boxxy runs with no
-server deploy. CI builds and checks the deployment on every pull request, so a change that fails to
-build or that `boxxy check` faults can't merge. A change that narrows a live contract can still
-merge; read the next section for why. Today the deployment declares its steps and lists the plug-ins
-that serve `review`, `changed-paths` and `merge`, with no recipe, no flow and no item type.
+hq is the owner's deployment of [boxxy](https://github.com/zgeoff/boxxy): the steps, recipes, flows
+and policy that his boxxy server runs. The deployment is code written with boxxy's kit, and the
+server builds it from `main`, so a merge to `main` changes what boxxy runs with no server deploy. CI
+builds and checks the deployment on every pull request, so a change that fails to build or that
+`boxxy check` faults can't merge. A change that narrows a live contract can still merge; read the
+next section for why. The deployment declares its steps, the recipes that run them, the `idea` and
+`bug` item types with their flows, and the limits and pools.
 [The deployment design](../design/deployment/README.md) holds the parts still to build.
 
 ## The path a change takes
@@ -22,15 +22,19 @@ version's contracts, and keeps the live version when the check fails.
 
 The `deployment` package is the bundle the server builds. `deployment/deployment.ts` is the file
 `boxxy build` starts from, and it re-exports the declaration in `src/index.ts`. The deployment
-imports only `@boxxy/kit`, zod, and the main entries of `@boxxy/github` and of this repo's plug-ins.
-The server's check refuses a bundle that imports a `/server` entry. Read [Steps](./steps.md) for the
-steps it declares and the rules their contracts keep.
+imports only `@boxxy/kit`, zod, and the main entries of `@boxxy/github`, `@boxxy/worker-agent-sdk`,
+`@boxxy/reporter-jsonl` and this repo's plug-ins. The server's check refuses a bundle that imports a
+`/server` entry. Read [Steps](./steps.md) for the steps it declares and the rules their contracts
+keep, and [Flows](./flows.md) for the item types, flows, recipes, limits and pools.
 
 ## Prompts and parts
 
-`prompts/` and `parts/` hold the prompt text that the agent recipes will use. No recipe reads them
-yet. `python3 parts/assemble.py` rebuilds each `prompts/build-*.md` from the shared build text and
-the playbook of its item type, so edit the parts and rebuild, never a built prompt.
+`deployment/prompts/` holds the prompt text of the agent recipes, and `deployment/parts/` the parts
+the build prompts are assembled from. The prompts sit under `deployment/`, because a version holds
+only the files under the folder that `boxxy build` runs in. `python3 deployment/parts/assemble.py`
+rebuilds each `prompts/build-*.md` from the shared build text and the playbook of its item type, so
+edit the parts and rebuild, never a built prompt. The `-v1` prompts are the text that boxxy's old
+rules ran, and no recipe reads them.
 
 ## Plug-ins and releases
 

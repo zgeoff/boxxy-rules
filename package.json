@@ -13,10 +13,13 @@
       "plugins/*"
     ],
     "catalog": {
-      "@boxxy/cli": "0.9.4",
-      "@boxxy/github": "0.9.4",
-      "@boxxy/kit": "0.9.4",
-      "@boxxy/worker-process": "0.9.4",
+      "@boxxy/cli": "0.9.6",
+      "@boxxy/github": "0.9.6",
+      "@boxxy/kit": "0.9.6",
+      "@boxxy/reporter-jsonl": "0.9.6",
+      "@boxxy/testing": "0.9.6",
+      "@boxxy/worker-agent-sdk": "0.9.6",
+      "@boxxy/worker-process": "0.9.6",
       "@commitlint/cli": "21.2.4",
       "@mswjs/interceptors": "0.45.12",
       "@stylistic/eslint-plugin": "5.10.0",

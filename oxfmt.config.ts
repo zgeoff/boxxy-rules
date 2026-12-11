@@ -12,7 +12,7 @@ export default defineConfig({
     'docs/design/**',
 
     // prompt templates and the parts they are assembled from, whose wrapping the agents read as is
-    'prompts/**',
-    'parts/**',
+    'deployment/prompts/**',
+    'deployment/parts/**',
   ],
 });

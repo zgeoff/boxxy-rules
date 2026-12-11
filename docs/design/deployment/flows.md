@@ -35,7 +35,8 @@ flowchart LR
 
 Every flow also binds boxxy's `item.held` fact to the lead agent, so each hold reaches the owner.
 Each binding uses [the atc reporter](./plugins.md#the-atc-reporter), whose settings name the lead
-agent's session.
+agent's session. Until that reporter is built, each binding uses `@boxxy/reporter-jsonl`, as set out
+in [the build order](./README.md#build-order).
 
 Each item type owns its items' fields and routes each item to its flow. Each item type that runs the
 build flow gets its own build flow, because each has its own build recipe; one function makes them
@@ -77,25 +78,7 @@ export const bug = defineItemType({ name: 'bug', schema: buildFields, flow: buil
 
 ### The idea flow
 
-Triage shapes a rough idea, then files the item it becomes, keyed from the idea's own key, and ends.
-
-- `accepted` files one item of the type triage set. Its fields carry triage's outcome, as below.
-- `split` files each part as an `idea`.
-- `duplicate` and `declined` end the item with that reason.
-- `needs-owner` sends a `question` report and awaits an `answer` message, then runs triage again
-  with the answer, under the next key.
-
-```ts
-// deployment/src/flows/idea.ts, the `accepted` branch
-const { type, designMode, body, acceptance, waitsFor } = triaged.value;
-const { repo, tell } = item.fields;
-// not awaited: a hand-off, so the idea ends now, whatever the new item does
-items.file(type, `${item.key}/${type}`, {
-  title: item.title,
-  fields: { repo, tell, designMode, body, acceptance, waitsFor, rollout: null },
-});
-return end('accepted');
-```
+The idea flow is built. Read [the idea flow](../../architecture/flows.md#the-idea-flow).
 
 ### The build flow
 
@@ -241,14 +224,7 @@ The messages:
 
 ### The steering paths
 
-```ts
-// deployment/src/policy/steering.ts: a plain module the flows import
-export function isSteering(path: string): boolean;
-// true for: every SKILL.md and skill reference, except the verify skill's own folder; every
-// README.md; and AGENTS.md and CLAUDE.md anywhere
-```
-
-`needsGoAhead` is true when any changed path is steering, or when `changed-paths` was truncated.
+The steering paths are built. Read [the go-ahead](../../architecture/flows.md#the-go-ahead).
 
 ### Limits and pools
 
@@ -319,6 +295,10 @@ export const pools = [triage, design, build, review, changedPaths, merge, audit]
 
 - **A triage that names a wrong key for a waited item files a new item under it.** It reaches the
   owner as an unexpected item of the waited type, which he closes; the waiting item then carries on.
+- **An idea that triage accepts as an item type the deployment doesn't declare yet holds with
+  `flow fault`.** It reaches the owner as a held idea, and the type appears in the triage
+  outcome in the idea's history. A version that declares the type makes the idea file its item, with
+  no retry.
 - **A child that holds keeps its rollout open.** The owner sees the child's hold, and the summary
   arrives once he settles it.
 
