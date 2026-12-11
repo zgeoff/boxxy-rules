@@ -25,6 +25,7 @@ flowchart LR
   design --> round
   designOnly --> followUps[followUps report]
   rollout[rollout] -->|"one child per repo"| buildType
+  rollout -->|"one child per repo"| designedFeature
   rollout --> summary[summary report]
   buildType --> round["round: build, review, changed-paths"]
   designedFeature --> round
@@ -53,12 +54,13 @@ design mode and `urgent`. `rollout` takes the repos, the item type of its childr
 | `design`, `investigation`                                                          | `design-only`                                   | `designWanted`, `followUps`               |
 | `rollout`                                                                          | `rollout`                                       | `summary`                                 |
 
-Every build flow comes from one function, so the build flows differ only in their build recipe.
+One function makes every build flow, so the build flows differ only in their build recipe, and in
+the design step that a `feature` runs first.
 
 Every filing a flow makes is keyed from the filing item's key, so an evaluation that runs again
 files nothing twice. The one exception is the items an item waits for. Triage names each of those by
-the key boxxy holds it under, so the filing binds to that item. Every item type that triage can
-accept, as the `triage` step lists them, is declared here.
+the key boxxy holds it under, so the filing binds to that item. The deployment declares every item
+type that the `triage` step can accept.
 
 ## The idea flow
 
@@ -76,7 +78,7 @@ The flow acts on each outcome of triage this way:
 A flow applies an `answer`, a `designed` or a `goAhead` message only from the callers named `owner`
 and `lead-agent`, and skips the same message from any other caller. Keep those two names the same as
 the names that the server install's middleware gives the owner and his lead agent. The flow sees
-only the caller that the middleware named for the call, so an attended design session sends its
+only the caller that the middleware named for the call, so send an attended design session's
 `designed` message under one of those two callers. The flow can't tell that session apart from the
 owner or his lead agent.
 
@@ -102,8 +104,7 @@ The merge recipe, `merge-squash-v1`, runs a `stalled` merge again until its atte
 pinned `@boxxy/github` merge job never waits for CI: it answers `stalled` at once while a required
 check is pending. So a merge that starts before CI finishes holds the item on the merge's key with
 `attempts used up`. Once the checks finish, the owner retries that key with `boxxy run retry`, which
-runs the merge again. A later `@boxxy/github` release waits for pending checks within the recipe's
-timeout, and the deployment gets that behaviour once it pins that release.
+runs the merge again.
 
 ## The feature's design
 
@@ -114,12 +115,14 @@ place of the item's.
 
 The flow files each part of the design as a `designed-feature` item, keyed
 `<feature key>/part/<part key>`, with the part's body, which holds its share of the design, and the
-part's acceptance lines. Each part waits for each part or item its links say it waits on, and the
-feature waits for each part that blocks it before its first build. The flow files each of the
-design's follow-ups as an `idea`, in the repo it names.
+part's acceptance lines. Each part waits on the parts its links name, and on the feature when a link
+names `item`. The feature waits for each part that blocks it before its first build. The flow files
+each of the design's follow-ups as an `idea`, in the repo the follow-up names, or in the feature's
+repo when it names none.
 
-An attended design, of a feature or of any other build type, sends `designWanted` and waits for a
-`designed` message. The attended session files the design's parts itself.
+When an item of any build type has the design mode `attended`, the flow skips the design step. It
+sends `designWanted` and waits for a `designed` message, and the build reads the message's location
+and acceptance lines. The attended session files the design's parts itself.
 
 ## The go-ahead
 
@@ -130,11 +133,12 @@ reference in the verify skill's own folder steers nothing, because a feature's b
 verify skill's maps.
 
 The flow sends `goAheadNeeded` with the pull request, the head and the changed paths that steer, and
-waits for a `goAhead` message. The list is empty when only the cut-short list asked for the
-go-ahead. The flow applies a `goAhead` only from the owner or his lead agent, as
-[who may steer an item](#who-may-steer-an-item) says, and only for the same pull request and head,
-so an agent that built a change can't give it a go-ahead. The answer is kept by pull request and
-head, so a later round on the same head reuses it. A later head needs its own go-ahead.
+waits for a `goAhead` message. The list of paths is empty when no listed path steers and the
+go-ahead is needed only because GitHub cut the list short. The flow applies a `goAhead` only from
+the owner or his lead agent, as [who may steer an item](#who-may-steer-an-item) says, and only for
+the same pull request and head, so an agent that built a change can't give it a go-ahead. The answer
+is kept by pull request and head, so a later round on the same head reuses it. A later head needs
+its own go-ahead.
 
 ## The design-only flow
 
@@ -142,8 +146,9 @@ A `design` item runs the design step on `plan-v2`, and an `investigation` item o
 `investigation-v2`. When the step ends `designed`, the flow sends `followUps` with the design's
 location, its parts and its follow-ups, files none of them, and ends `designed` with the design's
 text and the same suggestions. The owner picks which to file. The flow holds the item when the
-design ends `blocked` or `abandoned`. An attended design sends `designWanted`, waits for `designed`,
-then sends `followUps` with the design's location, and ends `designed` with the message.
+design ends `blocked` or `abandoned`. For an attended design, the flow sends `designWanted`, waits
+for `designed`, then sends `followUps` with the message's location, and ends `designed` with the
+message.
 
 ## The rollout flow
 
@@ -162,9 +167,10 @@ in the summary. A child that holds keeps the rollout waiting, and its own hold r
 ## Recipes
 
 Each item type that builds has its own build recipe, `build-<type>-v2`, whose prompt
-`deployment/parts/assemble.py` assembles from the shared build text and the playbook of its type.
-The `design` step runs on `design-v2` for a feature, `plan-v2` for a `design` item and
-`investigation-v2` for an `investigation` item.
+`deployment/parts/assemble.py` assembles from the shared build text and a playbook. Each type has
+its own playbook, except `improvement`, which shares the feature's. The `design` step runs on
+`design-v2` for a feature, `plan-v2` for a `design` item and `investigation-v2` for an
+`investigation` item.
 
 Each agent recipe runs on `@boxxy/worker-agent-sdk`'s `agent-session` worker as the agent `boxxy`,
 so add an agent entry of that name to the server install's configuration, and allow it every tool a

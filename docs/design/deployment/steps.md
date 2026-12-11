@@ -100,9 +100,10 @@ model and effort, its prompt, and its skills from the pinned skills source.
 
 `build-<type>-v2` is one recipe per item type that runs a build flow, each in its own flow: bug, feature,
 designed-feature, improvement, chore, refactor, perf and hillclimb. Each is the shared build text
-with the playbook of its type, as `parts/assemble.py` builds them. `again` is `abandoned` on each
-recipe of a step that has that outcome, `failed` on the review and changed-paths recipes, and empty
-on the triage and audit recipes. Give each agent recipe the same skill list as its recipe in
+with the playbook of its type, as `parts/assemble.py` builds them; `improvement` shares the
+feature's playbook. `again` is `abandoned` on each recipe of a step that has that outcome, `failed`
+on the review and changed-paths recipes, and empty on the triage and audit recipes. Give each agent
+recipe the same skill list as its recipe in
 [the last `rules.yaml`](https://github.com/zgeoff/hq/blob/d6656b7d01308a4990cf9da304cac0c3408719e4/rules.yaml).
 
 ### The prompt contract

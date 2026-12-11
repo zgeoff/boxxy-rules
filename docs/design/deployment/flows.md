@@ -44,7 +44,7 @@ all, so they differ only in that recipe. A build flow's `input` names only the f
 `urgent`, which only the pools read, stays out of it.
 
 ```ts
-// deployment/src/flows/build-flows.ts
+// deployment/src/flows/make-build-flow.ts
 const toLead = { via: atcMessage, settings: { session: 'lead' } };
 
 // one build flow per item type, named `build-<type>`, with that type's build recipe
@@ -70,7 +70,7 @@ export function makeBuildFlow(type: string, buildRecipe: Recipe<typeof build, An
 
 export const buildBugFlow = makeBuildFlow('bug', buildBugV2);
 
-// deployment/src/flows/item-types.ts
+// deployment/src/item-types/bug.ts
 const buildFields = buildInput.extend({ urgent: z.boolean().default(false) });
 
 export const bug = defineItemType({ name: 'bug', schema: buildFields, flow: buildBugFlow });
@@ -221,9 +221,6 @@ export const pools = [triage, design, build, review, changedPaths, merge, audit]
 
 ## Builder decides
 
-- The helpers `runDesign`, `fileOpenItems`, `nextGoAhead`, `cited` and `brief`, the
-  `isSamePullRequest` check `nextGoAhead` uses, and the round loop's
-  structure, within the constraints.
 - Hold reasons' wording.
 
 ## Out of scope
