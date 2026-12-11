@@ -257,6 +257,44 @@ test('it counts an attempt with model calls and no price as without cost', async
   });
 });
 
+test("it orders the attempts by their facts' sequence, whatever their times say", async () => {
+  const ctx = await setupTest();
+
+  await ctx.sendFacts([
+    buildMockAttemptSettled({
+      sequence: 1,
+      at: '2026-11-11T05:00:01.000Z',
+      attempt: {
+        itemType: 'feature',
+        flow: 'build',
+        step: 'build',
+        key: 'build-1',
+        attemptId: 'att-2',
+        attempt: 1,
+      },
+    }),
+    buildMockAttemptSettled({
+      sequence: 2,
+      at: '2026-11-11T05:00:00.000Z',
+      attempt: {
+        itemType: 'feature',
+        flow: 'build',
+        step: 'review',
+        key: 'review-1',
+        attemptId: 'att-1',
+        attempt: 1,
+      },
+    }),
+  ]);
+
+  const cost = await ctx.standIn.readCost('boxxy:item:kettle-41');
+
+  expect(cost.attempts.map((attempt) => attempt.attempt)).toStrictEqual([
+    'boxxy:attempt:att-2',
+    'boxxy:attempt:att-1',
+  ]);
+});
+
 test('it answers no attempts for an item pepys has no fact of', async () => {
   const ctx = await setupTest();
   const cost = await ctx.standIn.readCost('boxxy:item:unknown-1');

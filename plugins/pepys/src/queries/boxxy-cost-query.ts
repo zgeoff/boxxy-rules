@@ -19,7 +19,7 @@ export const boxxyCostQuery = defineQuery({
   output: costSchema,
   reads: [boxxyAttemptConsumer],
   handler: async (call) => {
-    const attempts = call.db.selectFrom('boxxy_attempt').selectAll();
+    const attempts = call.db.selectFrom('boxxy_attempt').selectAll().orderBy('sequence');
 
     const rows = call.input.entity.startsWith(itemPrefix)
       ? await attempts.where('item_id', '=', call.input.entity).execute()

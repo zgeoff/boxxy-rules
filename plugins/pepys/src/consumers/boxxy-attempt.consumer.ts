@@ -48,6 +48,7 @@ function collectOperations(factJSON: string): BoxxyAttemptOperation[] {
       upsert: {
         boxxy_attempt: {
           id,
+          sequence: ended.sequence,
           item_id: item,
           item_type: ended.itemType,
           step: ended.step,

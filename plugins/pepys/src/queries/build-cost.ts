@@ -10,15 +10,10 @@ type AttemptReadRow = TableRow<(typeof boxxyAttemptConsumer)['tables']['boxxy_at
 
 type Cost = z.input<typeof costSchema>;
 
-// What the attempts cost, in the order they ended. An attempt whose usage is
-// unavailable, or whose model calls carry no price, counts in `attemptsWithoutCost`, never as 0.
+// What the attempts cost, in the order of the rows. An attempt whose usage is unavailable, or whose
+// model calls carry no price, counts in `attemptsWithoutCost`, never as 0.
 export function buildCost(entity: string, rows: readonly AttemptReadRow[]): Cost {
-  const attempts = rows
-    .map((row) => toCostAttempt(row))
-    .toSorted(
-      (left, right) =>
-        Date.parse(left.at) - Date.parse(right.at) || compareText(left.attempt, right.attempt),
-    );
+  const attempts = rows.map((row) => toCostAttempt(row));
 
   return {
     entity,
@@ -60,14 +55,6 @@ function pickCostBasis(basis: string | null): CostAttempt['costBasis'] {
   }
 
   return null;
-}
-
-function compareText(left: string, right: string): number {
-  if (left === right) {
-    return 0;
-  }
-
-  return left < right ? -1 : 1;
 }
 
 function isWithoutCost(attempt: CostAttempt): boolean {

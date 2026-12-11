@@ -120,6 +120,7 @@ function isFactEntityID(text: string): text is EntityID {
 
 export interface BoxxyAttemptRow {
   id: BoxxyAttemptID;
+  sequence: number;
   item_id: EntityID;
   item_type: string;
   step: string;

@@ -1,6 +1,7 @@
 // What the consumer keeps of a settled or returned attempt. The glue gives each payload as
 // `unknown`, and the entry file may import no package, so this narrows it by hand.
 export interface EndedAttempt {
+  sequence: number;
   attemptID: string;
   item: string;
   itemType: string;
@@ -24,6 +25,7 @@ export function parseEndedAttempt(type: string, payload: unknown): EndedAttempt 
 
   const fact = toFields(payload);
   const attempt = toFields(fact?.['attempt']);
+  const sequence = fact?.['sequence'];
   const item = fact?.['item'];
   const attemptID = attempt?.['attemptId'];
   const itemType = attempt?.['itemType'];
@@ -33,6 +35,7 @@ export function parseEndedAttempt(type: string, payload: unknown): EndedAttempt 
 
   if (
     fact === undefined ||
+    typeof sequence !== 'number' ||
     typeof item !== 'string' ||
     typeof attemptID !== 'string' ||
     typeof itemType !== 'string' ||
@@ -49,7 +52,7 @@ export function parseEndedAttempt(type: string, payload: unknown): EndedAttempt 
     return undefined;
   }
 
-  return { attemptID, item, itemType, step, runKey, number, ...end };
+  return { sequence, attemptID, item, itemType, step, runKey, number, ...end };
 }
 
 type Fields = Readonly<Record<string, unknown>>;

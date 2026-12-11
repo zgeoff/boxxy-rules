@@ -13,6 +13,9 @@ export const boxxyAttemptConsumer = defineConsumer({
       columns: {
         // `boxxy:attempt:<attempt ID>`
         id: { kind: 'entityID' },
+
+        // the sequence of the fact that ended it, the only order boxxy's facts keep
+        sequence: { kind: 'integer' },
         item_id: { kind: 'entityID' },
         item_type: { kind: 'text' },
         step: { kind: 'text' },

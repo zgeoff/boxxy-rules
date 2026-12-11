@@ -2,6 +2,7 @@
 
 CREATE TABLE "boxxy_attempt" (
   "id" TEXT NOT NULL,
+  "sequence" INTEGER NOT NULL,
   "item_id" TEXT NOT NULL,
   "item_type" TEXT NOT NULL,
   "step" TEXT NOT NULL,
