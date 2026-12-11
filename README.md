@@ -22,10 +22,14 @@ parts still to build.
 
 ## Packages
 
+- [`@zgeoff/boxxy-imp-auth`](./plugins/imp-auth/README.md): names the agent in an imp by the imp's
+  identity token.
 - [`@zgeoff/boxxy-noslop`](./plugins/noslop/README.md): serves the `review` step by running noslop
   on the pull request.
 - [`@zgeoff/boxxy-paths`](./plugins/paths/README.md): serves the `changed-paths` step by asking
   GitHub which paths a pull request changed.
+- [`@zgeoff/boxxy-passkey`](./plugins/passkey/README.md): names the owner for a call through the
+  passkey door.
 
 ## Quick start
 

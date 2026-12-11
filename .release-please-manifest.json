@@ -1,4 +1,6 @@
 {
+  "plugins/imp-auth": "0.0.0",
   "plugins/noslop": "0.0.0",
+  "plugins/passkey": "0.0.0",
   "plugins/paths": "0.0.0"
 }
