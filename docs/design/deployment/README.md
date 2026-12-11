@@ -55,7 +55,7 @@ plugins/
   paths/               @zgeoff/boxxy-paths: the changed-paths function
   imp-auth/            @zgeoff/boxxy-imp-auth: the imp caller proof
   passkey/             @zgeoff/boxxy-passkey: the passkey door
-  pepys/               @zgeoff/boxxy-pepys: the pepys sink
+  pepys/               @zgeoff/boxxy-pepys: the pepys sink, and the pepys plug-in that stores the record
 ```
 
 | Package                   | Imported by                     | Reaches the server by             |
@@ -63,6 +63,9 @@ plugins/
 | `deployment`              | nothing; the server builds it   | a merge to `main`                 |
 | each plug-in's main entry | `deployment`                    | the deployment's bundle           |
 | each plug-in's `/server`  | the owner's server install only | npm publish, then a server deploy |
+
+`@zgeoff/boxxy-pepys` is the one exception: its main entry is a pepys plug-in, which the owner's
+pepys deployment imports, and `deployment` never imports it.
 
 The owner's server install lives in his cloud repo. It composes `@boxxy/server` with
 `@boxxy/github`, `@zgeoff/boxxy-atc/server`, `@zgeoff/boxxy-noslop/server`,

@@ -11,6 +11,7 @@
     "plugins/imp-auth": {},
     "plugins/noslop": {},
     "plugins/passkey": {},
-    "plugins/paths": {}
+    "plugins/paths": {},
+    "plugins/pepys": {}
   }
 }

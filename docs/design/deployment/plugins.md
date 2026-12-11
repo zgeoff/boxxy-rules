@@ -5,7 +5,9 @@ tools: atc runs his agents and carries reports to his lead agent, noslop reviews
 paths a head changed, impz proves which machine called, a passkey opens the door from
 anywhere, and pepys keeps the record. Each is a package in this repo, published under `@zgeoff`
 with boxxy's two entries: a main entry the deployment imports, and a `/server` entry only his server
-install imports. The two doors are middleware and have only a `/server` entry.
+install imports. The two doors are middleware and have only a `/server` entry. `@zgeoff/boxxy-pepys`
+is the other exception: the pepys deployment imports its main entry, and boxxy's deployment never
+does.
 
 ## Shape
 
@@ -165,27 +167,7 @@ will run them as `worker: proc(noslopReview)` and `worker: fn(changedPaths)`.
 
 Both doors are built. Read [the doors](../../architecture/plugins.md#the-doors).
 
-- **`@zgeoff/boxxy-pepys`** is a boxxy plug-in whose sink sends the record to pepys, and the pepys
-  source plug-in that stores it. The sink POSTs each batch to the boxxy path of pepys's ingest, with the
-  server's service token in the path's delivery-check header. The plug-in's `read` turns each fact
-  into one pepys envelope:
-
-  | Envelope field | From the boxxy fact                                                  |
-  | -------------- | -------------------------------------------------------------------- |
-  | `id`           | `event:boxxy:<sequence>`, so a resent fact keeps its id              |
-  | `type`         | `boxxy.<type>`, such as `boxxy.attempt.started`                      |
-  | `v`            | `1`                                                                  |
-  | `api`          | `boxxy/1`                                                            |
-  | `entity`       | `boxxy:attempt:<id>`, `boxxy:item:<item>`, or `boxxy:version:<hash>` |
-  | `at`           | the fact's `at`                                                      |
-  | `payload`      | the whole fact, its envelope included                                |
-
-  Each `touched` id passes through as a pepys entity id: boxxy's workers already report them in
-  pepys's form, such as `github:pull_request:<GitHub's own id>`. Joined with the attempt's
-  `boxxy:attempt:<id>`, an agent can ask what a pull request cost. The plug-in's `read` ignores no
-  delivery. The sink maps ingest's answer: 200 with `status: 'stored'` is `stored`; any other 2xx,
-  such as 202 `ignored`, is `refused-batch`; 503 is `retry`; 401 is `refused-sink`; and 400, 413, 415, 422 and 500 are
-  `refused-batch`, because a resend of the same bytes fails the same way.
+The pepys sink is built. Read [the pepys record](../../architecture/plugins.md#the-pepys-record).
 
 ## Constraints
 
@@ -248,4 +230,4 @@ Both doors are built. Read [the doors](../../architecture/plugins.md#the-doors).
 - atc's headless sessions, its fleet contract and its restore: atc's design.
 - The broker's token minting: impz. Its installation tokens scoped by grant are the dependency
   that retires the `/graphql` risk, and their contract isn't final.
-- How pepys stores and answers queries over the facts: pepys.
+- How pepys stores the facts, runs its consumers and serves its queries: pepys.
