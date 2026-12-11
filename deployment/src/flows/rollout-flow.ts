@@ -29,7 +29,7 @@ export const rolloutFlow = defineFlow({
     const change = item.fields.change;
 
     const children = await Promise.all(
-      item.fields.repos.map(async (repo) => {
+      [...new Set(item.fields.repos)].map(async (repo) => {
         const ended = await tools.items.file(item.fields.childType, `${item.key}/${repo}`, {
           title: change.title,
           fields: {
@@ -62,10 +62,12 @@ function collectSummary(children: readonly ChildEnd[]): z.output<typeof summary>
   const collected: z.output<typeof summary> = { merged: [], flagged: [], ended: [] };
 
   for (const child of children) {
+    const flagged = flaggedValue.safeParse(child.ended.value);
+
     if (child.ended.reason === 'merged') {
       collected.merged.push(child.repo);
-    } else if (child.ended.reason === 'flagged') {
-      collected.flagged.push({ repo: child.repo, ...flaggedValue.parse(child.ended.value) });
+    } else if (child.ended.reason === 'flagged' && flagged.success) {
+      collected.flagged.push({ repo: child.repo, ...flagged.data });
     } else {
       collected.ended.push({ repo: child.repo, reason: child.ended.reason });
     }

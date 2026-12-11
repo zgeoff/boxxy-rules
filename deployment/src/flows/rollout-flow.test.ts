@@ -156,3 +156,87 @@ test('it reports once every child has ended, with the merged, the flagged and ea
     verdict: { kind: 'end', reason: 'reported' },
   });
 });
+
+test('it files one child for a repo the rollout names twice, and reports it once', async () => {
+  const item = {
+    key: 'rollout/store-upgrade',
+    type: 'rollout',
+    title: 'Upgrade the store everywhere',
+    body: '',
+    fields: {
+      repos: ['example/notes', 'example/notes'],
+      childType: 'chore',
+      change: {
+        title: 'Upgrade the store',
+        body: 'Move to the new store.',
+        acceptance: ['The repo runs on the new store.'],
+      },
+    },
+  };
+
+  const history = buildHistory(rolloutFlow).filedItemEnded(
+    'rollout/store-upgrade/example/notes',
+    'merged',
+  );
+
+  const evaluation = await evaluate({ flow: rolloutFlow, item, history });
+
+  expect({
+    reports: evaluation.intents.filter((intent) => intent.kind === 'report'),
+    verdict: evaluation.verdict,
+  }).toStrictEqual({
+    reports: [
+      {
+        kind: 'report',
+        key: 'summary',
+        report: 'summary',
+        value: { merged: ['example/notes'], flagged: [], ended: [] },
+      },
+    ],
+    verdict: { kind: 'end', reason: 'reported' },
+  });
+});
+
+test('it reports a child closed as flagged with no pull request and note among the other ends', async () => {
+  const item = {
+    key: 'rollout/store-upgrade',
+    type: 'rollout',
+    title: 'Upgrade the store everywhere',
+    body: '',
+    fields: {
+      repos: ['example/notes'],
+      childType: 'chore',
+      change: {
+        title: 'Upgrade the store',
+        body: 'Move to the new store.',
+        acceptance: ['The repo runs on the new store.'],
+      },
+    },
+  };
+
+  const history = buildHistory(rolloutFlow).filedItemEnded(
+    'rollout/store-upgrade/example/notes',
+    'flagged',
+  );
+
+  const evaluation = await evaluate({ flow: rolloutFlow, item, history });
+
+  expect({
+    reports: evaluation.intents.filter((intent) => intent.kind === 'report'),
+    verdict: evaluation.verdict,
+  }).toStrictEqual({
+    reports: [
+      {
+        kind: 'report',
+        key: 'summary',
+        report: 'summary',
+        value: {
+          merged: [],
+          flagged: [],
+          ended: [{ repo: 'example/notes', reason: 'flagged' }],
+        },
+      },
+    ],
+    verdict: { kind: 'end', reason: 'reported' },
+  });
+});

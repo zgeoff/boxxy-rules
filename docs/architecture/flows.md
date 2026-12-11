@@ -154,7 +154,9 @@ gets a note that names the rollout, so the builder knows to set `unusual`. A chi
 names something `unusual` ends `flagged` before review, with its pull request open and unmerged.
 Once every child has ended, the flow sends one `summary` with the repos that merged, each flagged
 repo with its pull request and note, and each other end with its reason, then ends `reported`. A
-child that holds keeps the rollout waiting, and its own hold reaches the owner.
+child closed by hand as `flagged`, with no pull request and note, counts among the other ends. A
+repo named twice gets one child, and appears once in the summary. A child that holds keeps the
+rollout waiting, and its own hold reaches the owner.
 
 ## Recipes
 
