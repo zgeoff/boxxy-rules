@@ -1,18 +1,45 @@
-# boxxy-rules
+<div align="center">
+  <h1>hq</h1>
 
-The rules [boxxy](https://github.com/zgeoff/boxxy) runs my agents by.
+  <p>
+    <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license"></a>
+  </p>
 
-Merge a change to `main`, and boxxy picks it up within a couple of minutes. When boxxy refuses a
-commit, the old rules stay live, and `boxxy runner status` says why.
+  <p>
+    <a href="./docs/README.md">Documentation</a>
+  </p>
+</div>
 
-## What's inside
+**hq** is the owner's deployment of [boxxy](https://github.com/zgeoff/boxxy), the engine that runs
+his coding agents.
 
-- [`rules.yaml`](./rules.yaml): the pipelines, the kinds of work, the recipes, the merge policy and
-  the limits, plus the pin of [zgeoff/skills](https://github.com/zgeoff/skills).
-- [`prompts/`](./prompts): one prompt per recipe, from triage through build, review and merge.
-- [`parts/`](./parts): the shared build text and one playbook per kind of work. Run
-  `python3 parts/assemble.py` to rebuild `prompts/build-*.md` from them.
-- [`docs/design/deployment/`](./docs/design/deployment/README.md): the design of this repo as a
-  deployment of the rebuilt boxxy, with the contract every prompt and part keeps to.
-- [`scripts/dry-run-rules.ts`](./scripts/dry-run-rules.ts): shows where each open item would move
-  under a changed `rules.yaml`, and writes nothing.
+boxxy's server builds the deployment from `main`, so a merge here changes how an idea is triaged,
+designed, built, reviewed and merged, with no server deploy. The deployment is TypeScript written
+with boxxy's kit. It declares the engine's steps and their outcomes, and
+[the deployment design](./docs/design/deployment/README.md) holds the recipes, flows and plug-ins
+still to build.
+
+## Quick start
+
+```bash
+bun install
+bun run boxxy:check
+```
+
+## Checks
+
+CI runs `deadcode`, `format:check`, `lint:full`, `typecheck`, `test`, `boxxy:build` and
+`boxxy:check` on each pull request and on `main`, beside the shared checks of
+[zgeoff/tools](https://github.com/zgeoff/tools).
+
+## Layout
+
+- `deployment/`: the deployment that boxxy builds, with the steps and their schemas.
+- `prompts/` and `parts/`: the prompt text for the agent recipes, and the parts the build prompts
+  are assembled from.
+- `scripts/`: the knip runner and the CI step scripts.
+- `docs/`: the architecture docs, and the design of the parts still to build.
+
+## Documentation
+
+[`docs/`](./docs/README.md) explains how the deployment fits together.

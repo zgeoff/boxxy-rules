@@ -1,0 +1,39 @@
+# How hq fits together
+
+hq is the owner's deployment of [boxxy](https://github.com/zgeoff/boxxy): the steps, and in time the
+recipes, flows and policy, that his boxxy server runs. The deployment is code written with boxxy's
+kit, and the server builds it from `main`, so a merge to `main` changes what boxxy runs with no
+server deploy. CI builds and checks the deployment on every pull request, so a change that boxxy
+would refuse never reaches `main`. Today the deployment declares its steps and nothing that runs
+them: no recipe, no flow and no item type. [The deployment design](../design/deployment/README.md)
+holds the parts still to build.
+
+## The path a change takes
+
+A pull request runs the shared checks and the package scripts that `.github/ci.yml` lists. Among
+them, `boxxy:build` bundles the deployment as the server would, and `boxxy:check` checks its
+declarations with no live version to compare against. The main run repeats the same checks on the
+merged tree. The server builds and checks `main` again when it loads a new version, against the live
+version's contracts, and keeps the live version when the check fails.
+
+## The deployment
+
+The `deployment` package is the bundle the server builds. `deployment/deployment.ts` is the file
+`boxxy build` starts from, and it re-exports the declaration in `src/index.ts`. The deployment
+imports only `@boxxy/kit`, zod and the main entry of `@boxxy/github`, because the server's check
+refuses a bundle that imports a `/server` entry. [Steps](./steps.md) explains the steps it declares
+and the rules their contracts keep.
+
+## Prompts and parts
+
+`prompts/` and `parts/` hold the prompt text that the agent recipes will name. No recipe reads them
+yet. `python3 parts/assemble.py` rebuilds each `prompts/build-*.md` from the shared build text and
+the playbook of its item type, so edit the parts and rebuild, never a built prompt.
+
+## Plug-ins and releases
+
+Each plug-in for the owner's own tools goes in `plugins/<tool>/` and publishes to npm as
+`@zgeoff/boxxy-<tool>`. No plug-in exists yet. Once the `RELEASE_ENABLED` repo variable is `true`,
+the main run packs each public plug-in with no credential, release-please opens and merges a release
+pull request, and the publish job sends each version npm lacks through trusted publishing, from the
+tarballs the run tested.
