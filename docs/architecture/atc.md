@@ -112,7 +112,7 @@ and one target:
 | --------------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | `boxxy-read`    | triage                                                            | a Claude Code entry whose `github-app` auth profile holds a read role, with `repos: 'all'`      |
 | `boxxy-build`   | each build recipe, and the design, plan and investigation recipes | a Claude Code entry whose `github-app` auth profile holds a build role, with `repos: 'session'` |
-| `imp`           | every agent recipe                                                | an imp target                                                                                   |
+| `geoffcloud`    | every agent recipe                                                | the imp target of the daemon on geoffcloud                                                      |
 
 Each role is an impz `github-app` secret with its own permissions. A `session` profile scopes its
 grant to the run's repo. Until impz mints installation tokens scoped by grant, the grant also allows

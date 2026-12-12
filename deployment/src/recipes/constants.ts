@@ -3,8 +3,8 @@
 export const readAgent = 'boxxy-read';
 export const buildAgent = 'boxxy-build';
 
-// the atc target each agent session runs on, which gives each session an imp of its own
-export const target = 'imp';
+// the imp target of the atc daemon on geoffcloud, which gives each session an imp of its own
+export const target = 'geoffcloud';
 export const opus = 'claude-opus-5-5';
 export const readTools = ['Read', 'Glob', 'Grep', 'Bash', 'Skill', 'Agent'] as const;
 export const writeTools = [...readTools, 'Edit', 'Write', 'WebFetch', 'WebSearch'] as const;
