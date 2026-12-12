@@ -1437,7 +1437,7 @@ test("it runs a bug's triage on the atc worker through dispatch, and files the b
     spawns: [
       expect.objectContaining({
         agent: 'boxxy-read',
-        target: 'imp',
+        target: 'geoffcloud',
         workspace: { kind: 'git', url: 'https://github.com/example/notes.git', ref: 'main' },
         idempotencyKey: attemptId,
       }),
@@ -1515,7 +1515,7 @@ test("it runs a bug's build on the atc worker through dispatch, and wants the re
     spawns: [
       expect.objectContaining({
         agent: 'boxxy-build',
-        target: 'imp',
+        target: 'geoffcloud',
         workspace: { kind: 'git', url: 'https://github.com/example/notes.git', ref: 'master' },
         idempotencyKey: attemptId,
       }),
