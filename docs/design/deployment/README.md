@@ -42,7 +42,7 @@ flowchart LR
 The repo is a Bun workspace with one deployment and one package per plug-in.
 
 ```text
-deployment/            the deployment bundle: `boxxy build` builds it, and main is the live version
+deployment/            the bundle that `boxxy build` builds and the deploy job puts on the server
   src/steps/           steps, their outcome schemas, and shared schemas such as `pullRequest`
   src/recipes/         one recipe per way of running a step
   src/flows/           the flows, and the item types that bind them
@@ -60,11 +60,15 @@ plugins/
   pepys/               @zgeoff/boxxy-pepys: the pepys sink, and the pepys plug-in that stores the record
 ```
 
-| Package                   | Imported by                     | Reaches the server by             |
-| ------------------------- | ------------------------------- | --------------------------------- |
-| `deployment`              | nothing; the server builds it   | a merge to `main`                 |
-| each plug-in's main entry | `deployment`                    | the deployment's bundle           |
-| each plug-in's `/server`  | the owner's server install only | npm publish, then a server deploy |
+| Package                   | Imported by                     | Reaches the server by                         |
+| ------------------------- | ------------------------------- | --------------------------------------------- |
+| `deployment`              | nothing; the server builds it   | the `deploy` job of the main run of its merge |
+| each plug-in's main entry | `deployment`                    | the deployment's bundle                       |
+| each plug-in's `/server`  | the owner's server install only | npm publish, then a server deploy             |
+
+Read
+[How the main run puts main on the server](../../architecture/overview.md#how-the-main-run-puts-main-on-the-server)
+for the `deploy` job.
 
 `@zgeoff/boxxy-pepys` is the one exception: its main entry is a pepys plug-in, which the owner's
 pepys deployment imports, and `deployment` never imports it.
@@ -116,7 +120,9 @@ is needed.
    `worker-agent-sdk`, the review runs `proc(noslopReview)` and the changed paths `fn(changedPaths)`
    from this repo's plug-ins, the merge is `@boxxy/github`'s, `@boxxy/sink-jsonl` keeps the record,
    and every reporter binding, the `item.held` one included, uses `@boxxy/reporter-jsonl`. The owner
-   reads the go-ahead report from its file, and answers with `boxxy item send`.
+   reads the go-ahead report from its file, and answers with `boxxy item send`. The main run's
+   `deploy` job puts the tip of `main` on the server: read
+   [the overview](../../architecture/overview.md#how-the-main-run-puts-main-on-the-server) for how.
 3. Each of the owner's own parts in place of a built-in: the atc worker, which runs every agent
    recipe in place of `worker-agent-sdk`, the atc reporter, and the pepys sink. With the pepys sink
    in place, an agent answers what an item cost from pepys alone.
@@ -170,9 +176,9 @@ Until then the deployment declares no `audit` item type, step, recipe or pool, a
 ## Accepted risks
 
 - **A plug-in's server code and the deployment can disagree for the time between a merge and a
-  server deploy.** It reaches the owner as a version that fails to load, because the check names a
-  worker or a reporter the server can't host, and the live version stays the old one. A publish and
-  a server deploy put it right.
+  server deploy.** The owner sees a version that fails to load, because the check names a worker,
+  process, function or reporter the server can't host, and the live version stays the old one. To
+  put it right, publish the plug-in and deploy the server.
 
 ## Builder decides
 
