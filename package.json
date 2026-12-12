@@ -75,7 +75,8 @@
     "check:docs": "chex prose length links readmes skill",
     "boxxy:build": "bun run --filter deployment boxxy:build",
     "boxxy:check": "bun run --filter deployment boxxy:check",
-    "ci:pack-packages": "bun scripts/release/pack-packages.ts"
+    "ci:pack-packages": "bun scripts/release/pack-packages.ts",
+    "ci:put-deployment": "bun scripts/deploy/put-deployment.ts"
   },
   "devDependencies": {
     "@commitlint/cli": "catalog:",

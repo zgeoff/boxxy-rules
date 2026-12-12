@@ -3,7 +3,7 @@
 # RELEASE_ENABLED repo variable is true, a push run then packs each public plug-in under plugins/
 # with no credential, and ships what the run tested: release-please opens or updates the release
 # PR and tags a merged one, and the publish job sends each version that npm lacks from the tarballs
-# that the pack job made.
+# that the pack job made. Each push run also puts the tested deployment on the boxxy server.
 name: Main # repo sync and audit-fix find the workflow by this name
 
 on:
@@ -78,6 +78,45 @@ jobs:
           if-no-files-found: error
           overwrite: true
           retention-days: 7
+
+  # Puts each pushed main on the boxxy server through the tailnet. Its queue keeps every waiting run;
+  # the default replaces a waiting run, and a cancelled put would leave the server half changed.
+  deploy:
+    needs: [pick-tests, checks]
+    if: >-
+      ${{ !cancelled() && github.event_name == 'push' && !contains(needs.*.result, 'failure') &&
+      !contains(needs.*.result, 'cancelled') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: release
+    concurrency:
+      group: boxxy-deploy
+      cancel-in-progress: false
+      queue: max
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # a release job never restores a cache, which a branch run can write
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
+          no-cache: true
+      - run: bun install --frozen-lockfile --ignore-scripts
+      - uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4.4.0
+        with:
+          oauth-client-id: ${{ vars.TS_DEPLOY_CLIENT_ID }}
+          audience: ${{ vars.TS_DEPLOY_AUDIENCE }}
+          tags: tag:boxxy-deploy
+          use-cache: 'false'
+      - name: Put the deployment
+        env:
+          BOXXY_URL: ${{ vars.BOXXY_URL }}
+          BOXXY_TOKEN: ${{ secrets.BOXXY_DEPLOY_TOKEN }}
+        run: bun run --silent ci:put-deployment
 
   # A release takes two runs of this job, through the shared release-please job:
   # - after a releasable commit lands on main, release-please opens or updates the release PR, and
